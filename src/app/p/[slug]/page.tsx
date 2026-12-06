@@ -1,0 +1,283 @@
+import { BedDouble, BookOpen, ChevronRight, Clock, KeyRound, MapPin, Plane, Settings2, Snowflake, Sparkles, Timer, Users, Wifi } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { LocagaLogo } from "@/components/brand/locaga-logo";
+import { BottomNav } from "@/components/guest/bottom-nav";
+import { CopyButton } from "@/components/guest/copy-button";
+import { LanguageSwitcher } from "@/components/guest/language-switcher";
+import { Photo } from "@/components/guest/photo";
+import { TrackEvent } from "@/components/guest/track-event";
+import { Price, Reassurance, SectionHeader } from "@/components/guest/ui";
+import { localized, type Locale } from "@/i18n/locale";
+import type { GuestService } from "@/server/guest";
+import { loadProperty, loadServices, priceText, safeWhatsappLink } from "./data";
+
+const HERO_GRADIENT = "linear-gradient(180deg, rgb(6 28 43 / 0.55) 0%, transparent 28%, transparent 40%, var(--hero-overlay) 78%)";
+const CARD_GRADIENT = "linear-gradient(180deg, transparent 40%, var(--hero-overlay) 80%)";
+
+export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
+  const { slug } = await params;
+  const property = await loadProperty(slug);
+  if (!property) notFound();
+
+  const [services, locale, t, tc, tu] = await Promise.all([
+    loadServices(property.organizationId),
+    getLocale() as Promise<Locale>,
+    getTranslations("home"),
+    getTranslations("common"),
+    getTranslations("units"),
+  ]);
+  const [th, ts] = await Promise.all([getTranslations("help"), getTranslations("service")]);
+
+  const activities = services.filter((s) => s.category === "activity");
+  const featured = activities.find((s) => s.featured) ?? activities[0];
+  const otherActivities = activities.filter((s) => s !== featured);
+  const cars = services.filter((s) => s.category === "car_rental");
+  const stayServices = services.filter((s) => s.category === "transfer" || s.category === "home_service");
+
+  const base = `/p/${slug}`;
+  const serviceHref = (s: GuestService) => `${base}/services/${s.id}`;
+  const price = (s: GuestService) => (
+    <Price fromLabel={tc("from")} price={priceText(s)} unit={tu(s.priceUnit)} onRequestLabel={tc("onRequest")} />
+  );
+  const helpHref = safeWhatsappLink(property.supportWhatsapp, th("whatsappMessage", { property: property.name }));
+
+  return (
+    <div className="mx-auto min-h-dvh max-w-md bg-bg pb-24 text-ink">
+      <TrackEvent type="page_view" slug={slug} />
+
+      {/* ─── Hero ─── */}
+      <header className="relative h-[24rem] text-white">
+        <Photo src={property.coverImage} alt="" priority className="absolute inset-0" position="center 70%" />
+        <div className="absolute inset-0" style={{ background: HERO_GRADIENT }} />
+        <div className="relative flex items-center justify-between px-5 pt-5">
+          <LocagaLogo />
+          <LanguageSwitcher current={locale} label={tc("languageLabel")} />
+        </div>
+        <div className="absolute inset-x-0 bottom-0 px-5 pb-10">
+          <h1 className="font-display text-[2.75rem] leading-[1]">{localized(property.welcome, locale)}</h1>
+          <p className="mt-2 flex items-center gap-1.5 text-white/90">
+            <MapPin className="size-4" aria-hidden /> {property.name} · {property.neighborhood}
+          </p>
+        </div>
+      </header>
+
+      <main className="space-y-10 px-4">
+        {/* ─── Essentials ─── */}
+        <section aria-labelledby="essentials" className="relative -mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[0_18px_40px_-20px_rgb(13_34_49/0.45)]">
+          <h2 id="essentials" className="sr-only">{t("essentials")}</h2>
+          {property.wifiSsid && property.wifiPassword && (
+            <>
+              <div className="flex items-center gap-3">
+                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-surface-2 text-primary">
+                  <Wifi className="size-5" aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    {t("wifi")} · {property.wifiSsid}
+                  </p>
+                  <p className="mt-0.5 truncate font-mono text-[1.05rem] font-medium">{property.wifiPassword}</p>
+                </div>
+              </div>
+              <div className="mt-4">
+                <CopyButton value={property.wifiPassword} label={t("copyPassword")} copiedLabel={t("copied")} />
+              </div>
+            </>
+          )}
+          <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
+            <div className="flex items-center gap-2.5">
+              <Clock className="size-4 text-accent-ink" aria-hidden />
+              <div>
+                <dt className="text-muted-foreground">{t("checkIn")}</dt>
+                <dd className="font-semibold">{t("checkInValue", { time: property.checkinTime })}</dd>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <KeyRound className="size-4 text-accent-ink" aria-hidden />
+              <div>
+                <dt className="text-muted-foreground">{t("checkOut")}</dt>
+                <dd className="font-semibold">{t("checkOutValue", { time: property.checkoutTime })}</dd>
+              </div>
+            </div>
+          </dl>
+          <Link href={`${base}/guide`} className="mt-4 flex min-h-12 items-center justify-between rounded-2xl bg-surface-2 px-4 text-sm font-semibold">
+            <span className="flex items-center gap-2.5">
+              <BookOpen className="size-4 text-primary" aria-hidden /> {t("guideLink")}
+            </span>
+            <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+          </Link>
+        </section>
+
+        {/* ─── Experiences ─── */}
+        {featured && (
+          <section aria-labelledby="experiences">
+            <SectionHeader
+              id="experiences"
+              eyebrow={t("experiencesEyebrow")}
+              title={t("experiencesTitle")}
+              action={
+                <Link href={`${base}/services?category=activity`} className="pb-1 text-sm font-bold whitespace-nowrap text-primary underline-offset-4 hover:underline">
+                  {tc("seeAll")}
+                </Link>
+              }
+            />
+            <Link href={serviceHref(featured)} className="relative block overflow-hidden rounded-[var(--radius-card)] text-white">
+              <Photo src={featured.image} alt="" className="h-80" position="center 60%" sizes="(max-width: 448px) 100vw, 448px" />
+              <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 35%, var(--hero-overlay) 75%)" }} />
+              <span className="absolute top-4 left-4 rounded-full bg-sunset px-3 py-1 text-xs font-bold text-on-sunset">{t("featuredBadge")}</span>
+              <div className="absolute inset-x-0 bottom-0 p-5">
+                <h3 className="font-display text-[1.9rem] leading-tight">{localized(featured.title, locale)}</h3>
+                <p className="mt-1 text-sm text-white/90">{localized(featured.summary, locale)}</p>
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  {price(featured)}
+                  <span className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-sm font-bold text-[#0d2231]">{t("requestActivity")}</span>
+                </div>
+              </div>
+            </Link>
+
+            {otherActivities.length > 0 && (
+              <ul className="rail -mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-1" aria-label={t("otherExperiences")}>
+                {otherActivities.map((s) => (
+                  <li key={s.id} className="w-60 shrink-0">
+                    <Link href={serviceHref(s)} className="relative block overflow-hidden rounded-[var(--radius-card)] text-white">
+                      <Photo src={s.image} alt="" className="h-72" sizes="240px" />
+                      <div className="absolute inset-0" style={{ background: CARD_GRADIENT }} />
+                      <div className="absolute inset-x-0 bottom-0 p-4">
+                        <h3 className="text-lg leading-snug font-bold">{localized(s.title, locale)}</h3>
+                        <p className="mt-0.5 text-xs text-white/85">{localized(s.summary, locale)}</p>
+                        <p className="mt-2 text-sm">{price(s)}</p>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {/* ─── How it works ─── */}
+        <section aria-labelledby="how" className="rounded-[var(--radius-card)] bg-surface-2 p-5">
+          <h2 id="how" className="font-display text-2xl">{t("howTitle")}</h2>
+          <ol className="mt-4 space-y-4">
+            {([1, 2, 3] as const).map((n) => (
+              <li key={n} className="flex gap-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-on-primary">{n}</span>
+                <p className="pt-1 text-sm">
+                  <span className="font-bold">{t(`howStep${n}Title`)}</span> {t(`howStep${n}`)}
+                </p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-4">
+            <Reassurance>{tc("noCommitment")}</Reassurance>
+          </div>
+        </section>
+
+        {/* ─── Cars ─── */}
+        {cars.length > 0 && (
+          <section aria-labelledby="cars">
+            <SectionHeader id="cars" eyebrow={t("carsEyebrow")} title={t("carsTitle")} />
+            <ul className="grid grid-cols-2 gap-3">
+              {cars.map((c) => (
+                <li key={c.id} className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+                  <Photo src={c.image} alt="" className="h-32" sizes="(max-width: 448px) 50vw, 224px" />
+                  <div className="flex flex-1 flex-col p-3.5">
+                    <h3 className="font-bold">{localized(c.title, locale)}</h3>
+                    <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      {typeof c.attributes.seats === "number" && (
+                        <span className="flex items-center gap-1">
+                          <Users className="size-3.5" aria-hidden />
+                          {c.attributes.seats}
+                        </span>
+                      )}
+                      {(c.attributes.gearbox === "manual" || c.attributes.gearbox === "automatic") && (
+                        <span className="flex items-center gap-1">
+                          <Settings2 className="size-3.5" aria-hidden />
+                          {ts(`gearbox_${c.attributes.gearbox}`)}
+                        </span>
+                      )}
+                      {c.attributes.airConditioning === true && (
+                        <span className="flex items-center gap-1">
+                          <Snowflake className="size-3.5" aria-hidden />
+                          <span className="sr-only">{ts("airConditioning")}</span>
+                          <span aria-hidden>A/C</span>
+                        </span>
+                      )}
+                    </p>
+                    <p className="mt-3 text-sm">{price(c)}</p>
+                    <Link href={serviceHref(c)} className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-3 text-sm font-bold text-on-primary hover:bg-primary-hover">
+                      {t("request")}
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 px-1">
+              <Reassurance>{t("carsReassurance")}</Reassurance>
+            </div>
+          </section>
+        )}
+
+        {/* ─── In-stay services ─── */}
+        {stayServices.length > 0 && (
+          <section aria-labelledby="stay-services">
+            <SectionHeader id="stay-services" eyebrow={t("servicesEyebrow")} title={t("servicesTitle")} />
+            <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+              {stayServices.map((s) => {
+                const Icon = s.category === "transfer" ? Plane : s.priceUnit === "on_request" ? Timer : Sparkles;
+                return (
+                  <li key={s.id}>
+                    <Link href={serviceHref(s)} className="flex min-h-20 items-center gap-3 p-3 hover:bg-surface-2">
+                      <Photo src={s.image} alt="" className="size-16 shrink-0 rounded-2xl" sizes="64px" />
+                      <div className="min-w-0 flex-1">
+                        <h3 className="flex items-center gap-1.5 font-bold">
+                          <Icon className="size-4 shrink-0 text-accent-ink" aria-hidden />
+                          {localized(s.title, locale)}
+                        </h3>
+                        <p className="truncate text-xs text-muted-foreground">{localized(s.summary, locale)}</p>
+                        <p className="mt-1 text-sm">{price(s)}</p>
+                      </div>
+                      <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {/* ─── Apartment ─── */}
+        {property.gallery.length > 0 && (
+          <section aria-labelledby="apartment">
+            <SectionHeader id="apartment" eyebrow={t("apartmentEyebrow")} title={t("apartmentTitle")} />
+            <div className="grid h-56 grid-cols-3 grid-rows-2 gap-2 overflow-hidden rounded-[var(--radius-card)]">
+              {property.gallery.slice(0, 3).map((src, i) => (
+                <Photo key={src} src={src} alt="" className={i === 0 ? "col-span-2 row-span-2" : ""} sizes={i === 0 ? "300px" : "150px"} />
+              ))}
+            </div>
+            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm text-muted-foreground">
+              {property.bedrooms !== null && (
+                <span className="flex items-center gap-1.5">
+                  <BedDouble className="size-4" aria-hidden /> {t("bedrooms", { count: property.bedrooms })}
+                </span>
+              )}
+              {property.maxGuests !== null && (
+                <span className="flex items-center gap-1.5">
+                  <Users className="size-4" aria-hidden /> {t("guests", { count: property.maxGuests })}
+                </span>
+              )}
+            </p>
+          </section>
+        )}
+
+        <footer className="space-y-1 pb-6 text-center text-xs text-muted-foreground">
+          <p className="font-semibold">{tc("brandLine")}</p>
+          <p>{tc("demoFooter")}</p>
+        </footer>
+      </main>
+
+      <BottomNav slug={slug} active="home" whatsappHref={helpHref} />
+    </div>
+  );
+}

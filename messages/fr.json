@@ -1,0 +1,109 @@
+{
+  "common": {
+    "languageLabel": "Langue",
+    "demoFooter": "Démonstration — données et prix fictifs",
+    "brandLine": "LOCAGA · Conciergerie & Immobilier · Agadir",
+    "from": "dès",
+    "onRequest": "Sur demande",
+    "seeAll": "Tout voir",
+    "back": "Retour",
+    "noCommitment": "Sans engagement · aucun paiement en ligne"
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "home": "Accueil",
+    "guide": "Guide",
+    "experiences": "Expériences",
+    "services": "Services",
+    "help": "Aide"
+  },
+  "units": {
+    "per_day": "/ jour",
+    "per_person": "/ pers.",
+    "per_trip": "/ trajet",
+    "flat": "",
+    "on_request": ""
+  },
+  "categories": {
+    "all": "Tout",
+    "activity": "Activités",
+    "car_rental": "Voitures",
+    "transfer": "Transferts",
+    "home_service": "Services maison"
+  },
+  "home": {
+    "essentials": "L'essentiel",
+    "wifi": "Wi-Fi",
+    "copyPassword": "Copier le mot de passe",
+    "copied": "Mot de passe copié",
+    "checkIn": "Arrivée",
+    "checkOut": "Départ",
+    "checkInValue": "dès {time}",
+    "checkOutValue": "avant {time}",
+    "guideLink": "Guide : règles, parking, équipements",
+    "experiencesEyebrow": "Avec AgadirVisit",
+    "experiencesTitle": "Vivez Agadir autrement",
+    "featuredBadge": "Coup de cœur",
+    "requestActivity": "Demander cette sortie",
+    "otherExperiences": "Autres expériences",
+    "howTitle": "Comment ça marche",
+    "howStep1Title": "Choisissez",
+    "howStep1": "une voiture, une sortie ou un service.",
+    "howStep2Title": "Envoyez votre demande",
+    "howStep2": "en 30 secondes, sans compte.",
+    "howStep3Title": "Recevez la confirmation",
+    "howStep3": "de notre équipe sur WhatsApp.",
+    "carsEyebrow": "LOCAGA Cars",
+    "carsTitle": "Explorez à votre rythme",
+    "carsReassurance": "Livraison possible à l'appartement · disponibilité confirmée sur WhatsApp",
+    "request": "Demander",
+    "servicesEyebrow": "Pendant votre séjour",
+    "servicesTitle": "On s'occupe de tout",
+    "apartmentEyebrow": "Votre appartement",
+    "apartmentTitle": "Comme à la maison",
+    "bedrooms": "{count, plural, one {# chambre} other {# chambres}}",
+    "guests": "{count, plural, one {# voyageur} other {# voyageurs}}"
+  },
+  "guide": {
+    "title": "Guide de l'appartement",
+    "houseRules": "Règles de la maison",
+    "checkout": "Avant de partir",
+    "parking": "Parking",
+    "appliances": "Équipements",
+    "contacts": "Contacts utiles",
+    "times": "Horaires",
+    "needHelp": "Une question ? Écrivez-nous sur WhatsApp",
+    "empty": "Informations bientôt disponibles."
+  },
+  "services": {
+    "title": "Services & expériences",
+    "subtitle": "Tout ce que LOCAGA peut organiser pour votre séjour.",
+    "empty": "Aucun service dans cette catégorie pour le moment.",
+    "categoryFilter": "Filtrer par catégorie"
+  },
+  "service": {
+    "experience": "L'expérience",
+    "included": "Inclus",
+    "provider": "Par {provider}",
+    "durationHours": "{count, plural, one {# heure} other {# heures}}",
+    "seats": "{count} places",
+    "gearbox_manual": "Manuelle",
+    "gearbox_automatic": "Automatique",
+    "airConditioning": "Climatisation",
+    "pickup": "Prise en charge à l'appartement",
+    "requestTitle": "Demander ce service",
+    "requestIntro": "Notre équipe vérifie la disponibilité et vous confirme le prix final sur WhatsApp.",
+    "requestWhatsapp": "Demander sur WhatsApp",
+    "requestNote": "Ceci est une demande, pas une réservation. Prix final et disponibilité confirmés par LOCAGA.",
+    "whatsappMessage": "Bonjour LOCAGA, je séjourne à {property} et je souhaite demander : {service}.",
+    "requestCta": "Demander"
+  },
+  "help": {
+    "whatsappMessage": "Bonjour LOCAGA, je séjourne à {property} et j'ai une question."
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "body": "Ce lien n'est pas (ou plus) actif. Scannez à nouveau le QR code de votre appartement ou contactez LOCAGA.",
+    "contact": "Contacter LOCAGA"
+  }
+}

@@ -45,6 +45,6 @@ After `npm run db:reset` — password `LocagaDemo-2026` (local only; set `SEED_D
 |---|---|---|
 | admin@locaga.demo | LOCAGA admin | `/admin` |
 
-Guest pages (M3): `/p/k7m2q9xdpa` (Océan), `/p/t4hz8n3wve` (Terrasse), `/p/f9r2c6jmub` (draft → 404).
+Guest pages: `/p/k7m2q9xdpa` (Océan), `/p/t4hz8n3wve` (Terrasse), `/p/f9r2c6jmub` (draft → 404). Language: FR/EN switch in the header (defaults to the phone's language).
 
 The full demo script is added in M8.

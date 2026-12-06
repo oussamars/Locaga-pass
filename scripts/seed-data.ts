@@ -51,7 +51,7 @@ export const PROPERTIES = [
     neighborhood: "Marina d'Agadir",
     status: "published" as const,
     coverImage: "/demo/property-marina-living.jpg",
-    gallery: ["/demo/locaga_1.avif", "/demo/property-marina-bedroom.jpg", "/demo/property-founty-kitchen.jpg"],
+    gallery: ["/demo/property-marina-bedroom.jpg", "/demo/property-founty-kitchen.jpg", "/demo/property-taghazout-terrace.jpg"],
     welcome: t("Bienvenue chez vous à Agadir", "Welcome to your home in Agadir"),
     wifiSsid: "LOCAGA-Ocean-5G",
     wifiPassword: "soleil-agadir-2026",

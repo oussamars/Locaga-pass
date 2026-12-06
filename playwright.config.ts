@@ -1,5 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Load .env.local (DATABASE_URL etc.) so E2E tests can check database side effects.
+try {
+  process.loadEnvFile(".env.local");
+} catch {
+  // absent in CI: DB-dependent tests skip themselves
+}
+
 // E2E_BASE_URL lets the same suite run as a smoke test against the deployed URL:
 //   E2E_BASE_URL=https://<app>.vercel.app npm run test:e2e
 const externalBaseURL = process.env.E2E_BASE_URL;
@@ -7,6 +14,7 @@ const baseURL = externalBaseURL ?? "http://localhost:3000";
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalSetup: "./tests/e2e/global-setup.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

@@ -1,6 +1,6 @@
 # Design — LOCAGA Pass
 
-> Status: **Approved (M1).** Direction A "Coastal" with traveller refinements. Visual reference: `/design/coastal`, `/design/coastal/service`, `/design/coastal/admin` (static mocks; M3 replaces them with real pages).
+> Status: **Approved (M1).** Direction A "Coastal" with traveller refinements. Implemented in M3 as the real guest portal (`/p/[slug]`); the static `/design` mocks were removed.
 
 ## Brand inputs (found on locaga.com)
 LOCAGA's site defines its own tokens: navy `#083652` / `#0b4a70`, deep `#061c2b`, ink `#0d2231`, muted `#5b6872`, gold `#b08a52` / `#c9a36b`, sand `#dfcdae` / `#f3eee6`, paper `#faf8f4`. Fonts: Cormorant Garamond (display serif) + Metropolis/Manrope (sans). 24 px radius.

@@ -15,6 +15,8 @@
 
 **E2E auth tests** run on the desktop project only (Supabase rate-limits sign-ins).
 
+**E2E setup:** `playwright.config.ts` loads `.env.local`; `tests/e2e/global-setup.ts` clears local rate-limit counters before each run (all test traffic shares one IP). Tests that check database side effects scope their assertions to their own browser session, because tests run in parallel.
+
 ## Must-have test cases
 - Invalid / unpublished property slug → 404, no data leak.
 - Request: missing fields, end < start, past dates, unpublished service, client-sent price ignored, rate limit.

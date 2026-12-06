@@ -1,0 +1,109 @@
+{
+  "common": {
+    "languageLabel": "Language",
+    "demoFooter": "Demo — fictional data and prices",
+    "brandLine": "LOCAGA · Concierge & Real Estate · Agadir",
+    "from": "from",
+    "onRequest": "On request",
+    "seeAll": "See all",
+    "back": "Back",
+    "noCommitment": "No commitment · no online payment"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "guide": "Guide",
+    "experiences": "Experiences",
+    "services": "Services",
+    "help": "Help"
+  },
+  "units": {
+    "per_day": "/ day",
+    "per_person": "/ person",
+    "per_trip": "/ trip",
+    "flat": "",
+    "on_request": ""
+  },
+  "categories": {
+    "all": "All",
+    "activity": "Activities",
+    "car_rental": "Cars",
+    "transfer": "Transfers",
+    "home_service": "Home services"
+  },
+  "home": {
+    "essentials": "Essentials",
+    "wifi": "Wi-Fi",
+    "copyPassword": "Copy password",
+    "copied": "Password copied",
+    "checkIn": "Check-in",
+    "checkOut": "Check-out",
+    "checkInValue": "from {time}",
+    "checkOutValue": "before {time}",
+    "guideLink": "Guide: house rules, parking, appliances",
+    "experiencesEyebrow": "With AgadirVisit",
+    "experiencesTitle": "Experience Agadir differently",
+    "featuredBadge": "Our favourite",
+    "requestActivity": "Request this trip",
+    "otherExperiences": "More experiences",
+    "howTitle": "How it works",
+    "howStep1Title": "Choose",
+    "howStep1": "a car, a trip or a service.",
+    "howStep2Title": "Send your request",
+    "howStep2": "in 30 seconds, no account needed.",
+    "howStep3Title": "Get confirmation",
+    "howStep3": "from our team on WhatsApp.",
+    "carsEyebrow": "LOCAGA Cars",
+    "carsTitle": "Explore at your own pace",
+    "carsReassurance": "Delivery to the apartment possible · availability confirmed on WhatsApp",
+    "request": "Request",
+    "servicesEyebrow": "During your stay",
+    "servicesTitle": "We take care of everything",
+    "apartmentEyebrow": "Your apartment",
+    "apartmentTitle": "A home away from home",
+    "bedrooms": "{count, plural, one {# bedroom} other {# bedrooms}}",
+    "guests": "{count, plural, one {# guest} other {# guests}}"
+  },
+  "guide": {
+    "title": "Apartment guide",
+    "houseRules": "House rules",
+    "checkout": "Before you leave",
+    "parking": "Parking",
+    "appliances": "Appliances",
+    "contacts": "Useful contacts",
+    "times": "Times",
+    "needHelp": "A question? Message us on WhatsApp",
+    "empty": "Information coming soon."
+  },
+  "services": {
+    "title": "Services & experiences",
+    "subtitle": "Everything LOCAGA can arrange for your stay.",
+    "empty": "No services in this category yet.",
+    "categoryFilter": "Filter by category"
+  },
+  "service": {
+    "experience": "The experience",
+    "included": "Included",
+    "provider": "By {provider}",
+    "durationHours": "{count, plural, one {# hour} other {# hours}}",
+    "seats": "{count} seats",
+    "gearbox_manual": "Manual",
+    "gearbox_automatic": "Automatic",
+    "airConditioning": "Air conditioning",
+    "pickup": "Pick-up from the apartment",
+    "requestTitle": "Request this service",
+    "requestIntro": "Our team checks availability and confirms the final price on WhatsApp.",
+    "requestWhatsapp": "Request on WhatsApp",
+    "requestNote": "This is a request, not a booking. Final price and availability are confirmed by LOCAGA.",
+    "whatsappMessage": "Hello LOCAGA, I'm staying at {property} and would like to request: {service}.",
+    "requestCta": "Request"
+  },
+  "help": {
+    "whatsappMessage": "Hello LOCAGA, I'm staying at {property} and have a question."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This link is not (or no longer) active. Scan your apartment's QR code again or contact LOCAGA.",
+    "contact": "Contact LOCAGA"
+  }
+}

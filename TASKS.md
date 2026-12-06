@@ -37,8 +37,13 @@ Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/
 - [x] Initial migration regenerated (8 tables, all RLS) — never deployed, so no drop migration needed
 **AC:** no partner/coupon/stay tables, routes, roles or UI remain; `npm run check` + E2E green; reset + seed reproducible. ✅
 
-## M3 — Guest portal
-Data-driven `/p/[slug]` home, guide, catalogue by category, service detail; FR/EN (next-intl, cookie locale); 404 for unknown/draft; analytics events (page_view, service_view); WhatsApp support from the property's own number.
+## M3 — Guest portal ✅ (pending owner's real-phone check)
+- [x] `/p/[slug]` home, `/guide`, `/services?category=`, `/services/[id]` from the database (published only, guest-safe columns)
+- [x] FR/EN with next-intl, locale from cookie → phone language → French; switcher persists; translation parity test
+- [x] Shared 404 for unknown / draft / archived links; `noindex`, `same-origin` referrer
+- [x] Analytics beacon `/api/events` (page_view, service_view): validated, rate-limited (Postgres), anonymous httpOnly session cookie
+- [x] WhatsApp help + request links use the property's number with a prefilled message (interim request path until M4)
+- [x] `/design` mocks removed (replaced by real pages)
 **AC:** seeded slug works on a real phone; draft property/service never visible; locale persists; no horizontal overflow at 375–430 px.
 
 ## M4 — Service requests

@@ -45,6 +45,13 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - **Codes:** `src/lib/codes.ts` — crypto-random, no look-alike characters (QR slugs, request references).
 - **Seed:** `scripts/seed.ts` + `scripts/seed-data.ts`; fixed QR slugs so printed cards survive reseeds; refuses non-local databases unless `SEED_ALLOW_REMOTE=1` + `SEED_DEMO_PASSWORD`.
 
+## Guest portal (M3)
+- **Routes:** `src/app/p/[slug]/` — layout resolves the published property (404 otherwise) and wraps pages in `NextIntlClientProvider`; `data.ts` holds per-request `cache()` loaders.
+- **Data access:** `src/server/guest.ts` — published-only, organization-scoped, explicit guest-safe column lists; slug/UUID format checked before querying.
+- **i18n:** next-intl without locale routing. `src/i18n/request.ts` negotiates cookie → Accept-Language → `fr`; messages in `messages/{fr,en}.json`; DB content is `{fr,en}` JSON picked with `localized()`.
+- **Analytics:** client beacon (`TrackEvent`) → `POST /api/events` → validation, rate limit (hashed IP), published check, anonymous `lp_sid` cookie (httpOnly, Secure on HTTPS) → `analytics_events`. Beacons only fire in real browsers (no prefetch/bot counts).
+- **Rate limiting:** `src/server/rate-limit.ts`, atomic UPSERT per fixed window in `rate_limits`; IPs stored only as salted SHA-256.
+
 ## Data model (summary — authoritative schema: `src/db/schema.ts`)
 All tenant tables carry `organization_id`.
 - `organizations`, `profiles` (user ↔ org, role `admin`; a `staff` role can be added later)

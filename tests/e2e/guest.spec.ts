@@ -1,0 +1,114 @@
+import { and, count, eq } from "drizzle-orm";
+import { expect, test } from "@playwright/test";
+import { createDb } from "@/db/client";
+import { analyticsEvents, properties } from "@/db/schema";
+
+// Requires the local stack + seed (`npm run db:reset`). Slugs are fixed in scripts/seed-data.ts.
+const OCEAN = "/p/k7m2q9xdpa";
+const DRAFT = "/p/f9r2c6jmub";
+
+test.describe("guest portal — French phone", () => {
+  test.use({ locale: "fr-FR" });
+
+  test("home shows the property, Wi-Fi and catalogue in French", async ({ page }) => {
+    await page.goto(OCEAN);
+    await expect(page.getByRole("heading", { level: 1, name: "Bienvenue chez vous à Agadir" })).toBeVisible();
+    await expect(page.getByText("soleil-agadir-2026").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copier le mot de passe" })).toBeVisible();
+    await expect(page.getByText("Dromadaires au coucher du soleil")).toBeVisible();
+    await expect(page.getByText("Dacia Sandero")).toBeVisible();
+  });
+
+  for (const width of [375, 390, 430]) {
+    test(`home has no horizontal overflow at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(OCEAN);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      expect(overflow).toBe(false);
+    });
+  }
+
+  test("language choice switches to English and persists across pages", async ({ page }) => {
+    await page.goto(OCEAN);
+    await page.getByRole("button", { name: "en", exact: true }).first().click();
+    await expect(page.getByRole("heading", { level: 1, name: "Welcome to your home in Agadir" })).toBeVisible();
+    await page.goto(`${OCEAN}/guide`);
+    await expect(page.getByRole("heading", { level: 1, name: "Apartment guide" })).toBeVisible();
+  });
+
+  test("guide lists house rules and a tappable emergency number", async ({ page }) => {
+    await page.goto(`${OCEAN}/guide`);
+    await expect(page.getByRole("heading", { name: "Règles de la maison" })).toBeVisible();
+    await expect(page.locator('a[href="tel:19"]')).toBeVisible();
+  });
+
+  test("catalogue filters by category and never shows draft services", async ({ page }) => {
+    await page.goto(`${OCEAN}/services`);
+    await expect(page.getByText("Visite du souk")).toHaveCount(0); // draft service from the seed
+    await page.getByRole("navigation", { name: "Filtrer par catégorie" }).getByRole("link", { name: "Voitures" }).click();
+    await expect(page).toHaveURL(/category=car_rental/);
+    await expect(page.getByRole("heading", { name: "Dacia Sandero" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Quad dans les dunes" })).toHaveCount(0);
+  });
+
+  test("service detail offers a prefilled WhatsApp request to LOCAGA", async ({ page }) => {
+    await page.goto(OCEAN);
+    await page.getByRole("link", { name: /Dromadaires au coucher du soleil/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Dromadaires au coucher du soleil" })).toBeVisible();
+    const cta = page.getByRole("link", { name: "Demander sur WhatsApp" });
+    await expect(cta).toHaveAttribute("href", /^https:\/\/wa\.me\/212665663351\?text=.*Dromadaires/);
+  });
+});
+
+test.describe("guest portal — access rules", () => {
+  test("a draft property returns the same 404 as an unknown link", async ({ page }) => {
+    for (const path of [DRAFT, "/p/zzzzzzzzzz"]) {
+      const res = await page.goto(path);
+      expect(res?.status(), path).toBe(404);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Page (introuvable|not found)/);
+    }
+  });
+
+  test("an English phone gets English automatically", async ({ browser }) => {
+    const context = await browser.newContext({ locale: "en-GB" });
+    const page = await context.newPage();
+    await page.goto(OCEAN);
+    await expect(page.getByRole("heading", { level: 1, name: "Welcome to your home in Agadir" })).toBeVisible();
+    await context.close();
+  });
+
+  test("opening the home page records one page_view for this browser's anonymous session", async ({ page, context }) => {
+    test.skip(!process.env.DATABASE_URL, "needs .env.local");
+    // Other tests visit the same page in parallel, so count only this browser's session.
+    const beacon = page.waitForResponse((r) => r.url().endsWith("/api/events") && r.request().method() === "POST");
+    await page.goto(OCEAN);
+    expect((await beacon).status()).toBe(204);
+
+    const sid = (await context.cookies()).find((c) => c.name === "lp_sid");
+    expect(sid?.httpOnly).toBe(true); // not readable by page scripts
+    expect(sid?.value).toMatch(/^[0-9a-f-]{36}$/); // random id, no personal data
+
+    const db = createDb(process.env.DATABASE_URL!, { max: 1 });
+    try {
+      const [row] = await db
+        .select({ n: count() })
+        .from(analyticsEvents)
+        .innerJoin(properties, eq(properties.id, analyticsEvents.propertyId))
+        .where(and(eq(analyticsEvents.anonSessionId, sid!.value), eq(analyticsEvents.type, "page_view"), eq(properties.publicSlug, OCEAN.slice(3))));
+      expect(row?.n).toBe(1);
+    } finally {
+      await db.$client.end();
+    }
+  });
+});
+
+test.describe("analytics endpoint input validation", () => {
+  test("rejects malformed, unknown and draft targets", async ({ request }) => {
+    expect((await request.post("/api/events", { data: { type: "hack" } })).status()).toBe(400);
+    expect((await request.post("/api/events", { data: { type: "page_view", slug: "zzzzzzzzzz" } })).status()).toBe(404);
+    expect((await request.post("/api/events", { data: { type: "page_view", slug: DRAFT.slice(3) } })).status()).toBe(404);
+    expect(
+      (await request.post("/api/events", { data: { type: "service_view", slug: OCEAN.slice(3), serviceId: "00000000-0000-4000-8000-000000000000" } })).status(),
+    ).toBe(404);
+  });
+});
