@@ -1,0 +1,33 @@
+# dependencies
+/node_modules
+
+# testing
+/coverage
+/playwright-report
+/test-results
+/playwright/.cache
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+
+# env files — secrets never committed; .env.example is the documented template
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# supabase local state
+supabase/.branches
+supabase/.temp
