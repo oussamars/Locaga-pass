@@ -17,8 +17,9 @@ export default defineConfig({
   },
   projects: [
     // The guest portal is mobile-first: phones are the primary target.
-    { name: "mobile-safari", use: { ...devices["iPhone 15"] } },
-    { name: "mobile-chrome", use: { ...devices["Pixel 7"] } },
+    // Staff auth flows run once (desktop) to stay under Supabase's sign-in rate limit.
+    { name: "mobile-safari", use: { ...devices["iPhone 15"] }, testIgnore: /auth\.spec\.ts/ },
+    { name: "mobile-chrome", use: { ...devices["Pixel 7"] }, testIgnore: /auth\.spec\.ts/ },
     { name: "desktop-chrome", use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: externalBaseURL

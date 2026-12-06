@@ -21,8 +21,8 @@ Merchant phone► /partner/…         (role: partner)        ┘          │
 | Framework | Next.js 16.5 (App Router, Turbopack), React 19.3, TypeScript strict |
 | Styling | Tailwind CSS 4.3, shadcn/ui (added in M1) |
 | DB / Auth / Files | Supabase Postgres 17, Supabase Auth via `@supabase/ssr`, Supabase Storage |
-| Data access | Drizzle ORM + drizzle-kit migrations, `postgres` driver (M2) |
-| Validation | Zod (M2+) |
+| Data access | Drizzle ORM 0.45 + drizzle-kit 0.31, `postgres` (postgres.js) 3.4 — v4 is newer but Drizzle is documented against v3 |
+| Validation | Zod 4 |
 | i18n | next-intl, cookie-based locale (M3) |
 | QR | `qrcode` (M5) |
 | Charts | Recharts via shadcn charts (M6) |
@@ -37,7 +37,15 @@ Merchant phone► /partner/…         (role: partner)        ┘          │
 - **ADR-005 Permanent QR ≠ authentication.** Property QR shows only non-sensitive info. Door/lockbox codes are not stored. Coupon eligibility requires a stay code (per stay, expires at checkout) → signed httpOnly cookie.
 - **ADR-006 Rate limiting in Postgres.** Serverless instances don't share memory; a small `rate_limits` table keyed by salted IP hash avoids adding Redis.
 
-## Data model (summary — authoritative schema lives in `src/db/schema.ts` from M2)
+## Implementation notes (M2)
+- **Migrations:** edit `src/db/schema.ts` → `npm run db:generate` → SQL lands in `supabase/migrations/` (Supabase timestamp naming). Apply locally with `npm run db:reset`; to the cloud with `npx supabase db push` (after `supabase link`).
+- **DB client:** `src/db/client.ts`, postgres.js with `prepare: false` (required by Supabase's transaction pooler on Vercel).
+- **Auth flow:** `/login` server action → `supabase.auth.signInWithPassword` (cookies via `@supabase/ssr`) → profile lookup in our DB → redirect by role. `src/proxy.ts` refreshes sessions on `/admin`, `/partner`, `/login` only. Pages call `requireRole()`, actions call `requireRoleForAction()`; identity comes from `getClaims()` (verified JWT), role/org/partner from the `profiles` table.
+- **Coupon redemption:** `src/server/coupons.ts` — validate amount first, then one transaction: conditional `UPDATE … WHERE status='issued' AND expires_at > now() AND partner_id = me`, recompute amounts from DB offer terms, insert redemption (UNIQUE coupon_id). Wrong-merchant and unknown codes return the same `invalid` reason.
+- **Codes:** `src/lib/codes.ts` — crypto-random, no look-alike characters; stay codes stored only as SHA-256 hashes.
+- **Seed:** `scripts/seed.ts` + `scripts/seed-data.ts`; fixed QR slugs and stay codes so printed cards survive reseeds; refuses non-local databases unless `SEED_ALLOW_REMOTE=1` + `SEED_DEMO_PASSWORD`.
+
+## Data model (summary — authoritative schema: `src/db/schema.ts`)
 All tenant tables carry `organization_id`.
 - `organizations`, `profiles` (user ↔ org, role `admin|partner`, optional `partner_id`)
 - `properties` (random `public_slug`, status `draft|published|archived`, i18n welcome + guide JSONB, Wi-Fi, times, support WhatsApp)

@@ -11,6 +11,10 @@
 
 `npm run check` = lint + typecheck + unit/integration + build. Run before every milestone report; CI runs it on every push.
 
+**Integration tests** (`tests/integration/`) run against the local Supabase Postgres using `.env.local`. Each file creates its own throw-away organization and deletes it afterwards. They are **skipped automatically when `DATABASE_URL` is absent** (e.g. CI), so run them locally before every milestone: `npm run db:start && npm run db:reset && npm test`. The "seeded accounts" checks and the auth E2E tests need the demo seed.
+
+**E2E auth tests** run on the desktop project only (Supabase rate-limits sign-ins).
+
 ## Must-have test cases
 - Invalid / unpublished property slug → 404, no data leak.
 - Request: missing fields, end < start, past dates, unpublished service, client-sent price ignored, rate limit.

@@ -37,8 +37,12 @@ Each milestone: scope → acceptance criteria → implement → tests → manual
 **AC:** good at 375/390/430 px; a11y check ≥ 90; owner picks a direction.
 
 ## M2 — Data model, seed, auth
-Full schema (P0 + P1 tables), migrations, RLS deny-all, seed (1 org, 3 properties, ~10 services, partners, demo stays, demo admin + merchant), `db:reset`, login/logout, `requireRole`; `money.ts` + redemption transaction test-first.
-**AC:** reset+seed reproducible; `/admin` redirects when logged out; browser key can't read tables; money + status-machine tests green.
+- [x] Full schema (13 tables, P0 + P1) in `src/db/schema.ts`; migration in `supabase/migrations/` (drizzle-kit, Supabase naming)
+- [x] RLS enabled with no policies on every table (verified: browser key reads `[]`)
+- [x] Reproducible seed (`npm run db:reset` / `db:seed`): 1 org, 3 properties (1 draft), 10 services (1 draft), 2 partners + offers, 2 stays, 3 demo accounts
+- [x] Login/logout (Supabase Auth), proxy session refresh, `requireRole` / `requireRoleForAction`, safe `?next=` redirects
+- [x] `money.ts`, `request-status.ts`, `codes.ts` (test-first) + atomic `redeemCoupon` with concurrency test
+**AC:** reset+seed reproducible; `/admin` redirects when logged out; partner can't open `/admin`; browser key can't read tables; money + status-machine tests green; 10 concurrent redeems → 1 success. ✅
 
 ## M3 — Guest portal
 Home, guide, catalogue, service detail, FR/EN, 404 for unknown/draft, analytics events.
