@@ -7,7 +7,7 @@ Each milestone: scope → acceptance criteria → implement → tests → manual
 | Day | Milestones | Exit gate |
 |---|---|---|
 | 1 | M0, M1 | ✅ Skeleton + approved design |
-| 2 | M2, M2.1 (scope cleanup) | ✅ DB + auth; partner code removed or archived |
+| 2 | M2, M2.1 (scope cleanup) | ✅ DB + auth; partner prototype archived and removed |
 | 3 | M3, M4 | Guest request reaches admin; first real-phone test; **first cloud deploy** |
 | 4 | M5, M6 | Admin catalogue + QR cards + analytics on production |
 | 5 | M7 (reallocated: experience & ops polish) | Polished end-to-end flows on production |
@@ -25,15 +25,17 @@ Each milestone: scope → acceptance criteria → implement → tests → manual
 ## M1 — Visual direction ✅
 Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/design/*` (visual reference until M3/M4 replace them), WhatsApp support link.
 
-## M2 — Data model, seed, auth ✅ (implemented; cleanup in M2.1)
+## M2 — Data model, seed, auth ✅
 - [x] Schema + migration in `supabase/migrations/`, RLS deny-all (verified: browser key reads `[]`)
 - [x] Reproducible seed (`npm run db:reset`), login/logout, `requireRole`, safe redirects
 - [x] `money.ts`, `request-status.ts`, `codes.ts` (test-first)
 - Note: M2 also implemented partner/coupon/stay tables, partner login and atomic coupon redemption, which are now **postponed** → handled by M2.1.
 
-## M2.1 — Scope cleanup (awaiting owner decision)
-Remove the postponed partner/affiliate code from the working tree (archived in Git first); admin-only roles; regenerate the initial migration; update seed, tests and mocks.
-**AC:** no partner/coupon/stay tables, routes, roles or UI remain; archive tag pushed; `npm run check` + E2E green; reset + seed reproducible.
+## M2.1 — Scope cleanup ✅
+- [x] Prototype archived: tag `archive/partner-coupon-prototype` (pushed)
+- [x] Removed: partners/offers/stays/coupons/redemptions tables + enums, `partner` role, `/partner`, `src/server/coupons.ts`, coupon/commission maths, stay/coupon codes, partner seed data + accounts, offer UI in mocks, `STAY_SESSION_SECRET`
+- [x] Initial migration regenerated (8 tables, all RLS) — never deployed, so no drop migration needed
+**AC:** no partner/coupon/stay tables, routes, roles or UI remain; `npm run check` + E2E green; reset + seed reproducible. ✅
 
 ## M3 — Guest portal
 Data-driven `/p/[slug]` home, guide, catalogue by category, service detail; FR/EN (next-intl, cookie locale); 404 for unknown/draft; analytics events (page_view, service_view); WhatsApp support from the property's own number.

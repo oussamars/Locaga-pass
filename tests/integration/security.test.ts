@@ -25,11 +25,6 @@ const TABLES = [
   "request_status_events",
   "analytics_events",
   "rate_limits",
-  "partners",
-  "partner_offers",
-  "stays",
-  "coupons",
-  "redemptions",
 ];
 
 describe.skipIf(!hasDatabase)("RLS: browser keys can't touch application data", () => {
@@ -86,18 +81,23 @@ describe.skipIf(!hasDatabase)("seeded accounts resolve to the right role (requir
     return getActorByUserId(db, user!.id);
   }
 
-  it("admin@locaga.demo is an admin with no partner", async () => {
+  it("admin@locaga.demo resolves to an admin of the LOCAGA organization", async () => {
     const actor = await actorFor("admin@locaga.demo");
-    expect(actor).toMatchObject({ role: "admin", partnerId: null });
+    expect(actor).toMatchObject({ role: "admin", displayName: "Équipe LOCAGA" });
     expect(authorize(actor, ["admin"])).toBe("ok");
-    expect(authorize(actor, ["partner"])).toBe("forbidden");
   });
 
-  it("restaurant@locaga.demo is a partner linked to its business", async () => {
-    const actor = await actorFor("restaurant@locaga.demo");
-    expect(actor?.role).toBe("partner");
-    expect(actor?.partnerId).toBeTruthy();
-    expect(authorize(actor, ["admin"])).toBe("forbidden");
+  it("a Supabase account without an app profile has no access", async () => {
+    const admin = createSupabaseAdminClient();
+    const email = `no-profile-${Date.now()}@locaga.test`;
+    const { data } = await admin.auth.admin.createUser({ email, password: "no-profile-pass-123", email_confirm: true });
+    try {
+      const actor = await getActorByUserId(db, data.user!.id);
+      expect(actor).toBeNull();
+      expect(authorize(actor, ["admin"])).toBe("unauthenticated");
+    } finally {
+      await admin.auth.admin.deleteUser(data.user!.id);
+    }
   });
 
   it("an unknown user id has no actor", async () => {

@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   // Already signed in? Go straight to the right area.
   const actor = await getCurrentActor();
-  if (actor) redirect(safeNextPath(nextPath, actor.role));
+  if (actor) redirect(safeNextPath(nextPath));
 
   return (
     <main className="flex flex-1 items-center justify-center bg-background p-4">
@@ -25,8 +25,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <Card>
           <CardHeader>
             {/* Real <h1>: shadcn CardTitle renders a <div>, which leaves the page without a heading. */}
-            <h1 className="font-display text-2xl leading-tight">Staff & partner sign in</h1>
-            <CardDescription>LOCAGA team members and partner businesses only.</CardDescription>
+            <h1 className="font-display text-2xl leading-tight">LOCAGA staff sign in</h1>
+            <CardDescription>For LOCAGA team members only.</CardDescription>
           </CardHeader>
           <CardContent>
             <LoginForm next={nextPath} />

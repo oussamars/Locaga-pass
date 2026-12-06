@@ -7,10 +7,9 @@
  */
 import { eq } from "drizzle-orm";
 import { createDb } from "../src/db/client";
-import { organizations, partnerOffers, partners, profiles, properties, services, stays } from "../src/db/schema";
-import { hashStayCode } from "../src/lib/codes";
+import { organizations, profiles, properties, services } from "../src/db/schema";
 import { createSupabaseAdminClient } from "../src/lib/supabase/admin";
-import { DEMO_USERS, ORG, PARTNERS, PROPERTIES, SERVICES, STAYS, SUPPORT_WHATSAPP } from "./seed-data";
+import { DEMO_USERS, ORG, PROPERTIES, SERVICES, SUPPORT_WHATSAPP } from "./seed-data";
 
 const LOCAL_DEFAULT_PASSWORD = "LocagaDemo-2026";
 
@@ -62,28 +61,7 @@ async function main() {
       await tx.insert(services).values({ status: "published", ...service, organizationId: orgId });
     }
 
-    // 5) Partners + offers
-    const partnerIds = new Map<string, string>();
-    for (const { key, offer, ...p } of PARTNERS) {
-      const [row] = await tx.insert(partners).values({ ...p, organizationId: orgId }).returning({ id: partners.id });
-      partnerIds.set(key, row!.id);
-      await tx.insert(partnerOffers).values({ ...offer, image: p.image, organizationId: orgId, partnerId: row!.id });
-    }
-
-    // 6) Stays (valid from yesterday to +5 days, so the demo always works right after a reseed)
-    const now = Date.now();
-    for (const s of STAYS) {
-      await tx.insert(stays).values({
-        organizationId: orgId,
-        propertyId: propertyIds.get(s.property)!,
-        codeHash: hashStayCode(s.code),
-        label: s.label,
-        startsAt: new Date(now - 86_400_000),
-        endsAt: new Date(now + 5 * 86_400_000),
-      });
-    }
-
-    // 7) Auth users + profiles
+    // 5) Auth users + profiles
     for (const u of DEMO_USERS) {
       const { data, error } = await supabase.auth.admin.createUser({
         email: u.email,
@@ -96,7 +74,6 @@ async function main() {
         userId: data.user.id,
         organizationId: orgId,
         role: u.role,
-        partnerId: u.role === "partner" ? partnerIds.get(u.partner!)! : null,
         displayName: u.displayName,
       });
     }
@@ -107,7 +84,6 @@ async function main() {
   for (const u of DEMO_USERS) console.log(`   - ${u.role.padEnd(7)} ${u.email}`);
   console.log("  Guest pages:");
   for (const p of PROPERTIES) console.log(`   - /p/${p.publicSlug}  ${p.name} [${p.status}]`);
-  console.log("  Stay codes:", STAYS.map((s) => `${s.code} (${s.property})`).join(", "));
 
   await db.$client.end();
 }

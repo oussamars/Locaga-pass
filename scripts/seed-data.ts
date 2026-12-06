@@ -1,10 +1,10 @@
 /**
  * Demonstration data for LOCAGA Pass. Everything here is FICTIONAL demo content:
- * property names, prices, partners, stay codes. Clearly labelled "(démo)" in the UI.
+ * property names, prices and accounts. Clearly labelled "(démo)" in the UI.
  * Prices are indicative demo values (cleaning "dès 200 MAD" mirrors locaga.com).
  *
- * Public slugs and stay codes are FIXED so printed QR cards and the demo script keep
- * working after every reseed.
+ * Public slugs are FIXED so printed QR cards and the demo script keep working after
+ * every reseed.
  */
 import type { I18nList, I18nText, PropertyGuide, services } from "../src/db/schema";
 
@@ -19,9 +19,7 @@ export const ORG = { slug: "locaga", name: "LOCAGA" } as const;
 export const SUPPORT_WHATSAPP = "+212665663351";
 
 export const DEMO_USERS = [
-  { key: "admin", email: "admin@locaga.demo", displayName: "Équipe LOCAGA", role: "admin" as const },
-  { key: "restaurant", email: "restaurant@locaga.demo", displayName: "Dar Tajine", role: "partner" as const, partner: "dar-tajine" },
-  { key: "spa", email: "spa@locaga.demo", displayName: "Hammam Argan", role: "partner" as const, partner: "hammam-argan" },
+  { email: "admin@locaga.demo", displayName: "Équipe LOCAGA", role: "admin" as const },
 ];
 
 const oceanGuide: PropertyGuide = {
@@ -251,45 +249,4 @@ export const SERVICES: SeedService[] = [
     sortOrder: 99,
     status: "draft" as const,
   },
-];
-
-export const PARTNERS = [
-  {
-    key: "dar-tajine",
-    name: "Dar Tajine (démo)",
-    category: "restaurant",
-    description: t("Cuisine marocaine traditionnelle à 5 minutes de la Marina.", "Traditional Moroccan cuisine 5 minutes from the Marina."),
-    address: "Marina d'Agadir (adresse de démonstration)",
-    image: "/demo/partner-restaurant.jpg",
-    offer: {
-      title: t("-10 % sur l'addition", "10% off the bill"),
-      description: t("Réservé aux invités LOCAGA, sur présentation du coupon.", "For LOCAGA guests, on presentation of the coupon."),
-      discountBps: 1000,
-      commissionType: "percent" as const,
-      commissionBps: 1000,
-      commissionFixedMinor: null,
-    },
-  },
-  {
-    key: "hammam-argan",
-    name: "Hammam Argan (démo)",
-    category: "spa",
-    description: t("Hammam traditionnel et massages à l'huile d'argan.", "Traditional hammam and argan-oil massages."),
-    address: "Founty (adresse de démonstration)",
-    image: null,
-    offer: {
-      title: t("-15 % sur les soins", "15% off treatments"),
-      description: t("Hammam + gommage ou massage, sur présentation du coupon.", "Hammam + scrub or massage, on presentation of the coupon."),
-      discountBps: 1500,
-      commissionType: "fixed" as const,
-      commissionBps: null,
-      commissionFixedMinor: 3_000, // 30 MAD referral fee per redemption
-    },
-  },
-];
-
-/** Stay codes for the demo, easy to read aloud. Valid from yesterday to +5 days after each reseed. */
-export const STAYS = [
-  { property: "ocean", code: "SURF-4242", label: "Séjour démo — Océan" },
-  { property: "terrace", code: "DUNE-7373", label: "Séjour démo — Terrasse" },
 ];

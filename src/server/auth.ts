@@ -4,14 +4,14 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getDb, type Database } from "@/db/client";
 import { profiles } from "@/db/schema";
-import { authorize, homeFor, type Actor, type Role } from "@/lib/authz";
+import { authorize, type Actor, type Role } from "@/lib/authz";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
  * Server-side identity & authorization — the real security boundary.
  *
  * Identity comes from Supabase Auth: getClaims() verifies the JWT signature, so a
- * forged cookie is rejected. Role, organization and partner come from OUR database
+ * forged cookie is rejected. Role and organization come from OUR database
  * (profiles table), never from the request.
  */
 
@@ -29,7 +29,6 @@ export async function getActorByUserId(db: Database, userId: string): Promise<Ac
       userId: profiles.userId,
       organizationId: profiles.organizationId,
       role: profiles.role,
-      partnerId: profiles.partnerId,
       displayName: profiles.displayName,
     })
     .from(profiles)
@@ -48,15 +47,11 @@ export const getCurrentActor = cache(async (): Promise<Actor | null> => {
 });
 
 /**
- * For pages and layouts: redirects instead of rendering when access is denied.
- * - not signed in → /login
- * - wrong role → that user's own home (a partner opening /admin lands on /partner)
+ * For pages and layouts: redirects to /login instead of rendering when access is denied.
  */
 export async function requireRole(...allowed: Role[]): Promise<Actor> {
   const actor = await getCurrentActor();
-  const decision = authorize(actor, allowed);
-  if (decision === "unauthenticated" || !actor) redirect("/login");
-  if (decision === "forbidden") redirect(actor.role === "partner" && !actor.partnerId ? "/login" : homeFor(actor.role));
+  if (authorize(actor, allowed) !== "ok" || !actor) redirect("/login");
   return actor;
 }
 

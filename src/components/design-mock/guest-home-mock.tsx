@@ -5,7 +5,6 @@ import {
   ChevronRight,
   Clock,
   KeyRound,
-  Lock,
   MapPin,
   Plane,
   Settings2,
@@ -229,19 +228,6 @@ export function GuestHomeMock({ theme }: { theme: string }) {
           </p>
         </section>
 
-        {/* ─── Partner offer ────────────────────────────── */}
-        <section aria-labelledby="offers" className="relative overflow-hidden rounded-[var(--radius-card)] text-white">
-          <DemoPhoto file="partner-restaurant.jpg" alt="" className="absolute inset-0" sizes="448px" />
-          <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgb(6 28 43 / 0.45) 0%, rgb(6 28 43 / 0.85) 55%)" }} />
-          <div className="relative p-5">
-            <p className="text-[0.7rem] font-bold tracking-[0.18em] uppercase opacity-85">Offre réservée aux invités</p>
-            <h2 id="offers" className="font-display mt-1 text-[2rem] leading-tight">-10 % au restaurant partenaire</h2>
-            <p className="mt-2 text-sm text-white/90">Cuisine marocaine à 5 min. Entrez votre code de séjour pour recevoir votre coupon personnel.</p>
-            <a href="#" className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-full bg-feature-cta px-5 text-sm font-bold text-on-feature-cta">
-              <Lock className="size-4" aria-hidden /> Obtenir mon coupon
-            </a>
-          </div>
-        </section>
 
         <footer className="space-y-1 pb-6 text-center text-xs text-muted-foreground">
           <p className="font-semibold">LOCAGA · Conciergerie & Immobilier · Agadir</p>

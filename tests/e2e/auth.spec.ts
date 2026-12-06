@@ -12,7 +12,7 @@ async function signIn(page: Page, email: string, password = PASSWORD) {
 test("anonymous visitors are sent from /admin to the login page", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login\?next=%2Fadmin$/);
-  await expect(page.getByRole("heading", { name: "Staff & partner sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "LOCAGA staff sign in" })).toBeVisible();
 });
 
 test("a wrong password shows a generic error and stays on /login", async ({ page }) => {
@@ -33,16 +33,6 @@ test("admin signs in, lands on /admin, and signs out", async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login/);
-});
-
-test("a partner lands on /partner and cannot open /admin", async ({ page }) => {
-  await page.goto("/login");
-  await signIn(page, "restaurant@locaga.demo");
-  await expect(page).toHaveURL(/\/partner$/);
-  await expect(page.getByRole("heading", { name: /Dar Tajine/ })).toBeVisible();
-
-  await page.goto("/admin");
-  await expect(page).toHaveURL(/\/partner$/);
 });
 
 test("the ?next= parameter can't redirect outside the site", async ({ page }) => {

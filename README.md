@@ -1,6 +1,6 @@
 # LOCAGA Pass
 
-Mobile-first digital guest concierge and revenue platform for LOCAGA properties (Agadir). Guests scan an in-apartment QR code to open a property guide and request services. LOCAGA manages everything from an admin dashboard, and partner merchants redeem guest coupons that generate commissions.
+Mobile-first digital guest concierge and revenue platform for LOCAGA properties (Agadir). Guests scan an in-apartment QR code to open a property guide and request services. LOCAGA staff manage the catalogue, process requests and track sales from an admin dashboard.
 
 > **MVP / demo build.** All data is demonstration data. No real payments or reservations.
 
@@ -44,9 +44,7 @@ After `npm run db:reset` — password `LocagaDemo-2026` (local only; set `SEED_D
 | Account | Role | Lands on |
 |---|---|---|
 | admin@locaga.demo | LOCAGA admin | `/admin` |
-| restaurant@locaga.demo | Partner — Dar Tajine (démo) | `/partner` |
-| spa@locaga.demo | Partner — Hammam Argan (démo) | `/partner` |
 
-Guest pages (M3): `/p/k7m2q9xdpa` (Océan), `/p/t4hz8n3wve` (Terrasse), `/p/f9r2c6jmub` (draft → 404). Stay codes: `SURF-4242`, `DUNE-7373`.
+Guest pages (M3): `/p/k7m2q9xdpa` (Océan), `/p/t4hz8n3wve` (Terrasse), `/p/f9r2c6jmub` (draft → 404).
 
 The full demo script is added in M8.

@@ -8,7 +8,7 @@
  *
  * Two layers, one source of truth:
  *  1. shadcn/ui standard names (--background, --primary, --muted-foreground…) used by
- *     admin/partner components in src/components/ui.
+ *     admin components in src/components/ui.
  *  2. LOCAGA extras (--surface, --line, --sunset, --hero-overlay…) for the guest portal.
  * Text/background pairs are checked for WCAG AA in tests/unit/design-contrast.test.ts.
  */

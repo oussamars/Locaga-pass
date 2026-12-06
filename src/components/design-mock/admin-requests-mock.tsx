@@ -19,7 +19,7 @@ const kpis = [
   { label: "Guest visits (7d)", value: "128" },
   { label: "Requests (7d)", value: "14" },
   { label: "Completed sales (gross)", value: "6,850.00 MAD" },
-  { label: "Commission receivable", value: "245.00 MAD" },
+  { label: "Completion rate (7d)", value: "64 %" },
 ];
 
 export function AdminRequestsMock() {

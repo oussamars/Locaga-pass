@@ -1,4 +1,4 @@
-import { BookOpen, Compass, House, MessageCircle, ShieldCheck, Ticket } from "lucide-react";
+import { BookOpen, Compass, ConciergeBell, House, MessageCircle, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DEMO_SUPPORT_WHATSAPP, whatsappLink } from "@/lib/whatsapp";
@@ -45,7 +45,7 @@ const tabs = [
   { key: "home", label: "Accueil", icon: House },
   { key: "guide", label: "Guide", icon: BookOpen },
   { key: "explore", label: "Expériences", icon: Compass },
-  { key: "offers", label: "Offres", icon: Ticket },
+  { key: "services", label: "Services", icon: ConciergeBell },
 ] as const;
 
 /** App-like bottom navigation. "Aide" opens WhatsApp (LOCAGA's main support channel). */

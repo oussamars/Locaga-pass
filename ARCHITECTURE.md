@@ -31,18 +31,17 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 
 ## Decisions (ADR log)
 - **ADR-001 Modular monolith.** One deployable; modules by domain in `src/server/*`. Microservices would add ops cost with no benefit at this scale.
-- **ADR-002 Drizzle over supabase-js + RLS.** All DB access is server-side via Drizzle: typed SQL, real transactions (atomic status changes), easy integration tests. Authorization lives in one layer (`requireRole` + org/partner filters). RLS is enabled with **no policies** on all app tables, so Supabase's auto-generated REST API denies everything to browser keys (defense in depth).
+- **ADR-002 Drizzle over supabase-js + RLS.** All DB access is server-side via Drizzle: typed SQL, real transactions (atomic status changes), easy integration tests. Authorization lives in one layer (`requireRole` + organization filters). RLS is enabled with **no policies** on all app tables, so Supabase's auto-generated REST API denies everything to browser keys (defense in depth).
 - **ADR-003 Money as integers.** MAD centimes (`*_minor` int columns), rates in basis points (1000 bps = 10%), half-up rounding in one pure module `src/lib/money.ts`.
 - **ADR-004 Cache Components off.** Next 16.5 enables Cache Components by default, which requires every cookie/DB read to sit behind Suspense or `use cache`. Almost every route here is request-time (auth, locale cookie, live data), so we use the previous, fully supported model. Revisit before the next Next.js major, where it becomes mandatory.
 - **ADR-005 Permanent QR ≠ authentication.** Property QR shows only non-sensitive info (guide, Wi-Fi, catalogue). Door/lockbox codes are not stored. Anything guest-specific in future needs a separate per-stay credential.
 - **ADR-007 Partner/affiliate system postponed (Day 2).** No partner tables, roles, routes or coupon logic in the MVP. Providers (LOCAGA Cars, AgadirVisit, drivers) are catalogue entries managed by LOCAGA staff. Extension point once a model is approved: a separate `partners` module and tables referencing `organizations`/`services`, without changing the request lifecycle. The removed prototype is archived in Git (TASKS M2.1).
 - **ADR-006 Rate limiting in Postgres.** Serverless instances don't share memory; a small `rate_limits` table keyed by salted IP hash avoids adding Redis.
 
-## Implementation notes (M2)
-> ⚠️ Pending M2.1: the code still contains the postponed partner/coupon/stay prototype (tables, `partner` role, `/partner`, `src/server/coupons.ts`). These notes describe the target after cleanup.
+## Implementation notes (M2, cleaned in M2.1)
 - **Migrations:** edit `src/db/schema.ts` → `npm run db:generate` → SQL lands in `supabase/migrations/` (Supabase timestamp naming). Apply locally with `npm run db:reset`; to the cloud with `npx supabase db push` (after `supabase link`).
 - **DB client:** `src/db/client.ts`, postgres.js with `prepare: false` (required by Supabase's transaction pooler on Vercel).
-- **Auth flow:** `/login` server action → `supabase.auth.signInWithPassword` (cookies via `@supabase/ssr`) → profile lookup in our DB → redirect by role. `src/proxy.ts` refreshes sessions on `/admin`, `/partner`, `/login` only. Pages call `requireRole()`, actions call `requireRoleForAction()`; identity comes from `getClaims()` (verified JWT), role/org/partner from the `profiles` table.
+- **Auth flow:** `/login` server action → `supabase.auth.signInWithPassword` (cookies via `@supabase/ssr`) → profile lookup in our DB → redirect to `/admin` (safe `?next=`). `src/proxy.ts` refreshes sessions on `/admin` and `/login` only. Pages call `requireRole()`, actions call `requireRoleForAction()`; identity comes from `getClaims()` (verified JWT), role/org from the `profiles` table.
 - **Codes:** `src/lib/codes.ts` — crypto-random, no look-alike characters (QR slugs, request references).
 - **Seed:** `scripts/seed.ts` + `scripts/seed-data.ts`; fixed QR slugs so printed cards survive reseeds; refuses non-local databases unless `SEED_ALLOW_REMOTE=1` + `SEED_DEMO_PASSWORD`.
 

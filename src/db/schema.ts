@@ -24,9 +24,7 @@ import {
   primaryKey,
   text,
   timestamp,
-  unique,
   uuid,
-  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
 
@@ -53,7 +51,8 @@ const orgId = () =>
     .references(() => organizations.id, { onDelete: "cascade" });
 
 // ─── Enums ────────────────────────────────────────────────────────────────
-export const userRole = pgEnum("user_role", ["admin", "partner"]);
+// Single role for the MVP; a "staff" role can be added later without data migration.
+export const userRole = pgEnum("user_role", ["admin"]);
 export const propertyStatus = pgEnum("property_status", ["draft", "published", "archived"]);
 export const serviceCategory = pgEnum("service_category", ["car_rental", "activity", "transfer", "home_service"]);
 export const priceUnit = pgEnum("price_unit", ["per_day", "per_person", "per_trip", "flat", "on_request"]);
@@ -63,14 +62,7 @@ export const analyticsEventType = pgEnum("analytics_event_type", [
   "page_view",
   "service_view",
   "request_submitted",
-  "offer_view",
-  "coupon_issued",
 ]);
-export const activeStatus = pgEnum("active_status", ["active", "inactive"]);
-export const commissionType = pgEnum("commission_type", ["percent", "fixed"]);
-export const stayStatus = pgEnum("stay_status", ["active", "cancelled"]);
-export const couponStatus = pgEnum("coupon_status", ["issued", "redeemed", "void"]);
-export const commissionStatus = pgEnum("commission_status", ["receivable", "collected"]);
 
 // ─── Tenancy & users ──────────────────────────────────────────────────────
 export const organizations = pgTable("organizations", {
@@ -80,24 +72,16 @@ export const organizations = pgTable("organizations", {
   createdAt: createdAt(),
 }).enableRLS();
 
-/** App-level profile for a Supabase Auth user: which org, which role, which partner. */
-export const profiles = pgTable(
-  "profiles",
-  {
-    userId: uuid("user_id")
-      .primaryKey()
-      .references(() => authUsers.id, { onDelete: "cascade" }),
-    organizationId: orgId(),
-    role: userRole("role").notNull(),
-    partnerId: uuid("partner_id").references((): AnyPgColumn => partners.id, { onDelete: "cascade" }),
-    displayName: text("display_name").notNull(),
-    createdAt: createdAt(),
-  },
-  (t) => [
-    // A partner user must be linked to exactly one partner; an admin to none.
-    check("profiles_partner_link", sql`(${t.role} = 'partner') = (${t.partnerId} IS NOT NULL)`),
-  ],
-).enableRLS();
+/** App-level profile for a Supabase Auth user: which organization and which role. */
+export const profiles = pgTable("profiles", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
+  organizationId: orgId(),
+  role: userRole("role").notNull(),
+  displayName: text("display_name").notNull(),
+  createdAt: createdAt(),
+}).enableRLS();
 
 // ─── Properties & catalogue ───────────────────────────────────────────────
 export const properties = pgTable(
@@ -228,7 +212,6 @@ export const analyticsEvents = pgTable(
     propertyId: uuid("property_id").references(() => properties.id, { onDelete: "cascade" }),
     type: analyticsEventType("type").notNull(),
     serviceId: uuid("service_id").references(() => services.id, { onDelete: "set null" }),
-    offerId: uuid("offer_id").references((): AnyPgColumn => partnerOffers.id, { onDelete: "set null" }),
     /** Random per-browser id (cookie) to count unique visitors. No personal data. */
     anonSessionId: text("anon_session_id"),
     createdAt: createdAt(),
@@ -245,144 +228,4 @@ export const rateLimits = pgTable(
     count: integer("count").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
-).enableRLS();
-
-// ─── Partners, offers, stays, coupons, redemptions (P1) ───────────────────
-export const partners = pgTable(
-  "partners",
-  {
-    id: id(),
-    organizationId: orgId(),
-    name: text("name").notNull(),
-    category: text("category").notNull(), // restaurant, spa, shop…
-    description: jsonb("description").$type<I18nText>().notNull(),
-    address: text("address"),
-    phone: text("phone"),
-    image: text("image"),
-    status: activeStatus("status").notNull().default("active"),
-    createdAt: createdAt(),
-  },
-  (t) => [index("partners_org_idx").on(t.organizationId)],
-).enableRLS();
-
-export const partnerOffers = pgTable(
-  "partner_offers",
-  {
-    id: id(),
-    organizationId: orgId(),
-    partnerId: uuid("partner_id")
-      .notNull()
-      .references(() => partners.id, { onDelete: "cascade" }),
-    title: jsonb("title").$type<I18nText>().notNull(),
-    description: jsonb("description").$type<I18nText>().notNull(),
-    image: text("image"),
-    discountBps: integer("discount_bps").notNull(),
-    commissionType: commissionType("commission_type").notNull(),
-    commissionBps: integer("commission_bps"),
-    commissionFixedMinor: integer("commission_fixed_minor"),
-    couponTtlHours: integer("coupon_ttl_hours").notNull().default(48),
-    validUntil: timestamp("valid_until", { withTimezone: true }),
-    status: activeStatus("status").notNull().default("active"),
-    createdAt: createdAt(),
-  },
-  (t) => [
-    index("partner_offers_org_status_idx").on(t.organizationId, t.status),
-    check("partner_offers_discount_range", sql`${t.discountBps} BETWEEN 0 AND 10000`),
-    check("partner_offers_ttl", sql`${t.couponTtlHours} BETWEEN 1 AND 720`),
-    check(
-      "partner_offers_commission_rule",
-      sql`(${t.commissionType} = 'percent' AND ${t.commissionBps} BETWEEN 0 AND 10000 AND ${t.commissionFixedMinor} IS NULL)
-       OR (${t.commissionType} = 'fixed' AND ${t.commissionFixedMinor} >= 0 AND ${t.commissionBps} IS NULL)`,
-    ),
-  ],
-).enableRLS();
-
-/** A guest stay. The guest proves eligibility with a stay code (stored hashed only). */
-export const stays = pgTable(
-  "stays",
-  {
-    id: id(),
-    organizationId: orgId(),
-    propertyId: uuid("property_id")
-      .notNull()
-      .references(() => properties.id, { onDelete: "cascade" }),
-    codeHash: text("code_hash").notNull(),
-    label: text("label").notNull(), // e.g. "Demo stay — Océan, 12–16 Dec" (no guest PII)
-    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
-    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
-    status: stayStatus("status").notNull().default("active"),
-    createdAt: createdAt(),
-  },
-  (t) => [
-    unique("stays_code_hash_unique").on(t.codeHash),
-    index("stays_property_idx").on(t.propertyId),
-    check("stays_dates", sql`${t.endsAt} > ${t.startsAt}`),
-  ],
-).enableRLS();
-
-export const coupons = pgTable(
-  "coupons",
-  {
-    id: id(),
-    organizationId: orgId(),
-    offerId: uuid("offer_id")
-      .notNull()
-      .references(() => partnerOffers.id, { onDelete: "cascade" }),
-    /** Denormalised from the offer so merchant authorization is a single equality check. */
-    partnerId: uuid("partner_id")
-      .notNull()
-      .references(() => partners.id, { onDelete: "cascade" }),
-    stayId: uuid("stay_id")
-      .notNull()
-      .references(() => stays.id, { onDelete: "cascade" }),
-    propertyId: uuid("property_id")
-      .notNull()
-      .references(() => properties.id, { onDelete: "cascade" }),
-    code: text("code").notNull().unique(),
-    status: couponStatus("status").notNull().default("issued"),
-    issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    redeemedAt: timestamp("redeemed_at", { withTimezone: true }),
-  },
-  (t) => [
-    unique("coupons_one_per_stay_offer").on(t.stayId, t.offerId),
-    index("coupons_partner_status_idx").on(t.partnerId, t.status),
-    check("coupons_redeemed_consistency", sql`(${t.status} = 'redeemed') = (${t.redeemedAt} IS NOT NULL)`),
-  ],
-).enableRLS();
-
-export const redemptions = pgTable(
-  "redemptions",
-  {
-    id: id(),
-    organizationId: orgId(),
-    /** UNIQUE: second line of defence against double redemption. */
-    couponId: uuid("coupon_id")
-      .notNull()
-      .unique()
-      .references(() => coupons.id, { onDelete: "cascade" }),
-    partnerId: uuid("partner_id")
-      .notNull()
-      .references(() => partners.id, { onDelete: "cascade" }),
-    redeemedBy: uuid("redeemed_by").notNull(),
-    originalMinor: integer("original_minor").notNull(),
-    discountMinor: integer("discount_minor").notNull(),
-    customerPaysMinor: integer("customer_pays_minor").notNull(),
-    commissionMinor: integer("commission_minor").notNull(),
-    /** Snapshot of the offer terms used for the calculation (audit trail). */
-    terms: jsonb("terms")
-      .$type<{ discountBps: number; commissionType: "percent" | "fixed"; commissionBps: number | null; commissionFixedMinor: number | null }>()
-      .notNull(),
-    commissionStatus: commissionStatus("commission_status").notNull().default("receivable"),
-    collectedAt: timestamp("collected_at", { withTimezone: true }),
-    createdAt: createdAt(),
-  },
-  (t) => [
-    index("redemptions_org_commission_idx").on(t.organizationId, t.commissionStatus),
-    index("redemptions_partner_created_idx").on(t.partnerId, t.createdAt),
-    check("redemptions_amounts", sql`${t.originalMinor} > 0 AND ${t.discountMinor} >= 0 AND ${t.commissionMinor} >= 0
-      AND ${t.customerPaysMinor} = ${t.originalMinor} - ${t.discountMinor}
-      AND ${t.commissionMinor} <= ${t.customerPaysMinor}`),
-    check("redemptions_collected_consistency", sql`(${t.commissionStatus} = 'collected') = (${t.collectedAt} IS NOT NULL)`),
-  ],
 ).enableRLS();

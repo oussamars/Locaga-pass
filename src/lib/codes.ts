@@ -1,4 +1,4 @@
-import { createHash, randomInt } from "node:crypto";
+import { randomInt } from "node:crypto";
 
 /**
  * Human-facing random identifiers. Uses crypto.randomInt (cryptographically secure)
@@ -19,21 +19,7 @@ export const newPublicSlug = () => randomCode(10, "23456789abcdefghjkmnpqrstuvwx
 /** Service request reference shown to guests/staff, e.g. REQ-7K2P9X. */
 export const newRequestReference = () => `REQ-${randomCode(6)}`;
 
-/** Coupon code, e.g. LOC-7K2P-9XQM (31^8 ≈ 8.5×10^11 combinations). */
-export const newCouponCode = () => `LOC-${randomCode(4)}-${randomCode(4)}`;
-
-/** Stay code given to the guest (e.g. via the booking message), e.g. K7P2-M9QX. */
-export const newStayCode = () => `${randomCode(4)}-${randomCode(4)}`;
-
-/** Normalises user input: uppercase, strips spaces; keeps dashes canonical. */
+/** Normalises a typed reference: uppercase, no spaces, canonical dashes. */
 export function normalizeCode(input: string): string {
   return input.toUpperCase().replace(/[\s ]/g, "").replace(/[–—]/g, "-");
-}
-
-/**
- * Stay codes are stored only as a SHA-256 hash: a database leak doesn't reveal
- * usable codes in clear text. Dashes are ignored so "K7P2M9QX" == "K7P2-M9QX".
- */
-export function hashStayCode(code: string): string {
-  return createHash("sha256").update(normalizeCode(code).replaceAll("-", "")).digest("hex");
 }

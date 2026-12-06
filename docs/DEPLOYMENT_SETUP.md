@@ -10,8 +10,8 @@
 - **What it is:** a hosted PostgreSQL database plus user authentication (logins) and file storage (images), managed for us.
 - **Why we need it:** on your laptop, the database runs in Docker (`npm run db:start`). That only exists while your Mac is on. Phones scanning a QR code in an apartment need a database that is **always online**. Supabase cloud is that database.
 - **What we use from it:**
-  - **Postgres:** properties, services, guest requests, coupons, commissions…
-  - **Auth:** admin and partner merchant logins (no public sign-up).
+  - **Postgres:** properties, services, guest requests, analytics…
+  - **Auth:** LOCAGA staff logins (no public sign-up).
   - **Storage:** property and service photos uploaded from the admin.
 - **Cost:** the free plan is enough for the demo. ⚠️ Free projects **pause after ~7 days without activity**. Open the project dashboard (or the app) the day before and the morning of the meeting.
 
@@ -39,7 +39,7 @@ Vercel knows how to reach Supabase through **environment variables** (secret set
    - **Region:** **West EU (Ireland)** or **Central EU (Frankfurt)**, the closest to Morocco.
    - **Plan:** Free.
 3. Click **Create new project** and wait 1–2 minutes until the dashboard is ready.
-4. **Disable public sign-ups** (only LOCAGA staff and partners get accounts, created by us):
+4. **Disable public sign-ups** (only LOCAGA staff get accounts, created by us):
    - Left menu → **Authentication** → **Sign In / Providers** (or **Settings**) → turn **off** "Allow new users to sign up".
    - Leave **Email** provider enabled (admins log in with email + password).
 5. **Collect the values we will need later** (do not paste them anywhere public, including chats or screenshots):
@@ -94,8 +94,7 @@ Prerequisite: the code is pushed to GitHub (`git push origin main`).
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from Part A |
 | `SUPABASE_SECRET_KEY` | from Part A — mark as **Sensitive** |
 | `DATABASE_URL` | transaction pooler string from Part A — mark as **Sensitive** |
-| `STAY_SESSION_SECRET` | run `openssl rand -base64 32` in your terminal and paste the result — **Sensitive** |
-| `RATE_LIMIT_SALT` | run `openssl rand -base64 32` again (a different value) — **Sensitive** |
+| `RATE_LIMIT_SALT` | run `openssl rand -base64 32` in your terminal and paste the result — **Sensitive** |
 
 3. **Redeploy:** Deployments → latest → **⋯ → Redeploy**. Environment variables only apply to new deployments.
 4. In **Supabase → Authentication → URL Configuration**, set **Site URL** to the production URL.

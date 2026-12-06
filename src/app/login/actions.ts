@@ -41,7 +41,7 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
     return { error: "This account has no access to LOCAGA Pass.", email };
   }
 
-  redirect(safeNextPath(parsed.data.next, actor.role));
+  redirect(safeNextPath(parsed.data.next));
 }
 
 export async function signOut(): Promise<void> {

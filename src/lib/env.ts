@@ -11,7 +11,6 @@ const serverEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(20),
   SUPABASE_SECRET_KEY: z.string().min(20),
   DATABASE_URL: z.string().startsWith("postgres"),
-  STAY_SESSION_SECRET: z.string().min(32),
   RATE_LIMIT_SALT: z.string().min(16),
 });
 
