@@ -1,15 +1,45 @@
 # Design — LOCAGA Pass
 
-> Status: **to be decided in M1.** This file will hold the approved palette, typography, components and screen structure.
+> Status: **Approved (M1).** Direction A "Coastal" with traveller refinements. Visual reference: `/design/coastal`, `/design/coastal/service`, `/design/coastal/admin` (static mocks; M3 replaces them with real pages).
 
-## Inputs
-- LOCAGA brand: white "LOCAGA" wordmark, subtitle "Conciergerie · Immobilier" (locaga.com). Official logo/colours not yet provided → the wordmark will be **recreated as SVG for the demo; replace with the official file** when available.
-- Palette inspiration: Sportium (https://sportium-self.vercel.app/) mixed with coastal Agadir / hospitality tones.
-- M1 delivers 2 palette/typography options as a static mobile mock for approval.
+## Brand inputs (found on locaga.com)
+LOCAGA's site defines its own tokens: navy `#083652` / `#0b4a70`, deep `#061c2b`, ink `#0d2231`, muted `#5b6872`, gold `#b08a52` / `#c9a36b`, sand `#dfcdae` / `#f3eee6`, paper `#faf8f4`. Fonts: Cormorant Garamond (display serif) + Metropolis/Manrope (sans). 24 px radius.
+Logo: building pair + sun disc, "LOCAGA", "Agence immobilière & conciergerie". **`src/components/brand/locaga-logo.tsx` is recreated for the demo; replace it with the official vector file when LOCAGA provides one.**
+Sportium (owner's previous project): dark charcoal `#15181c`, lime `#a3e635`, Sora + Plus Jakarta Sans.
 
-## Principles
-- Guest portal: premium hospitality feel, mobile-first (375–430 px), large tap targets, photo-led, calm — not a SaaS dashboard. Priorities: welcome → essentials (Wi-Fi, support) → service discovery → gentle CTAs.
-- Admin: clarity, dense but readable tables, status badges, clear loading/empty/error states.
-- Partner: one big task — validate a coupon fast.
-- Accessibility: WCAG AA contrast, visible focus, semantic headings, `lang` set per locale.
-- No excessive gradients or animation; real (licensed) photography.
+## Options
+| | A — Coastal | B — Night |
+|---|---|---|
+| Mood | Premium hospitality, light, editorial | Modern app, dark, energetic |
+| Surfaces | Paper / white / sand | Deep navy layers |
+| Action colour | LOCAGA navy | Sportium lime |
+| Display / body | Cormorant Garamond / Manrope | Sora / Plus Jakarta Sans |
+| Brand fit | Matches locaga.com directly | Sportium feel, LOCAGA navy base |
+
+**Decision: A (approved).** B was dropped and its tokens removed. It continues the LOCAGA website, so guests and founders see one brand, and it reads as hospitality rather than sports or tech. Admin uses the same tokens; the admin mock-up looks good in both themes.
+
+Tokens live in `src/app/globals.css`: LOCAGA palette → shadcn/ui standard tokens (`background`, `primary`, `muted-foreground`…) used by admin components, plus guest-portal extras (`surface`, `line`, `sunset`, `whatsapp`, `hero-overlay`). Components never use raw brand colours. Text/background pairs are verified for WCAG AA (≥ 4.5:1) in `tests/unit/design-contrast.test.ts`.
+
+## Guest portal structure (mobile, 375–430 px)
+Home:
+1. Hero: property photo, logo, FR/EN, stay-dates chip, "Bienvenue à Agadir", property + area
+2. Essentials card: Wi-Fi + copy, check-in/out, link to the apartment guide (all on the first screen)
+3. Experiences (AgadirVisit): featured full-photo card ("Coup de cœur", sunset badge) + rail of photo cards
+4. "Comment ça marche": 3 steps + reassurance (no commitment, no online payment)
+5. Cars (LOCAGA Cars): 2-column cards with seats / gearbox / A/C + "Demander"
+6. In-stay services list: airport transfer, cleaning, late check-out
+7. "Votre appartement" photo mosaic + key facts
+8. Partner offer over a food photo → "Obtenir mon coupon" (stay code)
+9. Bottom tab bar: Accueil · Guide · Expériences · Offres · Aide (WhatsApp)
+
+Service detail: hero photo + back, fact chips, description + inclusions, request form (date, people stepper, name, WhatsApp, message), "request ≠ reservation" note, fixed bottom bar with live estimate + "Envoyer".
+
+Landing-page principles applied: one primary action per card with a specific label, reassurance next to request CTAs, 3-step "how it works", no invented ratings or counts, thumb-reachable fixed CTA.
+
+## Rules
+- Tap targets ≥ 44–48 px, body text ≥ 16 px, one primary action per card, specific button labels (never "Explore"/"Learn more").
+- Gold is decorative only; gold text uses `accent-ink`.
+- Photos: in `public/demo/`; source/licence of each must be listed in `public/demo/CREDITS.md` before the demo. Low-res files (`car-compact`, `agadir-beach`, `property-taghazout-terrace`) only at small sizes.
+- Text over photos uses the `--hero-overlay` gradient (70% deep navy), verified ≥ 4.5:1 even on a white photo.
+- No invented proof or statistics; all prices labelled as demo prices.
+- Admin: English, tables + status badges (new = blue, confirmed = amber, completed = green, rejected/cancelled = grey), money in `tabular-nums`, "Sales (gross)" is never labelled profit.

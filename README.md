@@ -32,7 +32,7 @@ npm run dev                              # http://localhost:3000
 | `npm run db:start` / `db:stop` / `db:status` | Local Supabase stack |
 
 ## Deployment
-Vercel (Git integration with this repo) + Supabase cloud project. Set the variables from `.env.example` in Vercel project settings. `DATABASE_URL` must use the Supabase **transaction pooler** connection string.
+Step-by-step guide: [docs/DEPLOYMENT_SETUP.md](docs/DEPLOYMENT_SETUP.md). Vercel (Git integration with this repo) + Supabase cloud project. Set the variables from `.env.example` in Vercel project settings. `DATABASE_URL` must use the Supabase **transaction pooler** connection string.
 
 ## Demo
 Demo accounts, reset procedure and the demo script will be documented here in M8.

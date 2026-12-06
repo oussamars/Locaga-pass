@@ -18,14 +18,22 @@ Each milestone: scope → acceptance criteria → implement → tests → manual
 - [x] GitHub Actions CI (lint, typecheck, test, build)
 - [x] Supabase CLI + config (sign-up disabled, min password 10)
 - [x] Docs: PRD, ARCHITECTURE, DESIGN (stub), TASKS, TESTING, CLAUDE, README
-- [ ] Local Supabase stack starts (`npm run db:start`) — needs Docker/Colima running
-- [ ] Supabase cloud project created (owner)
-- [ ] Vercel project linked to GitHub, live on HTTPS, smoke test green against prod
+- [x] Local Supabase stack starts (`npm run db:start`)
+- [ ] Supabase cloud project created (owner) — see docs/DEPLOYMENT_SETUP.md
+- [ ] Vercel project linked to GitHub, live on HTTPS, smoke test green against prod — see docs/DEPLOYMENT_SETUP.md
 
 **AC:** `npm run check` green locally and in CI; health endpoint live on HTTPS; no secrets in repo.
 
 ## M1 — Visual direction
-2 palette/type options, recreated wordmark SVG, static mobile mock (guest home + service card) + admin table mock, shadcn init with chosen tokens.
+- [x] Brand tokens extracted from locaga.com; logo recreated as SVG (demo only)
+- [x] Two themes (A Coastal / B Night) as semantic tokens; WCAG AA contrast unit tests
+- [x] Static guest home mock + admin overview/requests mock at `/design`
+- [x] E2E: no horizontal overflow at 375/390/430 px, both themes
+- [x] Photos added to `public/demo/` (Sandero photo from Wikimedia Commons, credited)
+- [x] Direction approved: Coastal + traveller refinements; Night theme removed
+- [x] shadcn/ui initialised (radix-nova) with LOCAGA values mapped onto shadcn tokens
+- [x] WhatsApp support link (owner's number) via `src/lib/whatsapp.ts`
+- Note: `/design/*` stays as the visual reference until M3 replaces it with real data-driven pages
 **AC:** good at 375/390/430 px; a11y check ≥ 90; owner picks a direction.
 
 ## M2 — Data model, seed, auth

@@ -1,17 +1,171 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-/* Placeholder tokens. The real palette and typography are decided in M1 (DESIGN.md). */
+/*
+ * LOCAGA Pass design tokens — approved direction "Coastal" (DESIGN.md).
+ * Values come from LOCAGA's own website tokens (--lx-navy, --lx-gold, --lx-sand…).
+ *
+ * Two layers, one source of truth:
+ *  1. shadcn/ui standard names (--background, --primary, --muted-foreground…) used by
+ *     admin/partner components in src/components/ui.
+ *  2. LOCAGA extras (--surface, --line, --sunset, --hero-overlay…) for the guest portal.
+ * Text/background pairs are checked for WCAG AA in tests/unit/design-contrast.test.ts.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* LOCAGA palette */
+  --navy: #083652; /* lx-navy */
+  --navy-2: #0b4a70; /* lx-navy-2 */
+  --deep: #061c2b; /* lx-deep */
+  --ink: #0d2231; /* lx-ink */
+  --slate: #5b6872; /* lx-muted — 5.4:1 on paper */
+  --paper: #faf8f4; /* lx-paper */
+  --sand: #dfcdae; /* lx-sand */
+  --sand-2: #f3eee6; /* lx-sand-2 */
+  --gold: #b08a52; /* lx-gold — decorative only (3.1:1), never small text */
+  --gold-ink: #7d5f33; /* darkened gold for text — 5.6:1 on white */
+
+  /* shadcn/ui semantic tokens */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: var(--navy);
+  --primary-foreground: #ffffff;
+  --secondary: var(--sand-2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--sand-2);
+  --muted-foreground: var(--slate);
+  --accent: var(--sand-2);
+  --accent-foreground: var(--ink);
+  --destructive: #b42318;
+  --border: rgb(8 54 82 / 0.12); /* lx-line */
+  --input: rgb(8 54 82 / 0.2);
+  --ring: var(--navy-2);
+  --radius: 0.75rem;
+  /* Chart palette (refined with the dataviz skill in M6) */
+  --chart-1: var(--navy);
+  --chart-2: var(--gold);
+  --chart-3: #b4532c;
+  --chart-4: #4f8a8b;
+  --chart-5: var(--sand);
+  --sidebar: #ffffff;
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--navy);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--sand-2);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: rgb(8 54 82 / 0.12);
+  --sidebar-ring: var(--navy-2);
+
+  /* LOCAGA guest-portal extras */
+  --surface: #ffffff;
+  --surface-2: var(--sand-2);
+  --line: rgb(8 54 82 / 0.12);
+  --primary-hover: var(--navy-2);
+  --feature-cta: var(--sand); /* sand on navy with navy text: 9.4:1 */
+  --on-feature-cta: var(--navy);
+  --sunset: #b4532c; /* Agadir sunset terracotta — white text 4.9:1 */
+  --on-sunset: #ffffff;
+  --whatsapp: #1f7a4d;
+  --hero-overlay: rgb(6 28 43 / 0.7); /* alpha verified in design-contrast test */
+  --radius-card: 20px;
 }
 
 @theme inline {
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+  --font-display: var(--font-cormorant), Georgia, serif;
+  --font-heading: var(--font-cormorant), Georgia, serif;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* LOCAGA extras */
+  --color-bg: var(--background);
+  --color-ink: var(--ink);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--primary-foreground);
+  --color-gold: var(--gold);
+  --color-accent-ink: var(--gold-ink);
+  --color-feature-cta: var(--feature-cta);
+  --color-on-feature-cta: var(--on-feature-cta);
+  --color-sunset: var(--sunset);
+  --color-on-sunset: var(--on-sunset);
+  --color-whatsapp: var(--whatsapp);
+  --radius-card: var(--radius-card);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Horizontal rails: native scroll-snap, hidden scrollbar, still touch/keyboard scrollable */
+.rail {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.rail > * {
+  scroll-snap-align: start;
 }
