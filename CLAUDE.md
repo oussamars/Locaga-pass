@@ -14,11 +14,13 @@ Read `PRD.md` (what/why), `ARCHITECTURE.md` (how), `TASKS.md` (where we are) bef
 - Next.js 16.5 App Router. APIs differ from older versions (e.g. `middleware` is now `proxy.ts`). Before using an unfamiliar API, read `node_modules/next/dist/docs/`. Cache Components is OFF (ADR-004).
 - Node 24 (`.nvmrc`). Package manager: npm.
 - Database access only on the server, through `src/server/*` modules marked `import "server-only"`. The browser never talks to Postgres or Supabase data APIs.
-- Every protected server action / route handler starts with `requireRole(...)` and filters every query by `organizationId` (and `partnerId` for merchants). `proxy.ts` is not a security boundary.
-- Validate every input with Zod on the server. Never trust client-sent prices, discounts, commissions or statuses.
+- Every protected server action / route handler starts with `requireRole(...)` and filters every query by `organizationId`. `proxy.ts` is not a security boundary.
+- Validate every input with Zod on the server. Never trust client-sent prices, amounts or statuses.
 - Money: integer minor units (MAD centimes), rates in basis points, all math in `src/lib/money.ts`. No floats for money.
 - Request status changes go through the state machine and conditional `UPDATE … WHERE status = expected`.
-- Coupon redemption: single transaction with conditional update + unique `redemptions.coupon_id`.
 - Secrets only in env vars; `NEXT_PUBLIC_*` must never hold secrets. No real guest data, no real payments.
-- Guest UI is FR + EN (next-intl, cookie locale, no locale in URL). Admin + partner UI in English.
+- Guest UI is FR + EN (next-intl, cookie locale, no locale in URL). Admin UI in English.
 - Add dependencies only when they solve a clear problem; record why in `ARCHITECTURE.md`.
+
+## Scope guard
+- The external partner / affiliate system (partner accounts or portals, coupons, merchant validation, affiliate commissions, cashback) is POSTPONED. Do not add tables, APIs, routes or UI for it, and do not propose a partnership business model, without the owner's explicit approval. External providers are managed by LOCAGA staff through the admin catalogue.

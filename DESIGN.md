@@ -29,8 +29,8 @@ Home:
 5. Cars (LOCAGA Cars): 2-column cards with seats / gearbox / A/C + "Demander"
 6. In-stay services list: airport transfer, cleaning, late check-out
 7. "Votre appartement" photo mosaic + key facts
-8. Partner offer over a food photo → "Obtenir mon coupon" (stay code)
-9. Bottom tab bar: Accueil · Guide · Expériences · Offres · Aide (WhatsApp)
+8. ~~Partner offer panel~~ — removed (partner system postponed); the slot can host a "Bon à savoir" local-tips card
+9. Bottom tab bar: Accueil · Guide · Expériences · Services · Aide (WhatsApp)
 
 Service detail: hero photo + back, fact chips, description + inclusions, request form (date, people stepper, name, WhatsApp, message), "request ≠ reservation" note, fixed bottom bar with live estimate + "Envoyer".
 

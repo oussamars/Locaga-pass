@@ -3,8 +3,8 @@
 ## Layers (prioritised by business risk)
 | Layer | Tool | What | Command |
 |---|---|---|---|
-| Unit | Vitest | Pure logic: money/commission math, status machine, validation schemas, helpers | `npm test` |
-| Integration | Vitest + local Postgres (Supabase CLI) | DB queries, authorization (anon/admin/partner/other org), request lifecycle, coupon redemption incl. concurrency | `npm test` (needs `npm run db:start`) |
+| Unit | Vitest | Pure logic: money math, status machine, validation schemas, codes, authorization rules | `npm test` |
+| Integration | Vitest + local Postgres (Supabase CLI) | DB queries, RLS lock-down, authorization (anonymous / admin / other organization), request lifecycle incl. concurrent status changes | `npm test` (needs `npm run db:start`) |
 | E2E | Playwright (iPhone 15, Pixel 7, desktop) | Critical demo workflows 1–3 through the real UI | `npm run test:e2e` |
 | Smoke | Playwright vs prod | Health + key pages on the deployed URL | `E2E_BASE_URL=https://… npm run test:e2e` |
 | Manual | Real phones | QR scan, layout, copy Wi-Fi, WhatsApp links | checklist below |
@@ -19,12 +19,12 @@
 - Invalid / unpublished property slug → 404, no data leak.
 - Request: missing fields, end < start, past dates, unpublished service, client-sent price ignored, rate limit.
 - Status machine: every invalid transition rejected; complete requires final amount > 0.
-- Authorization: anonymous and partner cannot call admin actions; partner cannot see other partners' data; org isolation.
-- Money: 500 MAD 10%/10% → 450 / 45 / 405; rounding half-up on odd centimes; fixed-fee commission; zero/negative/huge/non-integer amounts rejected.
-- Coupons: expired, already redeemed, other merchant's coupon, unknown code (same generic error), 10 concurrent redemptions → exactly 1 succeeds.
+- Authorization: anonymous users cannot call admin actions; a profile-less Supabase account has no access; organization isolation.
+- Money: integer centimes only; MAD input parsing ("1 250,50") without float drift; zero/negative/huge/non-integer amounts rejected; server-side estimate = unit price × quantity.
+- Requests: two admins confirming/completing the same request concurrently → exactly one succeeds; completion requires a final amount > 0.
 - Analytics aggregates match known fixtures.
 
-## Manual mobile checklist (per milestone touching guest/partner UI)
+## Manual mobile checklist (per milestone touching guest UI)
 - [ ] iPhone Safari + Android Chrome: scan printed QR → correct property opens
 - [ ] No horizontal scroll; text readable without zoom; tap targets ≥ 44 px
 - [ ] FR ↔ EN switch persists across pages
