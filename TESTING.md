@@ -15,6 +15,8 @@
 
 **E2E auth tests** run on the desktop project only (Supabase rate-limits sign-ins).
 
+**Rate-limited flows in E2E:** `auth.spec` runs on desktop-chrome only and `requests.spec` on mobile-safari only (serial), because all test traffic shares one IP.
+
 **E2E setup:** `playwright.config.ts` loads `.env.local`; `tests/e2e/global-setup.ts` clears local rate-limit counters before each run (all test traffic shares one IP). Tests that check database side effects scope their assertions to their own browser session, because tests run in parallel.
 
 ## Must-have test cases

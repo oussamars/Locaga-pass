@@ -1,0 +1,85 @@
+import Link from "next/link";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatMad } from "@/lib/money";
+import type { RequestStatus } from "@/lib/request-status";
+import { StatusBadge } from "./status-badge";
+
+export type RequestRow = {
+  id: string;
+  reference: string;
+  status: RequestStatus;
+  guestName: string;
+  startDate: string;
+  endDate: string | null;
+  participants: number | null;
+  estimatedAmountMinor: number | null;
+  finalAmountMinor: number | null;
+  createdAt: Date;
+  serviceTitle: { fr: string; en: string };
+  serviceCategory: string;
+  propertyName: string;
+};
+
+const CATEGORY: Record<string, string> = { activity: "Activity", car_rental: "Car rental", transfer: "Transfer", home_service: "Home service" };
+
+const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const createdFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
+const fmtDate = (iso: string) => dateFmt.format(new Date(`${iso}T12:00:00Z`));
+
+export function RequestsTable({ rows, emptyMessage }: { rows: RequestRow[]; emptyMessage: string }) {
+  if (rows.length === 0) {
+    return <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{emptyMessage}</p>;
+  }
+  return (
+    <div className="overflow-hidden rounded-xl border bg-card">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Ref</TableHead>
+            <TableHead>Service</TableHead>
+            <TableHead>Property</TableHead>
+            <TableHead>Guest</TableHead>
+            <TableHead>Date(s)</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="text-right">Amount</TableHead>
+            <TableHead>Received</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((r) => {
+            const amount = r.finalAmountMinor ?? r.estimatedAmountMinor;
+            return (
+              <TableRow key={r.id} className="relative">
+                <TableCell className="font-mono text-xs">
+                  {/* Stretched link: the whole row is clickable, still one link per row for screen readers. */}
+                  <Link href={`/admin/requests/${r.id}`} className="after:absolute after:inset-0 hover:underline">
+                    {r.reference}
+                  </Link>
+                </TableCell>
+                <TableCell>
+                  <span className="font-medium">{r.serviceTitle.en || r.serviceTitle.fr}</span>
+                  <span className="block text-xs text-muted-foreground">{CATEGORY[r.serviceCategory] ?? r.serviceCategory}</span>
+                </TableCell>
+                <TableCell className="max-w-48 truncate">{r.propertyName}</TableCell>
+                <TableCell>{r.guestName}</TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {fmtDate(r.startDate)}
+                  {r.endDate && ` → ${fmtDate(r.endDate)}`}
+                  {r.participants !== null && <span className="text-muted-foreground"> · {r.participants} pax</span>}
+                </TableCell>
+                <TableCell>
+                  <StatusBadge status={r.status} />
+                </TableCell>
+                <TableCell className="text-right whitespace-nowrap tabular-nums">
+                  {amount === null ? "—" : formatMad(amount, { cents: false })}
+                  {r.finalAmountMinor === null && amount !== null && <span className="block text-[0.7rem] text-muted-foreground">estimate</span>}
+                </TableCell>
+                <TableCell className="text-xs whitespace-nowrap text-muted-foreground">{createdFmt.format(r.createdAt)}</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}

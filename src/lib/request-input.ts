@@ -1,0 +1,157 @@
+import { z } from "zod";
+
+/**
+ * Guest request input rules (pure: shared by the form for hints and by the server
+ * for enforcement; the server is the authority).
+ *
+ * The client never sends a price or a status. The service category comes from the
+ * DATABASE, not from the form, and decides which fields are required.
+ */
+export type ServiceCategory = "activity" | "car_rental" | "transfer" | "home_service";
+export type PriceUnit = "per_day" | "per_person" | "per_trip" | "flat" | "on_request";
+
+export const REQUEST_FIELDS: Record<ServiceCategory, { endDate: boolean; participants: boolean; maxParticipants: number }> = {
+  activity: { endDate: false, participants: true, maxParticipants: 20 },
+  car_rental: { endDate: true, participants: false, maxParticipants: 0 },
+  transfer: { endDate: false, participants: true, maxParticipants: 8 },
+  home_service: { endDate: false, participants: false, maxParticipants: 0 },
+};
+
+export const MAX_DAYS_AHEAD = 365;
+export const MAX_RENTAL_DAYS = 60;
+
+/** Machine-readable error codes; the UI translates them. */
+export type RequestFieldError =
+  | "required"
+  | "nameInvalid"
+  | "phoneInvalid"
+  | "emailInvalid"
+  | "dateInvalid"
+  | "dateInPast"
+  | "dateTooFar"
+  | "endBeforeStart"
+  | "rentalTooLong"
+  | "participantsInvalid"
+  | "notesTooLong";
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isIsoDate(value: string): boolean {
+  if (!ISO_DATE.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+/** Whole days between two ISO dates (UTC, no DST issues). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+export function addDays(iso: string, days: number): string {
+  return new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Today's date (YYYY-MM-DD) in a time zone — Agadir by default. */
+export function todayIn(timeZone = "Africa/Casablanca", now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+/** Keeps "+" and digits: "+33 6 12-34" → "+33612 34" → "+336 1234". */
+export function normalizePhone(raw: string): string {
+  const trimmed = raw.trim();
+  return (trimmed.startsWith("+") ? "+" : "") + trimmed.replace(/\D/g, "");
+}
+
+export type RequestInput = {
+  guestName: string;
+  guestPhone: string;
+  guestEmail: string | null;
+  startDate: string;
+  endDate: string | null;
+  participants: number | null;
+  notes: string | null;
+};
+
+export type ValidationResult =
+  | { ok: true; data: RequestInput }
+  | { ok: false; errors: Partial<Record<keyof RequestInput, RequestFieldError>> };
+
+const raw = z.object({
+  guestName: z.string().default(""),
+  guestPhone: z.string().default(""),
+  guestEmail: z.string().default(""),
+  startDate: z.string().default(""),
+  endDate: z.string().default(""),
+  participants: z.string().default(""),
+  notes: z.string().default(""),
+});
+
+/** Validates raw form values (strings) for a service category. */
+export function validateRequestInput(values: Record<string, unknown>, category: ServiceCategory, today: string): ValidationResult {
+  const v = raw.parse(Object.fromEntries(Object.entries(values).map(([k, x]) => [k, typeof x === "string" ? x : undefined])));
+  const rules = REQUEST_FIELDS[category];
+  const errors: Partial<Record<keyof RequestInput, RequestFieldError>> = {};
+
+  const guestName = v.guestName.trim().replace(/\s+/g, " ");
+  if (!guestName) errors.guestName = "required";
+  else if (guestName.length < 2 || guestName.length > 80) errors.guestName = "nameInvalid";
+
+  const guestPhone = normalizePhone(v.guestPhone);
+  if (!v.guestPhone.trim()) errors.guestPhone = "required";
+  else if (!/^\+?\d{8,15}$/.test(guestPhone)) errors.guestPhone = "phoneInvalid";
+
+  const emailRaw = v.guestEmail.trim();
+  const guestEmail = emailRaw ? emailRaw.toLowerCase() : null;
+  if (guestEmail && (!z.email().safeParse(guestEmail).success || guestEmail.length > 254)) errors.guestEmail = "emailInvalid";
+
+  const startDate = v.startDate.trim();
+  if (!startDate) errors.startDate = "required";
+  else if (!isIsoDate(startDate)) errors.startDate = "dateInvalid";
+  else if (startDate < today) errors.startDate = "dateInPast";
+  else if (daysBetween(today, startDate) > MAX_DAYS_AHEAD) errors.startDate = "dateTooFar";
+
+  let endDate: string | null = null;
+  if (rules.endDate) {
+    endDate = v.endDate.trim();
+    if (!endDate) errors.endDate = "required";
+    else if (!isIsoDate(endDate)) errors.endDate = "dateInvalid";
+    else if (!errors.startDate && endDate < startDate) errors.endDate = "endBeforeStart";
+    else if (!errors.startDate && daysBetween(startDate, endDate) > MAX_RENTAL_DAYS) errors.endDate = "rentalTooLong";
+  }
+
+  let participants: number | null = null;
+  if (rules.participants) {
+    const n = Number(v.participants);
+    if (!v.participants.trim()) errors.participants = "required";
+    else if (!Number.isInteger(n) || n < 1 || n > rules.maxParticipants) errors.participants = "participantsInvalid";
+    else participants = n;
+  }
+
+  const notesTrimmed = v.notes.trim();
+  if (notesTrimmed.length > 500) errors.notes = "notesTooLong";
+  const notes = notesTrimmed || null;
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, data: { guestName, guestPhone, guestEmail, startDate, endDate, participants, notes } };
+}
+
+/**
+ * Indicative estimate in minor units, computed from the CATALOGUE price.
+ * per_day: rental days (return − pick-up, minimum 1); per_person: × participants;
+ * per_trip / flat: unit price; on_request: no estimate.
+ */
+export function estimateMinor(
+  service: { priceFromMinor: number | null; priceUnit: PriceUnit },
+  input: { startDate: string; endDate: string | null; participants: number | null },
+): number | null {
+  const unit = service.priceFromMinor;
+  if (unit === null || service.priceUnit === "on_request") return null;
+  switch (service.priceUnit) {
+    case "per_day":
+      return unit * Math.max(1, input.endDate ? daysBetween(input.startDate, input.endDate) : 1);
+    case "per_person":
+      return unit * Math.max(1, input.participants ?? 1);
+    default:
+      return unit;
+  }
+}

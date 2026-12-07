@@ -1,0 +1,74 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
+import { getDb } from "@/db/client";
+import { analyticsEvents } from "@/db/schema";
+import { isLocale } from "@/i18n/locale";
+import { serverEnv } from "@/lib/env";
+import { todayIn, validateRequestInput, type RequestFieldError, type RequestInput } from "@/lib/request-input";
+import { getPublishedPropertyBySlug, getPublishedService } from "@/server/guest";
+import { clientIp, consumeRateLimit, hashClientKey } from "@/server/rate-limit";
+import { createServiceRequest } from "@/server/requests";
+
+export type RequestFormState = {
+  status: "idle" | "invalid" | "rate_limited" | "unavailable" | "error";
+  errors: Partial<Record<keyof RequestInput, RequestFieldError>>;
+  values: Record<string, string>;
+};
+
+const FIELDS = ["guestName", "guestPhone", "guestEmail", "startDate", "endDate", "participants", "notes"] as const;
+const RATE_LIMIT = { limit: 5, windowSeconds: 600 }; // 5 requests / 10 min / IP
+
+/**
+ * Guest request submission (public, unauthenticated).
+ * `slug` and `serviceId` are only identifiers: the property and service are reloaded
+ * from the database and must be published and belong to the same organization.
+ * The estimate is computed on the server from the catalogue price.
+ */
+export async function submitServiceRequest(slug: string, serviceId: string, _prev: RequestFormState, formData: FormData): Promise<RequestFormState> {
+  const values = Object.fromEntries(FIELDS.map((f) => [f, String(formData.get(f) ?? "").slice(0, 600)]));
+
+  // Honeypot: real guests never see or fill the "website" field; bots often do.
+  // Pretend success-less silence: show a generic error without revealing the trap.
+  if (String(formData.get("website") ?? "") !== "") return { status: "error", errors: {}, values };
+
+  const db = getDb();
+  const property = await getPublishedPropertyBySlug(db, slug);
+  const service = property ? await getPublishedService(db, property.organizationId, serviceId) : null;
+  if (!property || !service) return { status: "unavailable", errors: {}, values };
+
+  const validation = validateRequestInput(values, service.category, todayIn());
+  if (!validation.ok) return { status: "invalid", errors: validation.errors, values };
+
+  const rate = await consumeRateLimit(db, {
+    key: `request:${hashClientKey(clientIp(await headers()), serverEnv().RATE_LIMIT_SALT)}`,
+    ...RATE_LIMIT,
+  });
+  if (!rate.allowed) return { status: "rate_limited", errors: {}, values };
+
+  const locale = await getLocale();
+  let reference: string;
+  try {
+    const created = await createServiceRequest(db, {
+      organizationId: property.organizationId,
+      propertyId: property.id,
+      service,
+      input: validation.data,
+      locale: isLocale(locale) ? locale : "fr",
+    });
+    reference = created.reference;
+    await db.insert(analyticsEvents).values({
+      organizationId: property.organizationId,
+      propertyId: property.id,
+      type: "request_submitted",
+      serviceId: service.id,
+    });
+  } catch (error) {
+    console.error("[request] submission failed", error);
+    return { status: "error", errors: {}, values };
+  }
+
+  redirect(`/p/${property.publicSlug}/requests/${reference}?sent=1`);
+}

@@ -27,7 +27,7 @@ test("admin signs in, lands on /admin, and signs out", async ({ page }) => {
   await page.goto("/admin");
   await signIn(page, "admin@locaga.demo");
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByRole("heading", { name: /Welcome, Équipe LOCAGA/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Bonjour, Équipe LOCAGA/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);

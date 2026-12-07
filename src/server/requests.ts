@@ -1,0 +1,252 @@
+import "server-only";
+import { and, asc, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import type { Database } from "@/db/client";
+import { properties, requestStatusEvents, serviceRequests, services } from "@/db/schema";
+import { newRequestReference, normalizeCode } from "@/lib/codes";
+import { assertMinorAmount } from "@/lib/money";
+import { estimateMinor, type RequestInput } from "@/lib/request-input";
+import { canTransition, type RequestStatus } from "@/lib/request-status";
+
+/**
+ * Service request lifecycle.
+ * - Creation: the server resolves property + service (published, same org) and
+ *   computes the estimate from the catalogue. Nothing price-related comes from the client.
+ * - Transitions: state machine + conditional UPDATE (WHERE status = current) inside a
+ *   transaction with the history event, so concurrent clicks can't both succeed.
+ * - All timestamps come from the DATABASE clock (now()), never the app server's, so
+ *   the history order is consistent even when server clocks drift.
+ */
+
+type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+const UNIQUE_VIOLATION = "23505";
+
+function isUniqueViolation(error: unknown): boolean {
+  const e = error as { code?: string; cause?: { code?: string } };
+  return e?.code === UNIQUE_VIOLATION || e?.cause?.code === UNIQUE_VIOLATION;
+}
+
+export async function createServiceRequest(
+  db: Database,
+  args: {
+    organizationId: string;
+    propertyId: string;
+    service: { id: string; priceFromMinor: number | null; priceUnit: "per_day" | "per_person" | "per_trip" | "flat" | "on_request" };
+    input: RequestInput;
+    locale: "fr" | "en";
+  },
+): Promise<{ id: string; reference: string }> {
+  const estimate = estimateMinor(args.service, args.input);
+  // References are random (6 chars from 31 symbols); retry on the rare collision.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const reference = newRequestReference();
+    try {
+      return await db.transaction(async (tx) => {
+        const [row] = await tx
+          .insert(serviceRequests)
+          .values({
+            reference,
+            organizationId: args.organizationId,
+            propertyId: args.propertyId,
+            serviceId: args.service.id,
+            guestName: args.input.guestName,
+            guestPhone: args.input.guestPhone,
+            guestEmail: args.input.guestEmail,
+            locale: args.locale,
+            startDate: args.input.startDate,
+            endDate: args.input.endDate,
+            participants: args.input.participants,
+            notes: args.input.notes,
+            estimatedAmountMinor: estimate,
+          })
+          .returning({ id: serviceRequests.id, reference: serviceRequests.reference });
+        await tx.insert(requestStatusEvents).values({ requestId: row!.id, fromStatus: null, toStatus: "new" });
+        return row!;
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+    }
+  }
+  throw new Error("Could not allocate a unique request reference");
+}
+
+/** What a guest may see about their own request: no personal data. */
+export async function getPublicRequest(db: Database, propertyId: string, reference: string) {
+  const ref = normalizeCode(reference);
+  if (!/^REQ-[2-9A-HJKMNP-Z]{6}$/.test(ref)) return null;
+  const [row] = await db
+    .select({
+      id: serviceRequests.id,
+      reference: serviceRequests.reference,
+      status: serviceRequests.status,
+      startDate: serviceRequests.startDate,
+      endDate: serviceRequests.endDate,
+      participants: serviceRequests.participants,
+      estimatedAmountMinor: serviceRequests.estimatedAmountMinor,
+      createdAt: serviceRequests.createdAt,
+      serviceId: services.id,
+      serviceTitle: services.title,
+      serviceCategory: services.category,
+      serviceImage: services.image,
+    })
+    .from(serviceRequests)
+    .innerJoin(services, eq(services.id, serviceRequests.serviceId))
+    .where(and(eq(serviceRequests.reference, ref), eq(serviceRequests.propertyId, propertyId)))
+    .limit(1);
+  if (!row) return null;
+  const events = await db
+    .select({ toStatus: requestStatusEvents.toStatus, createdAt: requestStatusEvents.createdAt })
+    .from(requestStatusEvents)
+    .where(eq(requestStatusEvents.requestId, row.id))
+    .orderBy(asc(requestStatusEvents.createdAt));
+  const { id: _id, ...publicFields } = row;
+  void _id;
+  return { ...publicFields, events };
+}
+
+export const STATUS_FILTERS = {
+  open: ["new", "confirmed"],
+  new: ["new"],
+  confirmed: ["confirmed"],
+  completed: ["completed"],
+  closed: ["rejected", "cancelled"],
+} as const satisfies Record<string, readonly RequestStatus[]>;
+export type StatusFilter = keyof typeof STATUS_FILTERS | "all";
+
+export async function listRequestsForAdmin(db: Database, organizationId: string, filter: StatusFilter = "all", limit = 200) {
+  const conditions: SQL[] = [eq(serviceRequests.organizationId, organizationId)];
+  if (filter !== "all") conditions.push(inArray(serviceRequests.status, [...STATUS_FILTERS[filter]]));
+  return db
+    .select({
+      id: serviceRequests.id,
+      reference: serviceRequests.reference,
+      status: serviceRequests.status,
+      guestName: serviceRequests.guestName,
+      startDate: serviceRequests.startDate,
+      endDate: serviceRequests.endDate,
+      participants: serviceRequests.participants,
+      estimatedAmountMinor: serviceRequests.estimatedAmountMinor,
+      finalAmountMinor: serviceRequests.finalAmountMinor,
+      createdAt: serviceRequests.createdAt,
+      serviceTitle: services.title,
+      serviceCategory: services.category,
+      propertyName: properties.name,
+    })
+    .from(serviceRequests)
+    .innerJoin(services, eq(services.id, serviceRequests.serviceId))
+    .innerJoin(properties, eq(properties.id, serviceRequests.propertyId))
+    .where(and(...conditions))
+    .orderBy(desc(serviceRequests.createdAt))
+    .limit(limit);
+}
+
+export async function countRequestsByStatus(db: Database, organizationId: string): Promise<Record<RequestStatus, number>> {
+  const rows = await db
+    .select({ status: serviceRequests.status, n: count() })
+    .from(serviceRequests)
+    .where(eq(serviceRequests.organizationId, organizationId))
+    .groupBy(serviceRequests.status);
+  const counts: Record<RequestStatus, number> = { new: 0, confirmed: 0, rejected: 0, cancelled: 0, completed: 0 };
+  for (const r of rows) counts[r.status] = r.n;
+  return counts;
+}
+
+/** Gross value of completed requests (sales volume, NOT revenue or profit). */
+export async function completedSalesMinor(db: Database, organizationId: string): Promise<number> {
+  const [row] = await db
+    .select({ total: sql<number>`coalesce(sum(${serviceRequests.finalAmountMinor}), 0)::int` })
+    .from(serviceRequests)
+    .where(and(eq(serviceRequests.organizationId, organizationId), eq(serviceRequests.status, "completed")));
+  return row?.total ?? 0;
+}
+
+export async function getRequestForAdmin(db: Database, organizationId: string, requestId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(requestId)) return null;
+  const [row] = await db
+    .select({
+      request: serviceRequests,
+      serviceTitle: services.title,
+      serviceCategory: services.category,
+      servicePriceUnit: services.priceUnit,
+      servicePriceFromMinor: services.priceFromMinor,
+      serviceProvider: services.provider,
+      propertyName: properties.name,
+      propertySlug: properties.publicSlug,
+    })
+    .from(serviceRequests)
+    .innerJoin(services, eq(services.id, serviceRequests.serviceId))
+    .innerJoin(properties, eq(properties.id, serviceRequests.propertyId))
+    .where(and(eq(serviceRequests.id, requestId), eq(serviceRequests.organizationId, organizationId)))
+    .limit(1);
+  if (!row) return null;
+  const events = await db
+    .select()
+    .from(requestStatusEvents)
+    .where(eq(requestStatusEvents.requestId, requestId))
+    .orderBy(asc(requestStatusEvents.createdAt));
+  return { ...row, events };
+}
+
+export type TransitionFailure = "not_found" | "invalid_transition" | "conflict" | "amount_required" | "invalid_amount";
+export type TransitionResult = { ok: true; status: RequestStatus } | { ok: false; reason: TransitionFailure };
+
+/**
+ * Moves a request to a new status on behalf of a staff member of `organizationId`.
+ * `finalAmountMinor` is required (and only accepted) when completing.
+ */
+export async function transitionRequest(
+  db: Database,
+  scope: { organizationId: string; actorUserId: string },
+  requestId: string,
+  to: RequestStatus,
+  options: { finalAmountMinor?: number; note?: string | null } = {},
+): Promise<TransitionResult> {
+  if (to === "completed") {
+    if (options.finalAmountMinor === undefined) return { ok: false, reason: "amount_required" };
+    try {
+      assertMinorAmount(options.finalAmountMinor);
+    } catch {
+      return { ok: false, reason: "invalid_amount" };
+    }
+  }
+
+  return db.transaction(async (tx: Tx) => {
+    const [current] = await tx
+      .select({ status: serviceRequests.status })
+      .from(serviceRequests)
+      .where(and(eq(serviceRequests.id, requestId), eq(serviceRequests.organizationId, scope.organizationId)))
+      .limit(1);
+    if (!current) return { ok: false as const, reason: "not_found" as const };
+    if (!canTransition(current.status, to)) return { ok: false as const, reason: "invalid_transition" as const };
+
+    const dbNow = sql`now()`;
+    const timestamps =
+      to === "confirmed"
+        ? { confirmedAt: dbNow }
+        : to === "completed"
+          ? { completedAt: dbNow, finalAmountMinor: options.finalAmountMinor }
+          : { closedAt: dbNow };
+
+    const [updated] = await tx
+      .update(serviceRequests)
+      .set({ status: to, ...timestamps, updatedAt: dbNow })
+      .where(
+        and(
+          eq(serviceRequests.id, requestId),
+          eq(serviceRequests.organizationId, scope.organizationId),
+          eq(serviceRequests.status, current.status), // someone else may have changed it meanwhile
+        ),
+      )
+      .returning({ status: serviceRequests.status });
+    if (!updated) return { ok: false as const, reason: "conflict" as const };
+
+    await tx.insert(requestStatusEvents).values({
+      requestId,
+      fromStatus: current.status,
+      toStatus: to,
+      actorUserId: scope.actorUserId,
+      note: options.note?.trim() || null,
+    });
+    return { ok: true as const, status: updated.status };
+  });
+}

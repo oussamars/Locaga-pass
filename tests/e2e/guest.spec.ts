@@ -51,12 +51,13 @@ test.describe("guest portal — French phone", () => {
     await expect(page.getByRole("heading", { name: "Quad dans les dunes" })).toHaveCount(0);
   });
 
-  test("service detail offers a prefilled WhatsApp request to LOCAGA", async ({ page }) => {
+  test("service detail shows the request form", async ({ page }) => {
     await page.goto(OCEAN);
     await page.getByRole("link", { name: /Dromadaires au coucher du soleil/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Dromadaires au coucher du soleil" })).toBeVisible();
-    const cta = page.getByRole("link", { name: "Demander sur WhatsApp" });
-    await expect(cta).toHaveAttribute("href", /^https:\/\/wa\.me\/212665663351\?text=.*Dromadaires/);
+    await expect(page.getByRole("heading", { name: "Demander ce service" })).toBeVisible();
+    await expect(page.getByLabel("Votre nom")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Envoyer" })).toBeVisible();
   });
 });
 

@@ -52,6 +52,12 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - **Analytics:** client beacon (`TrackEvent`) → `POST /api/events` → validation, rate limit (hashed IP), published check, anonymous `lp_sid` cookie (httpOnly, Secure on HTTPS) → `analytics_events`. Beacons only fire in real browsers (no prefetch/bot counts).
 - **Rate limiting:** `src/server/rate-limit.ts`, atomic UPSERT per fixed window in `rate_limits`; IPs stored only as salted SHA-256.
 
+## Service requests (M4)
+- **Guest submit:** `src/app/p/[slug]/services/[serviceId]/actions.ts` (Server Action). Slug/service id are identifiers only; both are reloaded (published, same org). Validation in `src/lib/request-input.ts` (shared with the form for hints). Estimate = catalogue price × people / days (`estimateMinor`), computed on the server. Honeypot + Postgres rate limit (5 / 10 min / hashed IP).
+- **Lifecycle:** `src/server/requests.ts` — `transitionRequest` reads the current status, checks the state machine, then `UPDATE … WHERE status = current` + history insert in one transaction (concurrent clicks → one winner). Timestamps use the database's `now()` (one clock).
+- **Admin:** `src/app/admin/layout.tsx` guards all `/admin` pages with `requireRole`; the status action re-checks with `requireRoleForAction` and scopes by organization. Final amounts typed in MAD are parsed with `madToMinor`.
+- **Privacy:** the guest status page shows no name/phone/email and only resolves a reference on its own property.
+
 ## Data model (summary — authoritative schema: `src/db/schema.ts`)
 All tenant tables carry `organization_id`.
 - `organizations`, `profiles` (user ↔ org, role `admin`; a `staff` role can be added later)

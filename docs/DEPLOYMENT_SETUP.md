@@ -4,6 +4,20 @@
 
 ---
 
+## Progress
+
+| Part | What | Status |
+|---|---|---|
+| A | Create the Supabase cloud project | ✅ Done |
+| B | Deploy on Vercel (`https://locaga-pass.vercel.app`) | ✅ Done |
+| C | Connect Vercel to Supabase (environment variables) | ⏳ To do (owner) |
+| D | Create the tables and demo data in the cloud database | ⏳ To do (owner), after C |
+| E | Verify production (route checklist + smoke test) | ⏳ After D |
+
+> Until C and D are done, `/api/health` and `/` work, but `/p/…`, `/login` and `/admin` return **500**: the app has no database settings yet, and the cloud database is still empty.
+
+---
+
 ## 1. What these two services are (and why we need them)
 
 ### Supabase cloud — "the backend in the cloud"
@@ -29,7 +43,7 @@ Vercel knows how to reach Supabase through **environment variables** (secret set
 
 ---
 
-## 2. Part A — Create the Supabase cloud project (≈10 min)
+## 2. Part A — Create the Supabase cloud project (≈10 min) ✅ Done
 
 1. Go to **https://supabase.com** → **Sign in** (GitHub login is easiest).
 2. Click **New project**.
@@ -57,7 +71,7 @@ You don't need to create tables by hand. In milestone **M2**, our migration scri
 
 ---
 
-## 3. Part B — Deploy on Vercel (≈10 min)
+## 3. Part B — Deploy on Vercel (≈10 min) ✅ Done
 
 Prerequisite: the code is pushed to GitHub (`git push origin main`).
 
@@ -74,7 +88,7 @@ Prerequisite: the code is pushed to GitHub (`git push origin main`).
 5. Open the URL Vercel shows, and check:
    - `https://<your-url>/` → "LOCAGA Pass" page
    - `https://<your-url>/api/health` → `{"status":"ok",…}`
-   - `https://<your-url>/design/coastal` → the guest mock-up (open it on your phone too)
+   - (Guest pages need Parts C and D first; see Part E for the full list.)
 6. **Settings to adjust once:**
    - **Settings → General → Node.js Version:** **24.x** (matches `.nvmrc`).
    - **Settings → Functions → Function Region:** choose the one closest to the Supabase region (e.g. **Paris `cdg1`** or **Frankfurt `fra1`** for an EU Supabase project). Database calls between distant regions add latency to every page.
@@ -82,7 +96,7 @@ Prerequisite: the code is pushed to GitHub (`git push origin main`).
 
 ---
 
-## 4. Part C — Connect Vercel to Supabase (at milestone M2)
+## 4. Part C — Connect Vercel to Supabase ⏳ To do
 
 1. Vercel → your project → **Settings → Environment Variables**.
 2. Add each variable below for the **Production** and **Preview** environments:
@@ -106,18 +120,72 @@ Prerequisite: the code is pushed to GitHub (`git push origin main`).
 
 ---
 
-## 5. Verify everything (checklist)
+## 5. Part D — Create the tables and demo data in the cloud database ⏳ To do (after Part C)
 
-- [ ] Supabase project shows **Healthy** in the dashboard; sign-ups disabled.
-- [ ] Vercel production deployment is **Ready**; `/api/health` returns `ok`.
-- [ ] Node.js 24.x selected; function region close to Supabase region.
-- [ ] Production URL sent to Claude.
-- [ ] (M2) Environment variables added for Production + Preview; redeployed.
-- [ ] (M2) Smoke test from your laptop: `E2E_BASE_URL=https://<your-url> npm run test:e2e -- tests/e2e/smoke.spec.ts`
+**Why:** locally, `npm run db:reset` builds the database in Docker. The cloud database is a separate, empty Postgres. It needs the same tables (from `supabase/migrations/`) and the demo content (properties, services, the admin account).
+
+Run everything from the project folder on your laptop (`cd ~/Developer/Locaga-pass && nvm use`).
+
+**D1. Link the project and create the tables**
+```bash
+npx supabase login                                  # opens the browser once
+npx supabase link --project-ref <your-project-ref>  # ref = the "xxxx" in https://xxxx.supabase.co
+npx supabase db push                                # applies supabase/migrations/*.sql to the cloud
+```
+- `link` asks for the **database password** from Part A.
+- `db push` lists the migration(s) it will apply → answer **Y**.
+- Check: Supabase dashboard → **Table Editor** shows `organizations`, `properties`, `services`, `service_requests`, … (8 tables, each with an "RLS enabled" badge).
+
+**D2. Load the demo data and create the admin account**
+
+The seed refuses cloud databases by default (a safety guard), so you allow it explicitly and choose a **strong admin password** (not the local `LocagaDemo-2026`). Type this in **your own terminal only**, never in a chat:
+```bash
+DATABASE_URL="<transaction pooler URL from Part A>" \
+NEXT_PUBLIC_SUPABASE_URL="https://<ref>.supabase.co" \
+SUPABASE_SECRET_KEY="<sb_secret_… from Part A>" \
+SEED_ALLOW_REMOTE=1 \
+SEED_DEMO_PASSWORD="<a strong password, 12+ characters>" \
+npm run db:seed
+```
+Expected output ends with `✔ Demo data ready` and lists `admin@locaga.demo` and the guest pages.
+Store the admin password in your password manager — it is the one you'll use in the demo.
+
+**D3. Re-running later:** the seed is idempotent. Running it again resets the demo content (properties, services, admin account) to the initial state. It deletes and recreates the demo organization, so **every request and analytics event in production is wiped**. Do it on purpose only (e.g. the morning of the demo).
+
+**D4. When the schema changes in a future milestone**, run `npx supabase db push` again: it only applies new migration files.
 
 ---
 
-## 6. Troubleshooting
+## 6. Part E — Verify production ⏳ After Part D
+
+| # | Open | Expected |
+|---|---|---|
+| 1 | `/api/health` | `{"status":"ok", "version": "<latest commit>"…}` |
+| 2 | `/p/k7m2q9xdpa` **on your phone** | Océan apartment in your phone's language; Wi-Fi copy works; Help opens WhatsApp |
+| 3 | `/p/k7m2q9xdpa/guide` | House rules, checkout steps, contacts you can tap to call |
+| 4 | `/p/k7m2q9xdpa/services?category=car_rental` | Only Sandero + SUV; "Visite du souk" (draft) never appears |
+| 5 | FR ↔ EN switch, then another page | The language stays |
+| 6 | `/p/t4hz8n3wve` | Second property (Terrasse) |
+| 7 | `/p/f9r2c6jmub` and `/p/zzzzzzzzzz` | Same "Page introuvable / Page not found" (404) |
+| 8 | `/admin` | Redirects to `/login` |
+| 9 | `/login` → `admin@locaga.demo` + your D2 password | Lands on `/admin`; sign out works |
+
+Automated smoke test from your laptop (database-dependent tests skip themselves):
+```bash
+E2E_BASE_URL=https://locaga-pass.vercel.app npx playwright test tests/e2e/smoke.spec.ts tests/e2e/guest.spec.ts --project=mobile-safari
+```
+
+Checklist:
+- [x] Supabase project created; sign-ups disabled (Part A)
+- [x] Vercel production deployment is **Ready**; `/api/health` returns `ok` (Part B)
+- [ ] Node.js 24.x selected; function region close to the Supabase region
+- [ ] Environment variables added for Production + Preview; redeployed (Part C)
+- [ ] Tables created (`db push`) and demo data seeded (Part D)
+- [ ] Route table above checked on a real phone (Part E)
+
+---
+
+## 7. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
@@ -129,11 +197,15 @@ Prerequisite: the code is pushed to GitHub (`git push origin main`).
 | `too many connections` / timeouts | Using direct connection (port 5432) instead of pooler | Use the **Transaction pooler** string (port **6543**) |
 | `prepared statement … does not exist` | Transaction pooler doesn't support prepared statements | Already handled in our code (`prepare: false` in the DB client, M2); tell Claude if it appears |
 | Site suddenly errors after days unused | Free Supabase project paused | Supabase dashboard → **Restore project**; wait ~1 min |
+| `/p/…`, `/login`, `/admin` return 500 | Part C or D not done (missing env vars, or empty cloud database) | Check the Vercel env vars, redeploy, then run Part D |
+| `supabase link` fails with "password authentication failed" | Wrong database password | Supabase → Database → Settings → reset the password, retry `link` |
+| Seed says "Refusing to seed non-local database" | Safety guard | Add `SEED_ALLOW_REMOTE=1` and `SEED_DEMO_PASSWORD=…` as in D2 |
+| Login says "Incorrect email or password" in production | Production password ≠ local demo password | Use the D2 password, or re-run D2 with a new `SEED_DEMO_PASSWORD` |
 | QR code opens wrong/old site | `NEXT_PUBLIC_APP_URL` wrong, or URL changed after printing | Fix the variable + redeploy; never change the domain after printing cards |
 
 ---
 
-## 7. What NOT to do
+## 8. What NOT to do
 
 - Don't enable "Allow new users to sign up" in Supabase.
 - Don't use the Supabase **service role / secret key** in any client-side code or `NEXT_PUBLIC_` variable.

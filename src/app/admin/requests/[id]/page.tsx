@@ -1,0 +1,179 @@
+import type { Metadata } from "next";
+import { ArrowLeft, ExternalLink, Mail, MessageCircle, Phone } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { RequestActions } from "@/components/admin/request-actions";
+import { STATUS_LABEL, StatusBadge } from "@/components/admin/status-badge";
+import { getDb } from "@/db/client";
+import { isLocale } from "@/i18n/locale";
+import { formatMad } from "@/lib/money";
+import { allowedTransitions } from "@/lib/request-status";
+import { whatsappLink } from "@/lib/whatsapp";
+import { requireRole } from "@/server/auth";
+import { getRequestForAdmin } from "@/server/requests";
+
+export const metadata: Metadata = { title: "Request" };
+
+const CATEGORY: Record<string, string> = { activity: "Activity", car_rental: "Car rental", transfer: "Transfer", home_service: "Home service" };
+const UNIT: Record<string, string> = { per_day: "per day", per_person: "per person", per_trip: "per trip", flat: "flat", on_request: "on request" };
+const dateFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const timeFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
+const fmtDate = (iso: string) => dateFmt.format(new Date(`${iso}T12:00:00Z`));
+/** Minor units → editable MAD string ("1140" or "1140.50"). */
+const toInputAmount = (minor: number | null) => (minor === null ? "" : minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2));
+
+export default async function RequestDetail({ params }: PageProps<"/admin/requests/[id]">) {
+  const actor = await requireRole("admin");
+  const { id } = await params;
+  const data = await getRequestForAdmin(getDb(), actor.organizationId, id);
+  if (!data) notFound();
+  const { request: r, events } = data;
+
+  // WhatsApp hand-off, written in the guest's language.
+  const guestLocale = isLocale(r.locale) ? r.locale : "fr";
+  const tw = await getTranslations({ locale: guestLocale, namespace: "staffTemplates" });
+  const serviceName = data.serviceTitle[guestLocale] || data.serviceTitle.fr;
+  const amount = r.finalAmountMinor ?? r.estimatedAmountMinor;
+  const templateKey = r.status; // "new" → acknowledgement, "confirmed" → confirmation, etc.
+  const message = tw(templateKey, {
+    name: r.guestName.split(" ")[0] ?? r.guestName,
+    reference: r.reference,
+    service: serviceName,
+    date: new Intl.DateTimeFormat(guestLocale === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${r.startDate}T12:00:00Z`)),
+    price: amount === null ? tw("priceToConfirm") : formatMad(amount, { cents: false }),
+  });
+  let waHref: string | null = null;
+  try {
+    waHref = whatsappLink(r.guestPhone, message);
+  } catch {
+    waHref = null;
+  }
+
+  return (
+    <div className="space-y-6">
+      <Link href="/admin/requests" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden /> All requests
+      </Link>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-mono text-sm text-muted-foreground">{r.reference}</p>
+          <h1 className="font-display text-3xl">{data.serviceTitle.en || data.serviceTitle.fr}</h1>
+          <p className="text-sm text-muted-foreground">
+            {CATEGORY[data.serviceCategory]} {data.serviceProvider && `· ${data.serviceProvider}`} · {data.propertyName}
+          </p>
+        </div>
+        <StatusBadge status={r.status} />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+        <div className="space-y-6">
+          {/* Request details */}
+          <section className="rounded-xl border bg-card p-5">
+            <h2 className="mb-4 font-semibold">Request</h2>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+              <div>
+                <dt className="text-muted-foreground">{r.endDate ? "Pick-up → return" : "Date"}</dt>
+                <dd className="font-medium">
+                  {fmtDate(r.startDate)}
+                  {r.endDate && ` → ${fmtDate(r.endDate)}`}
+                </dd>
+              </div>
+              {r.participants !== null && (
+                <div>
+                  <dt className="text-muted-foreground">People</dt>
+                  <dd className="font-medium">{r.participants}</dd>
+                </div>
+              )}
+              <div>
+                <dt className="text-muted-foreground">Estimate (server-computed)</dt>
+                <dd className="font-medium tabular-nums">
+                  {r.estimatedAmountMinor === null ? "On request" : formatMad(r.estimatedAmountMinor)}
+                  {data.servicePriceFromMinor !== null && (
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      catalogue: {formatMad(data.servicePriceFromMinor, { cents: false })} {UNIT[data.servicePriceUnit]}
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Final sale amount</dt>
+                <dd className="font-medium tabular-nums" data-testid="final-amount">
+                  {r.finalAmountMinor === null ? "—" : formatMad(r.finalAmountMinor)}
+                </dd>
+              </div>
+              {r.notes && (
+                <div className="col-span-2">
+                  <dt className="text-muted-foreground">Guest message</dt>
+                  <dd className="mt-1 rounded-lg bg-secondary/50 p-3 whitespace-pre-wrap">{r.notes}</dd>
+                </div>
+              )}
+            </dl>
+          </section>
+
+          {/* Actions */}
+          <section className="rounded-xl border bg-card p-5">
+            <h2 className="mb-4 font-semibold">Update status</h2>
+            <RequestActions requestId={r.id} allowed={allowedTransitions(r.status)} suggestedAmount={toInputAmount(amount)} />
+          </section>
+
+          {/* History */}
+          <section className="rounded-xl border bg-card p-5">
+            <h2 className="mb-4 font-semibold">History</h2>
+            <ol className="space-y-3 text-sm">
+              {events.map((e) => (
+                <li key={e.id} className="flex gap-3">
+                  <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-hidden />
+                  <div>
+                    <p>
+                      <span className="font-medium">{e.fromStatus ? `${STATUS_LABEL[e.fromStatus]} → ${STATUS_LABEL[e.toStatus]}` : "Request received from guest"}</span>
+                      <span className="text-muted-foreground"> · {timeFmt.format(e.createdAt)}</span>
+                    </p>
+                    {e.note && <p className="text-muted-foreground">“{e.note}”</p>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+
+        {/* Guest */}
+        <aside className="space-y-4">
+          <section className="rounded-xl border bg-card p-5">
+            <h2 className="mb-3 font-semibold">Guest</h2>
+            <p className="text-lg font-medium">{r.guestName}</p>
+            <p className="text-xs text-muted-foreground">Prefers {guestLocale === "fr" ? "French" : "English"}</p>
+            <ul className="mt-4 space-y-2 text-sm">
+              <li>
+                <a href={`tel:${r.guestPhone}`} className="inline-flex items-center gap-2 hover:underline">
+                  <Phone className="size-4" aria-hidden /> {r.guestPhone}
+                </a>
+              </li>
+              {r.guestEmail && (
+                <li>
+                  <a href={`mailto:${r.guestEmail}`} className="inline-flex items-center gap-2 hover:underline">
+                    <Mail className="size-4" aria-hidden /> {r.guestEmail}
+                  </a>
+                </li>
+              )}
+            </ul>
+            {waHref && (
+              <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-4 flex min-h-10 items-center justify-center gap-2 rounded-lg bg-whatsapp px-4 text-sm font-semibold text-white">
+                <MessageCircle className="size-4" aria-hidden /> Message on WhatsApp
+              </a>
+            )}
+            <p className="mt-2 text-xs text-muted-foreground">Opens WhatsApp with a ready-to-send message in the guest&apos;s language.</p>
+          </section>
+          <Link
+            href={`/p/${data.propertySlug}/requests/${r.reference}`}
+            target="_blank"
+            className="flex items-center justify-center gap-2 rounded-xl border bg-card p-3 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ExternalLink className="size-4" aria-hidden /> Guest&apos;s status page
+          </Link>
+        </aside>
+      </div>
+    </div>
+  );
+}

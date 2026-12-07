@@ -1,0 +1,134 @@
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Database } from "@/db/client";
+import { requestStatusEvents, serviceRequests, services } from "@/db/schema";
+import type { RequestInput } from "@/lib/request-input";
+import {
+  countRequestsByStatus,
+  createServiceRequest,
+  getPublicRequest,
+  getRequestForAdmin,
+  listRequestsForAdmin,
+  transitionRequest,
+} from "@/server/requests";
+import { createTenant, deleteTenant, hasDatabase, testDb, type Tenant } from "./fixtures";
+
+const t = (fr: string) => ({ fr, en: fr });
+const input: RequestInput = {
+  guestName: "Sara Martin",
+  guestPhone: "+33612345678",
+  guestEmail: null,
+  startDate: "2026-12-14",
+  endDate: null,
+  participants: 3,
+  notes: null,
+};
+
+describe.skipIf(!hasDatabase)("service requests (integration)", () => {
+  let db: Database;
+  let a: Tenant;
+  let b: Tenant;
+  let camel: { id: string; priceFromMinor: number | null; priceUnit: "per_person" };
+  const staffA = () => ({ organizationId: a.org.id, actorUserId: randomUUID() });
+
+  beforeAll(async () => {
+    db = testDb();
+    [a, b] = await Promise.all([createTenant(db), createTenant(db)]);
+    const [row] = await db
+      .insert(services)
+      .values({ organizationId: a.org.id, category: "activity", title: t("Dromadaires"), summary: t("s"), description: t("d"), priceFromMinor: 38_000, priceUnit: "per_person", status: "published" })
+      .returning({ id: services.id, priceFromMinor: services.priceFromMinor });
+    camel = { id: row!.id, priceFromMinor: row!.priceFromMinor, priceUnit: "per_person" };
+  });
+
+  afterAll(async () => {
+    await Promise.all([deleteTenant(db, a.org.id), deleteTenant(db, b.org.id)]);
+    await db.$client.end();
+  });
+
+  const create = () => createServiceRequest(db, { organizationId: a.org.id, propertyId: a.property.id, service: camel, input, locale: "fr" });
+
+  it("creates a request with a server-computed estimate and a 'new' history event", async () => {
+    const { id, reference } = await create();
+    expect(reference).toMatch(/^REQ-[2-9A-HJKMNP-Z]{6}$/);
+    const [row] = await db.select().from(serviceRequests).where(eq(serviceRequests.id, id));
+    expect(row).toMatchObject({ status: "new", estimatedAmountMinor: 3 * 38_000, participants: 3, locale: "fr" });
+    const events = await db.select().from(requestStatusEvents).where(eq(requestStatusEvents.requestId, id));
+    expect(events).toMatchObject([{ fromStatus: null, toStatus: "new" }]);
+  });
+
+  it("exposes a public status without personal data, only on the right property", async () => {
+    const { reference } = await create();
+    const pub = await getPublicRequest(db, a.property.id, reference.toLowerCase());
+    expect(pub).toMatchObject({ reference, status: "new", estimatedAmountMinor: 114_000 });
+    expect(JSON.stringify(pub)).not.toContain("Sara");
+    expect(JSON.stringify(pub)).not.toContain("+3361");
+    expect(await getPublicRequest(db, b.property.id, reference)).toBeNull();
+    expect(await getPublicRequest(db, a.property.id, "REQ-XXXXXX")).toBeNull();
+  });
+
+  it("walks new → confirmed → completed with a final amount, recording history", async () => {
+    const { id } = await create();
+    expect(await transitionRequest(db, staffA(), id, "confirmed")).toEqual({ ok: true, status: "confirmed" });
+    expect(await transitionRequest(db, staffA(), id, "completed", { finalAmountMinor: 120_000, note: "Paid on site" })).toEqual({ ok: true, status: "completed" });
+
+    const detail = await getRequestForAdmin(db, a.org.id, id);
+    expect(detail?.request).toMatchObject({ status: "completed", finalAmountMinor: 120_000 });
+    expect(detail?.request.confirmedAt).toBeInstanceOf(Date);
+    expect(detail?.events.map((e) => e.toStatus)).toEqual(["new", "confirmed", "completed"]);
+    expect(detail?.events.at(-1)?.note).toBe("Paid on site");
+  });
+
+  it("refuses invalid transitions and incomplete completions", async () => {
+    const { id } = await create();
+    expect(await transitionRequest(db, staffA(), id, "completed", { finalAmountMinor: 1000 })).toEqual({ ok: false, reason: "invalid_transition" });
+    await transitionRequest(db, staffA(), id, "confirmed");
+    expect(await transitionRequest(db, staffA(), id, "completed")).toEqual({ ok: false, reason: "amount_required" });
+    for (const bad of [0, -100, 10.5, Number.NaN]) {
+      expect(await transitionRequest(db, staffA(), id, "completed", { finalAmountMinor: bad })).toEqual({ ok: false, reason: "invalid_amount" });
+    }
+    expect(await transitionRequest(db, staffA(), id, "rejected")).toEqual({ ok: false, reason: "invalid_transition" });
+  });
+
+  it("terminal states stay terminal", async () => {
+    const { id } = await create();
+    await transitionRequest(db, staffA(), id, "rejected");
+    for (const to of ["new", "confirmed", "cancelled", "completed"] as const) {
+      const r = await transitionRequest(db, staffA(), id, to, { finalAmountMinor: 1000 });
+      expect(r.ok, to).toBe(false);
+    }
+  });
+
+  it("two staff confirming at the same time → exactly one succeeds", async () => {
+    const { id } = await create();
+    const results = await Promise.all(Array.from({ length: 6 }, () => transitionRequest(db, staffA(), id, "confirmed")));
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => !r.ok).every((r) => !r.ok && (r.reason === "conflict" || r.reason === "invalid_transition"))).toBe(true);
+    const events = await db.select().from(requestStatusEvents).where(eq(requestStatusEvents.requestId, id));
+    expect(events.filter((e) => e.toStatus === "confirmed")).toHaveLength(1);
+  });
+
+  it("another organization's staff can neither see nor change the request", async () => {
+    const { id } = await create();
+    const staffB = { organizationId: b.org.id, actorUserId: randomUUID() };
+    expect(await transitionRequest(db, staffB, id, "confirmed")).toEqual({ ok: false, reason: "not_found" });
+    expect(await getRequestForAdmin(db, b.org.id, id)).toBeNull();
+    expect((await listRequestsForAdmin(db, b.org.id)).some((r) => r.id === id)).toBe(false);
+  });
+
+  it("lists and counts by status for the inbox", async () => {
+    const counts = await countRequestsByStatus(db, a.org.id);
+    const total = Object.values(counts).reduce((x, y) => x + y, 0);
+    expect(total).toBe((await listRequestsForAdmin(db, a.org.id)).length);
+    const open = await listRequestsForAdmin(db, a.org.id, "open");
+    expect(open.every((r) => r.status === "new" || r.status === "confirmed")).toBe(true);
+    expect(open.length).toBe(counts.new + counts.confirmed);
+    expect((await listRequestsForAdmin(db, a.org.id))[0]?.serviceTitle.fr).toBe("Dromadaires");
+  });
+
+  it("the database itself rejects a completed request without an amount", async () => {
+    const { id } = await create();
+    await expect(db.update(serviceRequests).set({ status: "completed" }).where(eq(serviceRequests.id, id))).rejects.toThrow();
+  });
+});

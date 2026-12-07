@@ -46,9 +46,13 @@ Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/
 - [x] `/design` mocks removed (replaced by real pages)
 **AC:** seeded slug works on a real phone; draft property/service never visible; locale persists; no horizontal overflow at 375–430 px.
 
-## M4 — Service requests
-Guest request form (category-specific Zod validation), rate limit + honeypot, confirmation with reference; **guest request-status page** (`/p/[slug]/requests/[ref]`); admin inbox (filters, new-request badge), detail, transitions, final amount, status history, WhatsApp hand-off with prefilled message.
-**AC:** Workflow 2 end-to-end; bad dates / unpublished service / injected price / invalid transition rejected; rate limit returns 429.
+## M4 — Service requests ✅ (pending owner's manual check)
+- [x] Guest request form on every service page, fields by category (activity: date + people; car: pick-up/return; transfer: date + passengers; home service: date); live indicative estimate
+- [x] Server action: re-resolves published property + service, validates (`src/lib/request-input.ts`), honeypot, rate limit 5 / 10 min / IP, server-computed estimate, `request_submitted` analytics event
+- [x] Guest status page `/p/[slug]/requests/[ref]`: reference, timeline, details, WhatsApp follow-up; no personal data; scoped to the property
+- [x] Admin shell (sidebar, new-request badge), overview (counts + completed sales), inbox with status tabs, request detail with confirm / reject / cancel / complete (final amount in MAD), internal notes, history, WhatsApp hand-off in the guest's language
+- [x] Atomic transitions (conditional UPDATE + history in one transaction; database clock for all timestamps)
+**AC:** Workflow 2 end-to-end; bad dates / unpublished service / injected price / invalid transition rejected; rate limit enforced (shown as a form message, since it's a server action rather than an HTTP 429). ✅
 
 ## M5 — Admin catalogue, QR, welcome card
 Properties CRUD (guide editor, cover + gallery upload, publish toggle, preview), services CRUD (category fields, price, publish, featured, order), QR download, printable welcome card (property QR + Wi-Fi QR).

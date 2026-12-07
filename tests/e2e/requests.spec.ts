@@ -1,0 +1,116 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+/*
+ * Workflow 2 end to end: guest request → admin confirm → complete → guest sees it.
+ * Runs on ONE project only (see playwright.config.ts) and in order, because all test
+ * traffic shares one IP and the public form is rate-limited (5 per 10 min).
+ */
+test.describe.configure({ mode: "serial" });
+test.use({ locale: "fr-FR" });
+
+const OCEAN = "/p/k7m2q9xdpa";
+const PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "LocagaDemo-2026";
+
+async function openCamelRide(page: Page) {
+  await page.goto(`${OCEAN}/services?category=activity`);
+  await page.getByRole("heading", { name: "Dromadaires au coucher du soleil" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Dromadaires au coucher du soleil" })).toBeVisible();
+}
+
+async function adminPage(browser: Browser) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "en-GB" });
+  const page = await context.newPage();
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("admin@locaga.demo");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  return { page, context };
+}
+
+let reference = "";
+
+test("invalid input is rejected with field messages, nothing is sent", async ({ page }) => {
+  await openCamelRide(page);
+  await page.getByLabel("WhatsApp").fill("123");
+  await page.getByRole("button", { name: "Envoyer" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Vérifiez les champs" })).toBeVisible();
+  await expect(page.getByText("Champ obligatoire.")).toBeVisible(); // name
+  await expect(page.getByText(/Numéro invalide/)).toBeVisible();
+  await expect(page).toHaveURL(/\/services\//); // still on the form
+});
+
+test("guest sends a request; an injected price is ignored by the server", async ({ page }) => {
+  await openCamelRide(page);
+  await page.getByRole("button", { name: "Ajouter une personne" }).click(); // 2 → 3 people
+  await page.getByLabel("Votre nom").fill("Sara Martin");
+  await page.getByLabel("WhatsApp").fill("+33 6 12 34 56 78");
+  // Tampering attempt: add a price field to the form before submitting.
+  await page.locator("form").first().evaluate((form) => {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = "estimatedAmountMinor";
+    input.value = "1";
+    form.appendChild(input);
+  });
+  await expect(page.getByText("1 140 MAD").first()).toBeVisible(); // live hint: 3 × 380
+  await page.getByRole("button", { name: "Envoyer" }).click();
+
+  await expect(page).toHaveURL(/\/requests\/REQ-[2-9A-HJKMNP-Z]{6}\?sent=1$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Demande envoyée" })).toBeVisible();
+  await expect(page.getByTestId("request-status")).toHaveText("Reçue");
+  await expect(page.getByText("1 140 MAD")).toBeVisible(); // server estimate, not 0,01
+  await expect(page.getByText("Sara")).toHaveCount(0); // no personal data on the public page
+  reference = (await page.getByTestId("request-reference").textContent())!.trim();
+});
+
+test("admin confirms then completes the request with a final amount", async ({ browser }) => {
+  test.skip(!reference, "previous test must pass");
+  const { page, context } = await adminPage(browser);
+  await page.goto("/admin/requests?status=new");
+  await page.getByRole("link", { name: reference }).click();
+  await expect(page.getByText("Sara Martin")).toBeVisible();
+  await expect(page.getByText("1 140,00 MAD")).toBeVisible(); // estimate on the admin side too
+
+  const wa = page.getByRole("link", { name: "Message on WhatsApp" });
+  await expect(wa).toHaveAttribute("href", new RegExp(`^https://wa\\.me/33612345678\\?text=.*${reference}`));
+
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByRole("button", { name: "Complete…" })).toBeVisible();
+  await page.getByRole("button", { name: "Complete…" }).click();
+  await page.getByLabel("Final sale amount (MAD)").fill("1 200");
+  await page.getByRole("button", { name: "Mark as completed" }).click();
+  await expect(page.getByTestId("final-amount")).toHaveText("1 200,00 MAD".replaceAll(" ", " "));
+  await expect(page.getByText("Confirmed → Completed")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm" })).toHaveCount(0); // no actions on a closed request
+  await context.close();
+});
+
+test("guest status page reflects the completed request", async ({ page }) => {
+  test.skip(!reference, "previous test must pass");
+  await page.goto(`${OCEAN}/requests/${reference}`);
+  await expect(page.getByTestId("request-status")).toHaveText("Terminée");
+  await expect(page.getByText("Confirmée par LOCAGA")).toBeVisible();
+});
+
+test("a guessed reference on the wrong property is a 404", async ({ page }) => {
+  test.skip(!reference, "previous test must pass");
+  const res = await page.goto(`/p/t4hz8n3wve/requests/${reference}`);
+  expect(res?.status()).toBe(404);
+});
+
+test("the public form is rate-limited", async ({ page }) => {
+  // One request was already accepted above; the limit is 5 per 10 minutes per IP.
+  let limited = false;
+  for (let i = 0; i < 6 && !limited; i++) {
+    await openCamelRide(page);
+    await page.getByLabel("Votre nom").fill(`Rate Test ${i}`);
+    await page.getByLabel("WhatsApp").fill("+33 6 00 00 00 00");
+    await page.getByRole("button", { name: "Envoyer" }).click();
+    // Wait for a real outcome: either the status page (accepted) or the rate-limit message.
+    const rateLimited = page.getByRole("alert").filter({ hasText: "Trop de demandes" });
+    await expect(rateLimited.or(page.getByTestId("request-reference"))).toBeVisible();
+    limited = await rateLimited.isVisible();
+  }
+  expect(limited).toBe(true);
+});

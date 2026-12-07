@@ -47,4 +47,6 @@ After `npm run db:reset` — password `LocagaDemo-2026` (local only; set `SEED_D
 
 Guest pages: `/p/k7m2q9xdpa` (Océan), `/p/t4hz8n3wve` (Terrasse), `/p/f9r2c6jmub` (draft → 404). Language: FR/EN switch in the header (defaults to the phone's language).
 
+Try the request flow: open a service on a guest page → fill the form → "Envoyer" → you land on the status page with a reference. Then sign in at `/login` → **Requests** → open it → Confirm → Complete with a final amount → the guest's status page shows "Terminée".
+
 The full demo script is added in M8.
