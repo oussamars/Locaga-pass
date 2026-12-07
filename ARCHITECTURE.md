@@ -77,11 +77,22 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - **Live admin:** `LiveRefresh` (client) calls `router.refresh()` every 30 s when the tab is visible and on focus; compares the "new" count with the last value stored in `sessionStorage` (component state is lost when the component is re-created).
 - **Internal notes:** history events with `from_status = to_status` (`addRequestNote`).
 
+## Guest "My requests" (M8.1)
+- **No account.** On a successful request, the server sets the httpOnly cookie `lp_req` with `path=/p/<slug>`, so each apartment has its own list and other pages never receive it. It holds up to 20 references for 90 days. The logic lives in `src/lib/my-requests.ts` and is unit-tested.
+- **Why the cookie isn't signed.** It grants nothing on its own:
+  - the list goes through `listPublicRequests`, which uses the same column allow-list as the status page (`publicRequestColumns`: no name, phone, email, notes or final amount) and is filtered by property;
+  - a reference is already the key to its status page, so editing the cookie is equivalent to typing references into the URL.
+- **Lookup by reference** (`findMyRequest`):
+  - it gives the same answer for an unknown reference and for one belonging to another property;
+  - it is rate-limited to 20 attempts / 10 min per hashed IP;
+  - it accepts `7k2p9x`, `req-7k2p9x` and `REQ-7K2P9X`.
+- **Navigation.** The bottom-bar tab "Expériences" became "Demandes". Activities remain reachable from the home page section and the Services category filter.
+
 ## Security review (M8)
 | Area | Status |
 |---|---|
 | Entry points | Every admin route handler, page and Server Action calls `requireRole`/`requireRoleForAction` and scopes by organization. Public entry points (`/api/events`, guest request action, login, locale) validate input; public mutations are rate-limited (hashed IP). |
-| Data exposure | RLS deny-all on all tables (browser keys read nothing); guest pages use explicit column lists; request status page shows no personal data; draft/unknown links → identical 404. |
+| Data exposure | RLS deny-all on all tables (browser keys read nothing); guest pages use explicit column lists; request status page and "My requests" list share one no-personal-data column list and are scoped to the property; draft/unknown links → identical 404. |
 | Money & integrity | Prices/estimates computed server-side; integer centimes; atomic status transitions; QR slug immutable (column allow-lists). |
 | Transport & headers | TLS required to remote Postgres; HSTS from Vercel; CSP (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri`/`form-action 'self'`), `X-Frame-Options: DENY`, `nosniff`, strict referrer, Permissions-Policy; `x-powered-by` removed. |
 | Uploads | Admin-only, magic-byte type check (no SVG/HTML), size cap, org-scoped paths, URL allow-list on save. |
@@ -94,6 +105,7 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - Single admin role; no audit log beyond request history; no 2FA (Supabase MFA available).
 - Guest phone numbers stored for follow-up → retention policy + privacy notice (Moroccan law 09-08 / CNDP) before real guests.
 - Rate limiting by IP is coarse (shared Wi-Fi / mobile carriers' NAT).
+- Request references (`REQ-` + 6 symbols, ≈ 887 million combinations) are the guest's only key; the status page itself is not rate-limited. A guess reveals no personal data. Before a real launch: rate-limit status lookups or lengthen references.
 
 ## Data model (summary — authoritative schema: `src/db/schema.ts`)
 All tenant tables carry `organization_id`.

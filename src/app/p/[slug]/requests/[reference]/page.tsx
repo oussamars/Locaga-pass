@@ -128,13 +128,16 @@ export default async function RequestStatusPage({ params, searchParams }: PagePr
         <a href={followUpHref} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-center gap-2 rounded-full bg-whatsapp px-5 font-bold text-white">
           <MessageCircle className="size-5" aria-hidden /> {t("followUp")}
         </a>
+        <Link href={`/p/${slug}/requests`} className="flex min-h-12 items-center justify-center rounded-full border border-line font-semibold">
+          {t("allMyRequests")}
+        </Link>
         <Link href={`/p/${slug}/services`} className="flex min-h-12 items-center justify-center rounded-full border border-line font-semibold">
           {t("moreServices")}
         </Link>
         <p className="pb-6 text-center text-xs text-muted-foreground">{tc("demoFooter")}</p>
       </main>
 
-      <BottomNav slug={slug} active="services" whatsappHref={helpHref} />
+      <BottomNav slug={slug} active="requests" whatsappHref={helpHref} />
     </div>
   );
 }

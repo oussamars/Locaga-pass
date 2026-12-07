@@ -4,6 +4,7 @@ import type { Database } from "@/db/client";
 import { properties, requestStatusEvents, serviceRequests, services } from "@/db/schema";
 import { newRequestReference, normalizeCode } from "@/lib/codes";
 import { assertMinorAmount } from "@/lib/money";
+import { isRequestReference, MY_REQUESTS_MAX } from "@/lib/my-requests";
 import { estimateMinor, type RequestInput } from "@/lib/request-input";
 import { canTransition, type RequestStatus } from "@/lib/request-status";
 
@@ -70,25 +71,29 @@ export async function createServiceRequest(
   throw new Error("Could not allocate a unique request reference");
 }
 
-/** What a guest may see about their own request: no personal data. */
+/**
+ * What a guest may see about a request: no personal data (no name, phone, email, notes,
+ * final amount or staff notes). Shared by the status page and the "My requests" list.
+ */
+const publicRequestColumns = {
+  reference: serviceRequests.reference,
+  status: serviceRequests.status,
+  startDate: serviceRequests.startDate,
+  endDate: serviceRequests.endDate,
+  participants: serviceRequests.participants,
+  estimatedAmountMinor: serviceRequests.estimatedAmountMinor,
+  createdAt: serviceRequests.createdAt,
+  serviceId: services.id,
+  serviceTitle: services.title,
+  serviceCategory: services.category,
+  serviceImage: services.image,
+};
+
 export async function getPublicRequest(db: Database, propertyId: string, reference: string) {
   const ref = normalizeCode(reference);
-  if (!/^REQ-[2-9A-HJKMNP-Z]{6}$/.test(ref)) return null;
+  if (!isRequestReference(ref)) return null;
   const [row] = await db
-    .select({
-      id: serviceRequests.id,
-      reference: serviceRequests.reference,
-      status: serviceRequests.status,
-      startDate: serviceRequests.startDate,
-      endDate: serviceRequests.endDate,
-      participants: serviceRequests.participants,
-      estimatedAmountMinor: serviceRequests.estimatedAmountMinor,
-      createdAt: serviceRequests.createdAt,
-      serviceId: services.id,
-      serviceTitle: services.title,
-      serviceCategory: services.category,
-      serviceImage: services.image,
-    })
+    .select({ id: serviceRequests.id, ...publicRequestColumns })
     .from(serviceRequests)
     .innerJoin(services, eq(services.id, serviceRequests.serviceId))
     .where(and(eq(serviceRequests.reference, ref), eq(serviceRequests.propertyId, propertyId)))
@@ -103,6 +108,22 @@ export async function getPublicRequest(db: Database, propertyId: string, referen
   void _id;
   return { ...publicFields, events };
 }
+
+/**
+ * "My requests": the public view of several references at once, newest first.
+ * Only references that belong to THIS property are returned; malformed ones are ignored.
+ */
+export async function listPublicRequests(db: Database, propertyId: string, references: readonly string[]) {
+  const refs = [...new Set(references.map(normalizeCode).filter(isRequestReference))].slice(0, MY_REQUESTS_MAX);
+  if (refs.length === 0) return [];
+  return db
+    .select(publicRequestColumns)
+    .from(serviceRequests)
+    .innerJoin(services, eq(services.id, serviceRequests.serviceId))
+    .where(and(eq(serviceRequests.propertyId, propertyId), inArray(serviceRequests.reference, refs)))
+    .orderBy(desc(serviceRequests.createdAt));
+}
+export type PublicRequestSummary = Awaited<ReturnType<typeof listPublicRequests>>[number];
 
 export const STATUS_FILTERS = {
   open: ["new", "confirmed"],

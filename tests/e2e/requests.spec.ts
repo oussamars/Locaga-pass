@@ -110,6 +110,69 @@ test("a guessed reference on the wrong property is a 404", async ({ page }) => {
   expect(res?.status()).toBe(404);
 });
 
+test("guest follows their requests in 'Mes demandes' and can add one from another phone", async ({ browser, page }) => {
+  // A fresh phone has an empty list.
+  await page.goto(`${OCEAN}/requests`);
+  await expect(page.getByRole("heading", { name: "Aucune demande pour le moment" })).toBeVisible();
+
+  // Send a request, then open "Demandes" from the bottom bar.
+  await openCamelRide(page);
+  await page.getByLabel("Votre nom").fill("Lina Suivi");
+  await page.getByLabel("WhatsApp").fill("+33 6 22 33 44 55");
+  await page.getByRole("button", { name: "Envoyer" }).click();
+  const ref = (await page.getByTestId("request-reference").textContent())!.trim();
+  await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Demandes" }).click();
+  await expect(page).toHaveURL(new RegExp(`${OCEAN}/requests$`));
+  const item = page.getByTestId("my-requests").getByRole("listitem").filter({ hasText: ref });
+  await expect(item).toContainText("Dromadaires au coucher du soleil");
+  await expect(item.getByTestId("my-request-status")).toHaveText("Reçue");
+  await expect(page.getByText("Lina")).toHaveCount(0); // no personal data in the list
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+
+  // The home page shows a shortcut while requests are open.
+  await page.goto(OCEAN);
+  await expect(page.getByTestId("home-my-requests")).toContainText("1 demande en cours");
+
+  // LOCAGA confirms → the guest's list shows the new status.
+  const { page: admin, context } = await adminPage(browser);
+  await admin.goto("/admin/requests?status=new");
+  await admin.getByRole("link", { name: ref }).click();
+  await admin.getByRole("button", { name: "Confirm" }).click();
+  await expect(admin.getByRole("button", { name: "Complete…" })).toBeVisible();
+  await context.close();
+  await page.goto(`${OCEAN}/requests`);
+  await expect(item.getByTestId("my-request-status")).toHaveText("Confirmée");
+
+  // Another apartment never lists it, even with the reference forced into its cookie.
+  await page.goto("/p/t4hz8n3wve/requests");
+  await expect(page.getByText(ref)).toHaveCount(0);
+  await page.context().addCookies([{ name: "lp_req", value: ref, domain: new URL(page.url()).hostname, path: "/p/t4hz8n3wve" }]);
+  await page.reload();
+  await expect(page.getByText(ref)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Aucune demande pour le moment" })).toBeVisible();
+
+  // A second phone adds it by typing the reference (any case, with or without "REQ-").
+  const phone2 = await browser.newContext({ locale: "fr-FR" });
+  const second = await phone2.newPage();
+  await second.goto(`${OCEAN}/requests`);
+  const field = second.getByLabel("Référence");
+  const add = second.getByRole("button", { name: "Ajouter", exact: true });
+  await field.fill("abc");
+  await add.click();
+  await expect(second.getByRole("alert").filter({ hasText: "Format attendu" })).toBeVisible();
+  await field.fill("REQ-XXXXXX");
+  await add.click();
+  await expect(second.getByRole("alert").filter({ hasText: "Aucune demande avec cette référence" })).toBeVisible();
+  await field.fill(ref.replace("REQ-", "").toLowerCase());
+  await add.click();
+  await expect(second).toHaveURL(new RegExp(`${OCEAN}/requests/${ref}$`));
+  await expect(second.getByTestId("request-status")).toHaveText("Confirmée");
+  await second.goto(`${OCEAN}/requests`);
+  await expect(second.getByTestId("my-requests")).toContainText(ref);
+  await phone2.close();
+});
+
 test("an open admin tab shows newly arrived requests without a reload", async ({ browser, page }) => {
   const { page: admin, context } = await adminPage(browser);
   await admin.goto("/admin/requests");
@@ -130,7 +193,7 @@ test("an open admin tab shows newly arrived requests without a reload", async ({
 });
 
 test("the public form is rate-limited", async ({ page }) => {
-  // Two requests were already accepted above; the limit is 10 per 10 minutes per IP.
+  // Three requests were already accepted above; the limit is 10 per 10 minutes per IP.
   let limited = false;
   for (let i = 0; i < 11 && !limited; i++) {
     await openCamelRide(page);

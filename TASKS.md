@@ -89,5 +89,13 @@ Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/
 - [ ] Owner: real-device pass (iPhone Safari + Android Chrome), two timed rehearsals, printed cards
 **AC:** full demo script runs twice on production without intervention (owner rehearsal).
 
+## M8.1 — Guest "My requests" (owner request, 2026-12-07) ✅
+- [x] `/p/[slug]/requests`: every request sent from this phone for this apartment, newest first, live status (Reçue / Confirmée / Terminée / Non disponible / Annulée), link to each status page; empty state
+- [x] No account: references kept in an httpOnly cookie scoped to `/p/<slug>` (max 20, 90 days), set after a successful request
+- [x] "Retrouver une demande": add a request by typing its reference (other phone, cleared browser); same answer for unknown and other-property references; rate-limited (20 / 10 min / IP)
+- [x] Entry points: bottom-bar tab "Demandes" (replaces "Expériences", which duplicated Services → Activities), home card while requests exist, link on each status page
+- [x] Tests: unit (cookie parsing/limits), integration (property scoping, no personal data), E2E (send → list → admin confirms → status updates; other property never lists it, even with an edited cookie; lookup from a second phone; axe on the list)
+**AC:** a guest who closed the tab can find all their requests and their current status in two taps, without an account, and sees nothing they couldn't already see with the reference ✅
+
 ## Postponed (not scheduled)
 External partner / affiliate system — see PRD. Do not implement without explicit owner approval.

@@ -13,9 +13,9 @@
     "label": "Main navigation",
     "home": "Home",
     "guide": "Guide",
-    "experiences": "Experiences",
     "services": "Services",
-    "help": "Help"
+    "help": "Help",
+    "requests": "Requests"
   },
   "units": {
     "per_day": "/ day",
@@ -171,7 +171,8 @@
     "estimate": "Estimate",
     "followUp": "Follow up on WhatsApp",
     "followUpMessage": "Hello LOCAGA, I'm writing about my request {reference} ({service}).",
-    "moreServices": "See more services"
+    "moreServices": "See more services",
+    "allMyRequests": "All my requests"
   },
   "staffTemplates": {
     "new": "Hello {name}, this is the LOCAGA team. We've received your request {reference} ({service}). We're checking availability and will get back to you shortly.",
@@ -186,5 +187,22 @@
     "body": "This page couldn't load. Check your connection and try again. If it keeps happening, message us on WhatsApp.",
     "retry": "Try again",
     "contact": "Contact LOCAGA"
+  },
+  "myRequests": {
+    "title": "My requests",
+    "emptyTitle": "No requests yet",
+    "emptyBody": "Requests sent from this phone will appear here, with live status updates.",
+    "emptyCta": "Browse services",
+    "privacyNote": "Saved only on this phone, no account needed. Your name and number are never shown.",
+    "findTitle": "Find a request",
+    "findHint": "Sent from another phone? Enter its reference to add it here.",
+    "findLabel": "Reference",
+    "findSubmit": "Add",
+    "find_invalid": "Expected format: REQ- followed by 6 characters (e.g. REQ-7K2P9X).",
+    "find_not_found": "No request with this reference for this apartment.",
+    "find_rate_limited": "Too many attempts. Please try again in a few minutes.",
+    "homeTitle": "Your requests",
+    "homeOpen": "{count, plural, =0 {No open requests} one {# open request} other {# open requests}}",
+    "homeLatest": "Latest: {service}"
   }
 }

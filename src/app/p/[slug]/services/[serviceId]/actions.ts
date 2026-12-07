@@ -10,6 +10,7 @@ import { serverEnv } from "@/lib/env";
 import { todayIn, validateRequestInput, type RequestFieldError, type RequestInput } from "@/lib/request-input";
 import { getPublishedPropertyBySlug, getPublishedService } from "@/server/guest";
 import { clientIp, consumeRateLimit, hashClientKey } from "@/server/rate-limit";
+import { rememberMyRequest } from "@/server/my-requests";
 import { createServiceRequest } from "@/server/requests";
 
 export type RequestFormState = {
@@ -70,6 +71,13 @@ export async function submitServiceRequest(slug: string, serviceId: string, _pre
   } catch (error) {
     console.error("[request] submission failed", error);
     return { status: "error", errors: {}, values };
+  }
+
+  // Remember it on this phone ("My requests"). A cookie failure must not lose the request.
+  try {
+    await rememberMyRequest(property.publicSlug, reference);
+  } catch (error) {
+    console.error("[request] could not remember the reference", error);
   }
 
   redirect(`/p/${property.publicSlug}/requests/${reference}?sent=1`);

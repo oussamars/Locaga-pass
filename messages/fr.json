@@ -13,9 +13,9 @@
     "label": "Navigation principale",
     "home": "Accueil",
     "guide": "Guide",
-    "experiences": "Expériences",
     "services": "Services",
-    "help": "Aide"
+    "help": "Aide",
+    "requests": "Demandes"
   },
   "units": {
     "per_day": "/ jour",
@@ -171,7 +171,8 @@
     "estimate": "Estimation",
     "followUp": "Suivre sur WhatsApp",
     "followUpMessage": "Bonjour LOCAGA, je vous écris au sujet de ma demande {reference} ({service}).",
-    "moreServices": "Voir d'autres services"
+    "moreServices": "Voir d'autres services",
+    "allMyRequests": "Toutes mes demandes"
   },
   "staffTemplates": {
     "new": "Bonjour {name}, ici l'équipe LOCAGA. Nous avons bien reçu votre demande {reference} ({service}). Nous vérifions la disponibilité et revenons vers vous très vite.",
@@ -186,5 +187,22 @@
     "body": "La page n'a pas pu se charger. Vérifiez votre connexion et réessayez. Si le problème continue, écrivez-nous sur WhatsApp.",
     "retry": "Réessayer",
     "contact": "Contacter LOCAGA"
+  },
+  "myRequests": {
+    "title": "Mes demandes",
+    "emptyTitle": "Aucune demande pour le moment",
+    "emptyBody": "Les demandes envoyées depuis ce téléphone apparaîtront ici, avec leur suivi en direct.",
+    "emptyCta": "Découvrir les services",
+    "privacyNote": "Liste enregistrée uniquement sur ce téléphone, sans compte. Elle n'affiche ni votre nom ni votre numéro.",
+    "findTitle": "Retrouver une demande",
+    "findHint": "Envoyée depuis un autre téléphone ? Saisissez sa référence pour l'ajouter ici.",
+    "findLabel": "Référence",
+    "findSubmit": "Ajouter",
+    "find_invalid": "Format attendu : REQ- suivi de 6 caractères (ex. REQ-7K2P9X).",
+    "find_not_found": "Aucune demande avec cette référence pour cet appartement.",
+    "find_rate_limited": "Trop d'essais. Réessayez dans quelques minutes.",
+    "homeTitle": "Vos demandes",
+    "homeOpen": "{count, plural, =0 {Aucune demande en cours} one {# demande en cours} other {# demandes en cours}}",
+    "homeLatest": "Dernière : {service}"
   }
 }

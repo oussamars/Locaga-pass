@@ -10,6 +10,7 @@ import {
   createServiceRequest,
   getPublicRequest,
   getRequestForAdmin,
+  listPublicRequests,
   listRequestsForAdmin,
   transitionRequest,
 } from "@/server/requests";
@@ -67,6 +68,24 @@ describe.skipIf(!hasDatabase)("service requests (integration)", () => {
     expect(JSON.stringify(pub)).not.toContain("+3361");
     expect(await getPublicRequest(db, b.property.id, reference)).toBeNull();
     expect(await getPublicRequest(db, a.property.id, "REQ-XXXXXX")).toBeNull();
+  });
+
+  it("lists 'my requests' newest first, only for this property, without personal data", async () => {
+    const first = await create();
+    const second = await create();
+    await transitionRequest(db, staffA(), second.id, "confirmed");
+
+    const list = await listPublicRequests(db, a.property.id, [first.reference.toLowerCase(), second.reference, "REQ-XXXXXX", "garbage", second.reference]);
+    expect(list.map((r) => [r.reference, r.status])).toEqual([
+      [second.reference, "confirmed"],
+      [first.reference, "new"],
+    ]);
+    const json = JSON.stringify(list);
+    for (const secret of ["Sara", "+3361", "guestPhone", "guestName", "finalAmount", '"id"']) expect(json).not.toContain(secret);
+
+    // Another property never sees them, even with the right references (e.g. an edited cookie).
+    expect(await listPublicRequests(db, b.property.id, [first.reference, second.reference])).toEqual([]);
+    expect(await listPublicRequests(db, a.property.id, [])).toEqual([]);
   });
 
   it("walks new → confirmed → completed with a final amount, recording history", async () => {

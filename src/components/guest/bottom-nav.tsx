@@ -1,8 +1,8 @@
-import { BookOpen, Compass, ConciergeBell, House, MessageCircle } from "lucide-react";
+import { BookOpen, ClipboardList, ConciergeBell, House, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
-export type GuestTab = "home" | "guide" | "experiences" | "services";
+export type GuestTab = "home" | "guide" | "services" | "requests";
 
 /** App-like bottom navigation for the guest portal. "Help" opens WhatsApp. */
 export async function BottomNav({ slug, active, whatsappHref }: { slug: string; active: GuestTab; whatsappHref: string }) {
@@ -10,8 +10,10 @@ export async function BottomNav({ slug, active, whatsappHref }: { slug: string; 
   const tabs = [
     { key: "home", label: t("home"), icon: House, href: `/p/${slug}` },
     { key: "guide", label: t("guide"), icon: BookOpen, href: `/p/${slug}/guide` },
-    { key: "experiences", label: t("experiences"), icon: Compass, href: `/p/${slug}/services?category=activity` },
     { key: "services", label: t("services"), icon: ConciergeBell, href: `/p/${slug}/services` },
+    // "My requests": follow every request sent from this phone (activities stay one tap
+    // away through the home page and the Services category filters).
+    { key: "requests", label: t("requests"), icon: ClipboardList, href: `/p/${slug}/requests` },
   ] as const;
 
   return (

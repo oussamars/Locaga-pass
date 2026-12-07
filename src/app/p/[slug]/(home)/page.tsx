@@ -1,4 +1,4 @@
-import { BedDouble, BookOpen, ChevronRight, Clock, KeyRound, MapPin, Plane, Settings2, Snowflake, Sparkles, Timer, Users, Wifi } from "lucide-react";
+import { BedDouble, BookOpen, ChevronRight, ClipboardList, Clock, KeyRound, MapPin, Plane, Settings2, Snowflake, Sparkles, Timer, Users, Wifi } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -7,9 +7,13 @@ import { BottomNav } from "@/components/guest/bottom-nav";
 import { CopyButton } from "@/components/guest/copy-button";
 import { LanguageSwitcher } from "@/components/guest/language-switcher";
 import { Photo } from "@/components/guest/photo";
+import { RequestStatusChip } from "@/components/guest/request-status-chip";
 import { TrackEvent } from "@/components/guest/track-event";
 import { Price, Reassurance, SectionHeader } from "@/components/guest/ui";
+import { getDb } from "@/db/client";
 import { localized, type Locale } from "@/i18n/locale";
+import { readMyRequests } from "@/server/my-requests";
+import { listPublicRequests } from "@/server/requests";
 import type { GuestService } from "@/server/guest";
 import { loadProperty, loadServices, priceText, safeWhatsappLink } from "../data";
 
@@ -28,7 +32,17 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
     getTranslations("common"),
     getTranslations("units"),
   ]);
-  const [th, ts] = await Promise.all([getTranslations("help"), getTranslations("service")]);
+  const [th, ts, tm, trs, myRefs] = await Promise.all([
+    getTranslations("help"),
+    getTranslations("service"),
+    getTranslations("myRequests"),
+    getTranslations("requestStatus"),
+    readMyRequests(),
+  ]);
+  // Only queried when this phone has sent requests (most first visits skip it).
+  const myRequests = myRefs.length > 0 ? await listPublicRequests(getDb(), property.id, myRefs) : [];
+  const latest = myRequests[0];
+  const openCount = myRequests.filter((r) => r.status === "new" || r.status === "confirmed").length;
 
   const activities = services.filter((s) => s.category === "activity");
   const featured = activities.find((s) => s.featured) ?? activities[0];
@@ -107,6 +121,25 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
             <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
           </Link>
         </section>
+
+        {/* ─── My requests (only once this phone has sent one) ─── */}
+        {latest && (
+          <Link href={`${base}/requests`} data-testid="home-my-requests" className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 hover:border-primary/30">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-surface-2 text-primary">
+              <ClipboardList className="size-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold">
+                {tm("homeTitle")} · <span className="font-normal text-muted-foreground">{tm("homeOpen", { count: openCount })}</span>
+              </span>
+              <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                <span className="truncate">{tm("homeLatest", { service: localized(latest.serviceTitle, locale) })}</span>
+                <RequestStatusChip status={latest.status} label={trs(`status_${latest.status}`)} />
+              </span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+          </Link>
+        )}
 
         {/* ─── Experiences ─── */}
         {featured && (

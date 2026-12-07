@@ -90,7 +90,7 @@ export default async function ServicesPage({ params, searchParams }: PageProps<"
         <p className="pt-6 pb-6 text-center text-xs text-muted-foreground">{tc("demoFooter")}</p>
       </main>
 
-      <BottomNav slug={slug} active={category === "activity" ? "experiences" : "services"} whatsappHref={helpHref} />
+      <BottomNav slug={slug} active="services" whatsappHref={helpHref} />
     </div>
   );
 }

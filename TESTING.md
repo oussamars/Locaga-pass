@@ -37,7 +37,7 @@
 - [ ] Request form submit → confirmation reference shown
 
 ## Accessibility & performance (M7)
-- **Automated:** `tests/e2e/a11y.spec.ts` runs axe-core (WCAG 2.1 A/AA) on guest and admin pages; any serious/critical violation fails the suite. The request-status page is checked inside `requests.spec.ts`.
+- **Automated:** `tests/e2e/a11y.spec.ts` runs axe-core (WCAG 2.1 A/AA) on guest and admin pages; any serious/critical violation fails the suite. The request-status page and the filled "My requests" list are checked inside `requests.spec.ts`; the empty list in `a11y.spec.ts`.
 - **Lighthouse (manual, before a release):** `npm run build && npm run start -- -p 3100`, then
   `CHROME_PATH="$(node -e 'console.log(require("@playwright/test").chromium.executablePath())')" npx lighthouse http://localhost:3100/p/k7m2q9xdpa --only-categories=performance,accessibility --extra-headers='{"Accept-Language":"fr-FR"}'`.
   Run 3–4 times and use the median (scores vary ±3). SEO scores low by design: guest pages are `noindex`.
