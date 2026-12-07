@@ -42,6 +42,8 @@ test.describe("guest pages (phone)", () => {
 
 test.describe("staff pages (desktop)", () => {
   test.describe.configure({ mode: "serial" });
+  // Against production the admin password isn't known to the test runner.
+  test.skip(Boolean(process.env.E2E_BASE_URL) && !process.env.SEED_DEMO_PASSWORD, "admin password not provided for this environment");
 
   test("login has no serious violations", async ({ page }) => {
     await page.goto("/login");

@@ -31,3 +31,6 @@ npm-debug.log*
 # supabase local state
 supabase/.branches
 supabase/.temp
+
+# demo recordings (npm run demo:video)
+/demo-video

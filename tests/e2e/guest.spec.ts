@@ -87,7 +87,7 @@ test.describe("guest portal — access rules", () => {
   });
 
   test("opening the home page records one page_view for this browser's anonymous session", async ({ page, context }) => {
-    test.skip(!process.env.DATABASE_URL, "needs .env.local");
+    test.skip(!process.env.DATABASE_URL || Boolean(process.env.E2E_BASE_URL), "needs the local database (skipped against production)");
     // Other tests visit the same page in parallel, so count only this browser's session.
     const beacon = page.waitForResponse((r) => r.url().endsWith("/api/events") && r.request().method() === "POST");
     await page.goto(OCEAN);

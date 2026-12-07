@@ -23,6 +23,14 @@ export async function consumeRateLimit(
     })
     .returning({ count: rateLimits.count });
   const count = row?.count ?? 1;
+  // Hygiene: ~1 call in 50 deletes windows older than a day, so the table stays small
+  // without a cron job. Best effort — never blocks or fails the request.
+  if (Math.random() < 0.02) {
+    await db
+      .delete(rateLimits)
+      .where(sql`${rateLimits.windowStart} < ${new Date(now.getTime() - 86_400_000)}`)
+      .catch(() => {});
+  }
   const retryAfterSeconds = Math.ceil((windowStart.getTime() + windowMs - now.getTime()) / 1000);
   return { allowed: count <= limit, count, retryAfterSeconds };
 }

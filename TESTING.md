@@ -43,5 +43,9 @@
   Run 3–4 times and use the median (scores vary ±3). SEO scores low by design: guest pages are `noindex`.
 - **Manual (automated checks find roughly a third of issues):** VoiceOver on iPhone through home → service → request → status; keyboard-only through the admin (tab order, visible focus, dialogs); zoom 200 %.
 
+## Production checks (M8)
+- `npm run test:prod` runs `smoke`, `guest` and `a11y` specs against `E2E_BASE_URL` (default: production). Tests needing the local database or the admin password skip themselves; no data is changed except anonymous analytics page views.
+- Security headers and "no CSP violations in the browser" are part of `smoke.spec.ts`.
+
 ## Regression
 After each milestone: full `npm run check` + full E2E suite. Before demo: smoke suite against production + manual demo script run ×2.

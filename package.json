@@ -20,7 +20,9 @@
     "db:status": "supabase status",
     "db:generate": "drizzle-kit generate",
     "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed.ts",
-    "db:reset": "supabase db reset && npm run db:seed"
+    "db:reset": "supabase db reset && npm run db:seed",
+    "test:prod": "E2E_BASE_URL=${E2E_BASE_URL:-https://locaga-pass.vercel.app} playwright test tests/e2e/smoke.spec.ts tests/e2e/guest.spec.ts tests/e2e/a11y.spec.ts",
+    "demo:video": "node --import tsx scripts/record-demo.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

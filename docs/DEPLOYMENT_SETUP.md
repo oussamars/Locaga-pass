@@ -12,7 +12,7 @@
 | B | Deploy on Vercel (`https://locaga-pass.vercel.app`) | ✅ Done |
 | C | Connect Vercel to Supabase (environment variables) | ✅ Done |
 | D | Create the tables and demo data in the cloud database | ✅ Done (both migrations + seed, TLS, pooler transaction mode) |
-| E | Verify production (route checklist + smoke test) | ⏳ In progress (owner). Automated read-only check passed: guest pages 200, draft/unknown 404, EN negotiation, drafts hidden, `/admin` → `/login` |
+| E | Verify production (route checklist + smoke test) | ⏳ In progress (owner). Manual route checks passed. **Blocked on redeploy:** security headers missing in production (see [E1](#e1-incident-security-headers-missing-in-production-2026-12-07)); not complete until `npm run test:prod` passes after the M8 deploy |
 
 > Parts A–D are done and verified. Production serves guest pages from the cloud database.
 
@@ -191,10 +191,40 @@ If you run Part D **after** merging M5, `db push --remote` applies both at once.
 | 8 | `/admin` | Redirects to `/login` |
 | 9 | `/login` → `admin@locaga.demo` + your D2 password | Lands on `/admin`; sign out works |
 
-Automated smoke test from your laptop (database-dependent tests skip themselves):
+Automated checks from your laptop (smoke + guest pages + accessibility; database/admin tests skip themselves):
 ```bash
-E2E_BASE_URL=https://locaga-pass.vercel.app npx playwright test tests/e2e/smoke.spec.ts tests/e2e/guest.spec.ts --project=mobile-safari
+npm run test:prod
 ```
+
+### E1. Incident: security headers missing in production (2026-12-07)
+
+**Symptom.** `npm run test:prod`: 15 passed, 1 skipped, 1 failed (`tests/e2e/smoke.spec.ts` security headers: `content-security-policy` is `undefined`). `curl -D -` on `/p/k7m2q9xdpa` and `/login` confirmed: `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` absent; only `Strict-Transport-Security` (which Vercel adds to every `*.vercel.app` response) present.
+
+**Confirmed root cause: the header code was never deployed.** The headers are defined in `next.config.ts` (`async headers()`, added in M8), but M8 was still uncommitted on the laptop. Production runs `origin/main` = the M7 commit `dc3de79`, whose `next.config.ts` has no `headers()` (checked with `git show origin/main:next.config.ts`). Nothing else was involved:
+- `proxy.ts` only sets `Cache-Control` and does not remove headers (and it doesn't run on `/p/…` at all);
+- there is no `vercel.json` and no `middleware.ts` that could override headers;
+- the header list has no environment condition. Only two values depend on the environment, and neither can remove a header: `'unsafe-eval'` is added in `next dev` only, and `upgrade-insecure-requests` only when `NEXT_PUBLIC_APP_URL` is `https://…`.
+
+**Why the local tests passed and production failed.** `npm run test:e2e` builds and serves the **working tree** (uncommitted M8 included), while `npm run test:prod` tests what Vercel **deployed** (M7). The test was written together with the code it checks, so it can only pass in production once that code is deployed. The failure was the test doing its job.
+
+**Fix.** No change to the policy was needed: deploy M8. The local production build (`npm run build && npm run start`) sends all five headers on `200` pages, the `307` `/admin` → `/login` redirect, the `404` page and `/api/health`. The headers are also compiled into `.next/routes-manifest.json`, which is what Vercel serves them from.
+
+**Tests strengthened** (`tests/e2e/smoke.spec.ts`). The old "no CSP violations" test also passes when there is **no** policy at all, so three tests were added or extended:
+1. **Headers:** checked on a page, `/login`, a 404 and an API route, with every key directive. A production policy must not contain `'unsafe-eval'`.
+2. **Enforcement:** the test provokes a foreign image, an `<object>` and a form post to another site. It requires the browser to report `img-src`, `object-src` and `form-action` violations, and to send nothing to the foreign host.
+3. **Clickjacking:** a fake third-party page tries to frame `/login`; the login form must not load inside it.
+
+Negative control: run against the current production (M7, no headers), these tests fail 9/9; against the local production build they pass on all three browsers.
+
+*Why eval isn't tested in the browser:* Playwright's `page.evaluate` goes through Chrome DevTools, which turns off the page's CSP eval check. An eval probe reported "allowed" even with the correct header, so it can't prove anything. The header assertion covers `'unsafe-eval'` instead.
+
+**Verification after the redeploy.** All of these must pass before Part E can be ticked:
+```bash
+curl -s -D - -o /dev/null https://locaga-pass.vercel.app/login | grep -iE "content-security|x-frame|x-content-type|referrer-policy|permissions-policy|x-vercel-id"
+#   → five security headers; CSP ends with "upgrade-insecure-requests"; x-vercel-id shows ::dub1:: once the region is switched
+npm run test:prod     # expected: all pass except the DB-dependent skips
+```
+In the browser: guest page photos, the Wi-Fi copy, a service request, admin login, the photo upload and the analytics chart all still work (DevTools Console shows no "Refused to…" messages).
 
 Checklist:
 - [x] Supabase project created; sign-ups disabled (Part A)
@@ -204,6 +234,7 @@ Checklist:
 - [x] Tables created (`db push --remote`, both migrations verified)
 - [x] Demo data seeded (Part D2)
 - [ ] Route table above checked on a real phone (Part E)
+- [ ] M8 deployed; security headers present in production; `npm run test:prod` fully green (E1)
 
 ---
 
@@ -228,6 +259,7 @@ Checklist:
 | Seed: `ETIMEDOUT` / `CONNECT_TIMEOUT` | Network/firewall, or paused project | Check the dashboard (Restore project), try another network |
 | Seed: TLS/SSL error | Unusual network TLS interception | Append `?sslmode=require` to `DATABASE_URL` (or `?sslmode=disable` only as a last-resort test, never in Vercel) |
 | Login says "Incorrect email or password" in production | Production password ≠ local demo password | Use the D2 password, or re-run D2 with a new `SEED_DEMO_PASSWORD` |
+| `test:prod` fails on security headers; `curl` shows no `Content-Security-Policy` | The deployed commit predates the headers (local tests use the working tree, production uses what was pushed) | `git log origin/main -1`: push/merge the commit that changes `next.config.ts`, wait for **Ready**, re-run (see E1) |
 | QR code opens wrong/old site | `NEXT_PUBLIC_APP_URL` wrong, or URL changed after printing | Fix the variable + redeploy; never change the domain after printing cards |
 
 ---

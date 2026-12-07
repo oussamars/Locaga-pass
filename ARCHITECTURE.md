@@ -77,6 +77,24 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - **Live admin:** `LiveRefresh` (client) calls `router.refresh()` every 30 s when the tab is visible and on focus; compares the "new" count with the last value stored in `sessionStorage` (component state is lost when the component is re-created).
 - **Internal notes:** history events with `from_status = to_status` (`addRequestNote`).
 
+## Security review (M8)
+| Area | Status |
+|---|---|
+| Entry points | Every admin route handler, page and Server Action calls `requireRole`/`requireRoleForAction` and scopes by organization. Public entry points (`/api/events`, guest request action, login, locale) validate input; public mutations are rate-limited (hashed IP). |
+| Data exposure | RLS deny-all on all tables (browser keys read nothing); guest pages use explicit column lists; request status page shows no personal data; draft/unknown links → identical 404. |
+| Money & integrity | Prices/estimates computed server-side; integer centimes; atomic status transitions; QR slug immutable (column allow-lists). |
+| Transport & headers | TLS required to remote Postgres; HSTS from Vercel; CSP (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri`/`form-action 'self'`), `X-Frame-Options: DENY`, `nosniff`, strict referrer, Permissions-Policy; `x-powered-by` removed. |
+| Uploads | Admin-only, magic-byte type check (no SVG/HTML), size cap, org-scoped paths, URL allow-list on save. |
+| Secrets | Server-only env vars; seed/admin output redacted; secret scan of tracked files clean; `.env.local` never committed. |
+| Dependencies | `npm audit --omit=dev`: 0 vulnerabilities. 4 moderate in dev-only `drizzle-kit → esbuild` (dev-server issue; we never run esbuild's server; nothing deployed). |
+
+**Accepted for the MVP (fix before a real launch):**
+- CSP keeps `'unsafe-inline'` for scripts (Next.js without nonces) → move to nonce-based CSP via `proxy.ts`.
+- Postgres TLS is `require` (encrypted, no CA pinning) → `verify-full` with Supabase's CA certificate.
+- Single admin role; no audit log beyond request history; no 2FA (Supabase MFA available).
+- Guest phone numbers stored for follow-up → retention policy + privacy notice (Moroccan law 09-08 / CNDP) before real guests.
+- Rate limiting by IP is coarse (shared Wi-Fi / mobile carriers' NAT).
+
 ## Data model (summary — authoritative schema: `src/db/schema.ts`)
 All tenant tables carry `organization_id`.
 - `organizations`, `profiles` (user ↔ org, role `admin`; a `staff` role can be added later)

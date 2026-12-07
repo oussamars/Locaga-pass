@@ -8,7 +8,7 @@ import { rateLimits } from "@/db/schema";
  */
 export default async function globalSetup() {
   const url = process.env.DATABASE_URL;
-  if (!url) return;
+  if (!url || process.env.E2E_BASE_URL) return; // never touch a database when testing a deployed URL
   const host = new URL(url).hostname;
   if (host !== "127.0.0.1" && host !== "localhost") return;
   const db = createDb(url, { max: 1 });
