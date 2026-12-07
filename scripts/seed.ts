@@ -5,8 +5,9 @@
  * users, then recreates them. Safe by default: refuses to run against a non-local
  * database unless SEED_ALLOW_REMOTE=1 and SEED_DEMO_PASSWORD are set explicitly.
  */
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { createDb } from "../src/db/client";
+import { describeDatabaseUrl, describeDbError } from "../src/db/connection";
 import { organizations, profiles, properties, services } from "../src/db/schema";
 import { createSupabaseAdminClient } from "../src/lib/supabase/admin";
 import { DEMO_USERS, ORG, PROPERTIES, SERVICES, SUPPORT_WHATSAPP } from "./seed-data";
@@ -24,14 +25,49 @@ function config() {
   }
   const password = process.env.SEED_DEMO_PASSWORD ?? (isLocal ? LOCAL_DEFAULT_PASSWORD : undefined);
   if (!password || password.length < 10) throw new Error("Set SEED_DEMO_PASSWORD (≥ 10 chars) to seed a remote database.");
-  return { databaseUrl, password, isLocal, host };
+
+  // The seed talks to TWO services: Postgres (DATABASE_URL) and Supabase Auth
+  // (NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SECRET_KEY). Values missing from the command
+  // line silently fall back to .env.local (local!), so check they point to the same place.
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const supabaseHost = supabaseUrl ? new URL(supabaseUrl).hostname : "";
+  const supabaseIsLocal = supabaseHost === "127.0.0.1" || supabaseHost === "localhost";
+  if (isLocal !== supabaseIsLocal) {
+    throw new Error(
+      `DATABASE_URL is ${isLocal ? "local" : "remote"} but NEXT_PUBLIC_SUPABASE_URL is ${supabaseIsLocal ? "local" : "remote"} (${supabaseHost || "missing"}). ` +
+        "Pass DATABASE_URL, NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY together (a missing one falls back to .env.local).",
+    );
+  }
+  const info = describeDatabaseUrl(databaseUrl);
+  const poolerRef = info.user.startsWith("postgres.") ? info.user.slice("postgres.".length) : null;
+  const apiRef = supabaseHost.endsWith(".supabase.co") ? supabaseHost.split(".")[0] : null;
+  if (poolerRef && apiRef && poolerRef !== apiRef) {
+    throw new Error(`DATABASE_URL belongs to project "${poolerRef}" but NEXT_PUBLIC_SUPABASE_URL to "${apiRef}". Use the same project for both.`);
+  }
+  return { databaseUrl, password, isLocal, host, info };
 }
 
 async function main() {
-  const { databaseUrl, password, isLocal, host } = config();
-  const db = createDb(databaseUrl, { max: 1 });
-  const supabase = createSupabaseAdminClient();
+  const { databaseUrl, password, isLocal, host, info } = config();
   console.log(`Seeding ${isLocal ? "LOCAL" : "REMOTE"} database at ${host}…`);
+  console.log(
+    `  target: ${info.host}:${info.port} · user ${info.user} · db ${info.database}` +
+      (info.isSupabasePooler ? ` · Supabase pooler (${info.poolerMode ?? "unknown"} mode)` : "") +
+      ` · TLS ${info.sslmode ?? (isLocal ? "off (local)" : "required")}`,
+  );
+  for (const w of info.warnings) console.warn(`  ⚠ ${w}`);
+
+  const db = createDb(databaseUrl, { max: 1 });
+  // Preflight: prove the connection works before any write, with a readable error.
+  try {
+    const [row] = await db.execute<{ who: string; orgs: number }>(sql`select current_user as who, (select count(*)::int from organizations) as orgs`);
+    console.log(`  connected as ${row?.who}; organizations table reachable (${row?.orgs} row(s)).`);
+  } catch (error) {
+    const err = new Error("Preflight connection check failed (nothing was changed).");
+    (err as Error & { cause?: unknown }).cause = error;
+    throw err;
+  }
+  const supabase = createSupabaseAdminClient();
 
   // 1) Remove previous demo data and users
   await db.delete(organizations).where(eq(organizations.slug, ORG.slug));
@@ -106,6 +142,15 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("✖ Seed failed:", err instanceof Error ? err.message : err);
+  // Drizzle wraps the real PostgreSQL / network error in `cause`: print the whole chain,
+  // with every known secret masked.
+  const secrets = [process.env.SUPABASE_SECRET_KEY, process.env.SEED_DEMO_PASSWORD];
+  try {
+    secrets.push(decodeURIComponent(new URL(process.env.DATABASE_URL ?? "").password));
+  } catch {
+    // not a URL: nothing to add
+  }
+  console.error("✖ Seed failed:");
+  for (const line of describeDbError(err, secrets)) console.error(`  ${line}`);
   process.exit(1);
 });

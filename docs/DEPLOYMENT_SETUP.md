@@ -11,7 +11,7 @@
 | A | Create the Supabase cloud project | ✅ Done |
 | B | Deploy on Vercel (`https://locaga-pass.vercel.app`) | ✅ Done |
 | C | Connect Vercel to Supabase (environment variables) | ✅ Done |
-| D | Create the tables and demo data in the cloud database | ⏳ To do (owner), after C |
+| D | Create the tables (✅ D1 done) and demo data (⏳ D2) in the cloud database | ⏳ D2 in progress |
 | E | Verify production (route checklist + smoke test) | ⏳ After D |
 
 > Part C is verified: `/login` loads and `/admin` redirects to it. Until Part D is done, guest pages `/p/…` return **500** because the cloud database has no tables yet.
@@ -130,10 +130,10 @@ Run everything from the project folder on your laptop (`cd ~/Developer/Locaga-pa
 ```bash
 npx supabase login                                  # opens the browser once
 npx supabase link --project-ref <your-project-ref>  # ref = the "xxxx" in https://xxxx.supabase.co
-npx supabase db push                                # applies supabase/migrations/*.sql to the cloud
+npx supabase db push --remote                       # applies supabase/migrations/*.sql to the CLOUD project
 ```
 - `link` asks for the **database password** from Part A.
-- `db push` lists the migration(s) it will apply → answer **Y**.
+- `db push --remote` lists the migration(s) it will apply → answer **Y**. Always pass `--remote` for the cloud: without it the CLI may target the local stack.
 - Check: Supabase dashboard → **Table Editor** shows `organizations`, `properties`, `services`, `service_requests`, … (8 tables, each with an "RLS enabled" badge).
 
 **D2. Load the demo data and create the admin account**
@@ -147,19 +147,28 @@ SEED_ALLOW_REMOTE=1 \
 SEED_DEMO_PASSWORD="<a strong password, 12+ characters>" \
 npm run db:seed
 ```
-Expected output includes `History: 60 days, … requests` and ends with `✔ Demo data ready`, listing `admin@locaga.demo` and the guest pages.
+Expected output, in order:
+1. `Seeding REMOTE database at aws-0-….pooler.supabase.com…`
+2. `target: …:6543 · user postgres.<project-ref> · … · Supabase pooler (transaction mode) · TLS required` (no password is ever printed)
+3. any `⚠` warnings about the connection string (fix them first)
+4. `connected as postgres; organizations table reachable (0 row(s))` — the **preflight**: if it fails, nothing was changed
+5. `History: 60 days, … requests` then `✔ Demo data ready`, listing `admin@locaga.demo` and the guest pages.
+
+**All three connection values must be passed together.** Any variable missing from the command silently falls back to `.env.local` (your *local* stack). The seed now refuses to run if `DATABASE_URL` and `NEXT_PUBLIC_SUPABASE_URL` point to different places or different projects.
+
+**If it fails**, the seed prints the full error chain (with secrets masked) and a `→` hint. Copy that output (it contains no password) when asking for help.
 Store the admin password in your password manager — it is the one you'll use in the demo.
 
 **D3. Re-running later:** the seed is idempotent. Running it again resets the demo content (properties, services, admin account) to the initial state. It deletes and recreates the demo organization, so **every request and analytics event in production is wiped**. Do it on purpose only (e.g. the morning of the demo).
 
-**D4. When the schema changes in a future milestone**, run `npx supabase db push` again: it only applies new migration files.
+**D4. When the schema changes in a future milestone**, run `npx supabase db push --remote` again: it only applies new migration files.
 
 | Milestone | Migration file | What it does |
 |---|---|---|
 | M2 | `…_init_schema.sql` | All tables + Row Level Security |
 | M5 | `…_storage_media_bucket.sql` | Public `media` bucket for admin photo uploads (5 MB, images only) |
 
-If you run Part D **after** merging M5, `db push` applies both at once. If you ran it before, run `npx supabase db push` once more after merging M5.
+If you run Part D **after** merging M5, `db push --remote` applies both at once. If you ran it before, run `npx supabase db push --remote` once more after merging M5. ✅ Done by the owner: both migrations applied and verified in the dashboard.
 
 **D5. The QR codes encode `NEXT_PUBLIC_APP_URL`.** It must be `https://locaga-pass.vercel.app` (no trailing slash) in Vercel *before* you print welcome cards. Changing the domain later breaks printed cards.
 
@@ -189,7 +198,8 @@ Checklist:
 - [x] Vercel production deployment is **Ready**; `/api/health` returns `ok` (Part B)
 - [ ] Node.js 24.x selected; function region close to the Supabase region
 - [ ] Environment variables added for Production + Preview; redeployed (Part C)
-- [ ] Tables created (`db push`) and demo data seeded (Part D)
+- [x] Tables created (`db push --remote`, both migrations verified)
+- [ ] Demo data seeded (Part D2)
 - [ ] Route table above checked on a real phone (Part E)
 
 ---
@@ -209,6 +219,11 @@ Checklist:
 | `/p/…`, `/login`, `/admin` return 500 | Part C or D not done (missing env vars, or empty cloud database) | Check the Vercel env vars, redeploy, then run Part D |
 | `supabase link` fails with "password authentication failed" | Wrong database password | Supabase → Database → Settings → reset the password, retry `link` |
 | Seed says "Refusing to seed non-local database" | Safety guard | Add `SEED_ALLOW_REMOTE=1` and `SEED_DEMO_PASSWORD=…` as in D2 |
+| Seed: `[28P01] password authentication failed` | Wrong DB password in `DATABASE_URL`, or `[YOUR-PASSWORD]` left in | Reset the DB password (Supabase → Database → Settings), URL-encode special characters (`@`→`%40`, `#`→`%23`, `/`→`%2F`), retry |
+| Seed: `Tenant or user not found` | Pooler user isn't `postgres.<project-ref>`, or wrong region host | Copy the exact string from **Connect → Transaction pooler** |
+| Seed: `DATABASE_URL is remote but NEXT_PUBLIC_SUPABASE_URL is local` | One of the three values wasn't passed (fell back to `.env.local`) | Pass `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the same command |
+| Seed: `ETIMEDOUT` / `CONNECT_TIMEOUT` | Network/firewall, or paused project | Check the dashboard (Restore project), try another network |
+| Seed: TLS/SSL error | Unusual network TLS interception | Append `?sslmode=require` to `DATABASE_URL` (or `?sslmode=disable` only as a last-resort test, never in Vercel) |
 | Login says "Incorrect email or password" in production | Production password ≠ local demo password | Use the D2 password, or re-run D2 with a new `SEED_DEMO_PASSWORD` |
 | QR code opens wrong/old site | `NEXT_PUBLIC_APP_URL` wrong, or URL changed after printing | Fix the variable + redeploy; never change the domain after printing cards |
 

@@ -39,8 +39,9 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - **ADR-006 Rate limiting in Postgres.** Serverless instances don't share memory; a small `rate_limits` table keyed by salted IP hash avoids adding Redis.
 
 ## Implementation notes (M2, cleaned in M2.1)
-- **Migrations:** edit `src/db/schema.ts` → `npm run db:generate` → SQL lands in `supabase/migrations/` (Supabase timestamp naming). Apply locally with `npm run db:reset`; to the cloud with `npx supabase db push` (after `supabase link`).
-- **DB client:** `src/db/client.ts`, postgres.js with `prepare: false` (required by Supabase's transaction pooler on Vercel).
+- **Migrations:** edit `src/db/schema.ts` → `npm run db:generate` → SQL lands in `supabase/migrations/` (Supabase timestamp naming). Apply locally with `npm run db:reset`; to the cloud with `npx supabase db push --remote` (after `supabase link`).
+- **DB client:** `src/db/client.ts`, postgres.js with `prepare: false` (required by Supabase's transaction pooler on Vercel), TLS `require` for every non-local host unless the URL sets `sslmode` (`src/db/connection.ts`; encrypts without CA pinning — upgrade to `verify-full` with Supabase's CA certificate for production), 15 s connect timeout.
+- **Seed diagnostics:** the seed prints the connection target without the password, runs a read-only preflight before any write, refuses mixed local/remote or cross-project settings, and prints the full error `cause` chain with secrets masked (`describeDbError`).
 - **Auth flow:** `/login` server action → `supabase.auth.signInWithPassword` (cookies via `@supabase/ssr`) → profile lookup in our DB → redirect to `/admin` (safe `?next=`). `src/proxy.ts` refreshes sessions on `/admin` and `/login` only. Pages call `requireRole()`, actions call `requireRoleForAction()`; identity comes from `getClaims()` (verified JWT), role/org from the `profiles` table.
 - **Codes:** `src/lib/codes.ts` — crypto-random, no look-alike characters (QR slugs, request references).
 - **Seed:** `scripts/seed.ts` + `scripts/seed-data.ts`; fixed QR slugs so printed cards survive reseeds; refuses non-local databases unless `SEED_ALLOW_REMOTE=1` + `SEED_DEMO_PASSWORD`.
