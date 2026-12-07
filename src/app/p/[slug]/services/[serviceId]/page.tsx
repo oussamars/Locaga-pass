@@ -7,10 +7,10 @@ import { LanguageSwitcher } from "@/components/guest/language-switcher";
 import { Photo } from "@/components/guest/photo";
 import { TrackEvent } from "@/components/guest/track-event";
 import { RequestForm } from "@/components/guest/request-form";
-import { Price } from "@/components/guest/ui";
+import { ServiceDiscountBadge, ServicePrice } from "@/components/guest/service-price";
 import { localized, localizedList, type Locale } from "@/i18n/locale";
 import { todayIn } from "@/lib/request-input";
-import { loadProperty, loadService, priceText, serviceFacts } from "../../data";
+import { listPriceText, loadProperty, loadService, percentNumber, serviceFacts } from "../../data";
 
 const FACT_ICONS = { duration: Clock, seats: Users, gearbox: Settings2, ac: Snowflake, pickup: MapPin } as const;
 
@@ -29,11 +29,10 @@ export default async function ServiceDetailPage({ params }: PageProps<"/p/[slug]
   const service = await loadService(property.organizationId, serviceId);
   if (!service) notFound();
 
-  const [locale, t, tc, tu, tcat, tr] = await Promise.all([
+  const [locale, t, tc, tcat, tr] = await Promise.all([
     getLocale() as Promise<Locale>,
     getTranslations("service"),
     getTranslations("common"),
-    getTranslations("units"),
     getTranslations("categories"),
     getTranslations("request"),
   ]);
@@ -60,6 +59,7 @@ export default async function ServiceDetailPage({ params }: PageProps<"/p/[slug]
             {service.provider && ` · ${service.provider}`}
           </p>
           <h1 className="font-display mt-1 text-[2.4rem] leading-[1.05]">{title}</h1>
+          <ServiceDiscountBadge service={service} className="mt-3 px-3 py-1" />
         </div>
       </header>
 
@@ -78,12 +78,17 @@ export default async function ServiceDetailPage({ params }: PageProps<"/p/[slug]
         )}
 
         <section aria-labelledby="about">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id="about" className="font-display text-2xl">{t("experience")}</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h2 id="about" className="font-display text-2xl whitespace-nowrap">{t("experience")}</h2>
             <p className="text-lg">
-              <Price fromLabel={tc("from")} price={priceText(service)} unit={tu(service.priceUnit)} onRequestLabel={tc("onRequest")} />
+              <ServicePrice service={service} />
             </p>
           </div>
+          {listPriceText(service) && (
+            <p className="mt-1 text-right text-sm font-semibold text-accent-ink" data-testid="discount-note">
+              {tc("discountApplied", { percent: percentNumber(service.discountBps, locale) })}
+            </p>
+          )}
           <p className="mt-2 leading-relaxed text-muted-foreground">{localized(service.description, locale)}</p>
           {inclusions.length > 0 && (
             <>
@@ -108,6 +113,7 @@ export default async function ServiceDetailPage({ params }: PageProps<"/p/[slug]
             category={service.category}
             priceFromMinor={service.priceFromMinor}
             priceUnit={service.priceUnit}
+            discountBps={service.discountBps}
             today={todayIn()}
           />
         </section>

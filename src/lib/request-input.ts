@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { applyDiscount } from "./money";
 
 /**
  * Guest request input rules (pure: shared by the form for hints and by the server
@@ -135,23 +136,34 @@ export function validateRequestInput(values: Record<string, unknown>, category: 
   return { ok: true, data: { guestName, guestPhone, guestEmail, startDate, endDate, participants, notes } };
 }
 
+type PricedService = { priceFromMinor: number | null; priceUnit: PriceUnit; discountBps?: number };
+type EstimateInput = { startDate: string; endDate: string | null; participants: number | null };
+
+/** How many units the catalogue price is multiplied by (days, people, or 1). */
+function quantity(priceUnit: PriceUnit, input: EstimateInput): number {
+  if (priceUnit === "per_day") return Math.max(1, input.endDate ? daysBetween(input.startDate, input.endDate) : 1);
+  if (priceUnit === "per_person") return Math.max(1, input.participants ?? 1);
+  return 1;
+}
+
 /**
  * Indicative estimate in minor units, computed from the CATALOGUE price.
  * per_day: rental days (return − pick-up, minimum 1); per_person: × participants;
  * per_trip / flat: unit price; on_request: no estimate.
+ *
+ * With a LOCAGA discount, the UNIT price is discounted first and then multiplied, so the
+ * guest sees consistent figures ("342 MAD / pers." × 2 = 684 MAD).
+ * `list` is the same estimate without the discount (the struck-through price).
  */
-export function estimateMinor(
-  service: { priceFromMinor: number | null; priceUnit: PriceUnit },
-  input: { startDate: string; endDate: string | null; participants: number | null },
-): number | null {
+export function estimateBreakdown(service: PricedService, input: EstimateInput): { list: number; final: number; discountBps: number } | null {
   const unit = service.priceFromMinor;
   if (unit === null || service.priceUnit === "on_request") return null;
-  switch (service.priceUnit) {
-    case "per_day":
-      return unit * Math.max(1, input.endDate ? daysBetween(input.startDate, input.endDate) : 1);
-    case "per_person":
-      return unit * Math.max(1, input.participants ?? 1);
-    default:
-      return unit;
-  }
+  const discountBps = service.discountBps ?? 0;
+  const n = quantity(service.priceUnit, input);
+  return { list: unit * n, final: applyDiscount(unit, discountBps) * n, discountBps };
+}
+
+/** The estimate the guest pays (after any discount). */
+export function estimateMinor(service: PricedService, input: EstimateInput): number | null {
+  return estimateBreakdown(service, input)?.final ?? null;
 }

@@ -6,7 +6,7 @@ import { PublishBadge } from "@/components/admin/catalog-badges";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getDb } from "@/db/client";
-import { formatMad } from "@/lib/money";
+import { formatMad, formatPercent } from "@/lib/money";
 import { requireRole } from "@/server/auth";
 import { listServicesForAdmin } from "@/server/catalog";
 
@@ -71,6 +71,11 @@ export default async function ServicesPage() {
                       <TableCell className="text-muted-foreground">{s.provider ?? "—"}</TableCell>
                       <TableCell className="text-right tabular-nums">
                         {s.priceFromMinor === null || s.priceUnit === "on_request" ? "On request" : `${formatMad(s.priceFromMinor, { cents: false })} ${UNIT[s.priceUnit]}`}
+                        {s.discountBps > 0 && s.priceUnit !== "on_request" && (
+                          <span className="block text-xs font-semibold text-orange-800" data-testid="admin-service-discount">
+                            −{formatPercent(s.discountBps)} LOCAGA discount
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <PublishBadge status={s.status} />

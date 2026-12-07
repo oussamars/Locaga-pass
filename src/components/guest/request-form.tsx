@@ -1,11 +1,11 @@
 "use client";
 
 import { AlertCircle, Loader2, Minus, Plus, Send } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { submitServiceRequest, type RequestFormState } from "@/app/p/[slug]/services/[serviceId]/actions";
 import { formatMad } from "@/lib/money";
-import { REQUEST_FIELDS, addDays, daysBetween, estimateMinor, type PriceUnit, type ServiceCategory } from "@/lib/request-input";
+import { REQUEST_FIELDS, addDays, daysBetween, estimateBreakdown, type PriceUnit, type ServiceCategory } from "@/lib/request-input";
 
 const inputClass =
   "mt-1.5 block min-h-12 w-full rounded-2xl border border-line bg-surface px-4 text-base text-ink placeholder:text-muted-foreground focus:border-primary focus:outline-2 focus:outline-primary/20 aria-invalid:border-destructive";
@@ -22,6 +22,7 @@ export function RequestForm({
   category,
   priceFromMinor,
   priceUnit,
+  discountBps = 0,
   today,
 }: {
   slug: string;
@@ -29,9 +30,11 @@ export function RequestForm({
   category: ServiceCategory;
   priceFromMinor: number | null;
   priceUnit: PriceUnit;
+  discountBps?: number;
   today: string;
 }) {
   const t = useTranslations("request");
+  const locale = useLocale();
   const action = submitServiceRequest.bind(null, slug, serviceId);
   const [state, formAction, pending] = useActionState(action, initialState);
   const rules = REQUEST_FIELDS[category];
@@ -40,10 +43,14 @@ export function RequestForm({
   const [endDate, setEndDate] = useState(state.values.endDate || addDays(today, 2));
   const [people, setPeople] = useState(Number(state.values.participants) || 2);
 
-  const estimate = estimateMinor(
-    { priceFromMinor, priceUnit },
+  // Same function as the server (which recomputes it from the catalogue on submit).
+  const breakdown = estimateBreakdown(
+    { priceFromMinor, priceUnit, discountBps },
     { startDate, endDate: rules.endDate ? endDate : null, participants: rules.participants ? people : null },
   );
+  const estimate = breakdown?.final ?? null;
+  const saving = breakdown && breakdown.list > breakdown.final ? breakdown.list - breakdown.final : 0;
+  const mad = (minor: number) => formatMad(minor, { cents: minor % 100 !== 0 });
   const rentalDays = rules.endDate && endDate >= startDate ? Math.max(1, daysBetween(startDate, endDate)) : null;
 
   const err = (field: keyof RequestFormState["errors"]) => {
@@ -133,6 +140,12 @@ export function RequestForm({
         </label>
       </div>
 
+      {saving > 0 && (
+        <p className="rounded-2xl bg-sunset/10 px-4 py-3 text-sm font-semibold text-ink" data-testid="saving-note" aria-live="polite">
+          {t("saving", { amount: mad(saving), percent: new Intl.NumberFormat(locale === "en" ? "en-GB" : "fr-FR", { maximumFractionDigits: 2 }).format(discountBps / 100) })}
+        </p>
+      )}
+
       <p className="text-xs text-muted-foreground">{t("note")}</p>
 
       {/* Fixed, thumb-reachable summary + submit */}
@@ -144,7 +157,21 @@ export function RequestForm({
               {rules.participants && ` · ${t("estimateFor", { count: people })}`}
               {rentalDays !== null && ` · ${t("estimateDays", { count: rentalDays })}`}
             </p>
-            <p className="text-xl font-bold tabular-nums">{estimate === null ? t("onRequest") : formatMad(estimate, { cents: false })}</p>
+            <p className="text-xl font-bold tabular-nums">
+              {estimate === null ? (
+                t("onRequest")
+              ) : (
+                <>
+                  {saving > 0 && breakdown && (
+                    <>
+                      <span className="sr-only">{t("normalPrice")} </span>
+                      <del className="mr-1.5 text-sm font-semibold text-muted-foreground" data-testid="estimate-list">{mad(breakdown.list)}</del>
+                    </>
+                  )}
+                  <span data-testid="estimate-final">{mad(estimate)}</span>
+                </>
+              )}
+            </p>
           </div>
           <button type="submit" disabled={pending} className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-primary px-6 font-bold whitespace-nowrap text-on-primary hover:bg-primary-hover disabled:opacity-70">
             {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}

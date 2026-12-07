@@ -32,7 +32,7 @@ describe.skipIf(!hasDatabase)("service requests (integration)", () => {
   let db: Database;
   let a: Tenant;
   let b: Tenant;
-  let camel: { id: string; priceFromMinor: number | null; priceUnit: "per_person" };
+  let camel: { id: string; priceFromMinor: number | null; priceUnit: "per_person"; discountBps: number };
   const staffA = () => ({ organizationId: a.org.id, actorUserId: randomUUID() });
 
   beforeAll(async () => {
@@ -42,7 +42,7 @@ describe.skipIf(!hasDatabase)("service requests (integration)", () => {
       .insert(services)
       .values({ organizationId: a.org.id, category: "activity", title: t("Dromadaires"), summary: t("s"), description: t("d"), priceFromMinor: 38_000, priceUnit: "per_person", status: "published" })
       .returning({ id: services.id, priceFromMinor: services.priceFromMinor });
-    camel = { id: row!.id, priceFromMinor: row!.priceFromMinor, priceUnit: "per_person" };
+    camel = { id: row!.id, priceFromMinor: row!.priceFromMinor, priceUnit: "per_person", discountBps: 0 };
   });
 
   afterAll(async () => {
@@ -81,6 +81,22 @@ describe.skipIf(!hasDatabase)("service requests (integration)", () => {
     expect(times.indexOf(await byId(newest.id))).toBeLessThan(times.indexOf(await byId(older.id)));
     expect(times).not.toContain(await byId(handled.id));
     expect(await recentNewRequestTimes(db, b.org.id)).not.toContain(await byId(newest.id));
+  });
+
+  it("applies the LOCAGA discount server-side and snapshots it on the request", async () => {
+    // 10 % on 380 MAD per person, 3 people: 3 × 342 = 1 026 MAD (normal price 1 140 MAD).
+    const discounted = await createServiceRequest(db, { organizationId: a.org.id, propertyId: a.property.id, service: { ...camel, discountBps: 1_000 }, input, locale: "fr" });
+    const [row] = await db.select().from(serviceRequests).where(eq(serviceRequests.id, discounted.id));
+    expect(row).toMatchObject({ estimatedAmountMinor: 102_600, estimatedListAmountMinor: 114_000, discountBps: 1_000 });
+    const pub = await getPublicRequest(db, a.property.id, discounted.reference);
+    expect(pub).toMatchObject({ estimatedAmountMinor: 102_600, estimatedListAmountMinor: 114_000, discountBps: 1_000 });
+
+    // Without a discount nothing is struck through.
+    const plain = await create();
+    expect(await getPublicRequest(db, a.property.id, plain.reference)).toMatchObject({ estimatedAmountMinor: 114_000, estimatedListAmountMinor: null, discountBps: 0 });
+
+    // The database refuses impossible discounts even if code had a bug.
+    await expect(db.update(serviceRequests).set({ discountBps: 6_000 }).where(eq(serviceRequests.id, plain.id))).rejects.toThrow();
   });
 
   it("shows the guest the amount paid only once the request is completed", async () => {

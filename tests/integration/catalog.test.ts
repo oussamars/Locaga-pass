@@ -42,6 +42,7 @@ const serviceData = (over: Partial<ServiceFormData> = {}): ServiceFormData => ({
   image: null,
   priceUnit: "per_person",
   priceFromMinor: 25_000,
+  discountBps: 0,
   status: "draft",
   featured: false,
   sortOrder: 0,
@@ -99,6 +100,15 @@ describe.skipIf(!hasDatabase)("admin catalogue (integration)", () => {
     expect(await updateService(db, b.org.id, id, serviceData({ title: t("Hacked") }))).toBe(false);
     expect(await getServiceForAdmin(db, b.org.id, id)).toBeNull();
     expect((await listServicesForAdmin(db, a.org.id)).map((s) => s.id)).toContain(id);
+  });
+
+  it("stores the LOCAGA discount set by staff and shows it to guests; refuses more than 50 %", async () => {
+    const { id } = await createService(db, a.org.id, serviceData({ status: "published", discountBps: 1_500 }));
+    expect((await getPublishedService(db, a.org.id, id))?.discountBps).toBe(1_500);
+    expect((await listServicesForAdmin(db, a.org.id)).find((s) => s.id === id)?.discountBps).toBe(1_500);
+    await updateService(db, a.org.id, id, serviceData({ status: "published", discountBps: 0 }));
+    expect((await getPublishedService(db, a.org.id, id))?.discountBps).toBe(0);
+    await expect(createService(db, a.org.id, serviceData({ discountBps: 5_001 }))).rejects.toThrow();
   });
 
   it("the database refuses a priced service without a price", async () => {

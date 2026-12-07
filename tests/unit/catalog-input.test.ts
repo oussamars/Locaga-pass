@@ -120,6 +120,22 @@ describe("parseServiceForm", () => {
     expect(r.ok && r.data.attributes).toEqual({ durationHours: 2 });
   });
 
+  it("parses the LOCAGA discount percentage into basis points (empty = none)", () => {
+    const ten = parseServiceForm(formReader({ ...service, discount: "10" }), media);
+    expect(ten.ok && ten.data.discountBps).toBe(1_000);
+    const decimal = parseServiceForm(formReader({ ...service, discount: "12,5" }), media);
+    expect(decimal.ok && decimal.data.discountBps).toBe(1_250);
+    const none = parseServiceForm(formReader(service), media);
+    expect(none.ok && none.data.discountBps).toBe(0);
+  });
+
+  it("refuses discounts above 50 %, malformed ones, and discounts on 'on request' services", () => {
+    for (const bad of ["60", "-10", "dix"]) {
+      expect(parseServiceForm(formReader({ ...service, discount: bad }), media), bad).toMatchObject({ ok: false, errors: { discount: /0 to 50/ } });
+    }
+    expect(parseServiceForm(formReader({ ...service, price: "", priceUnit: "on_request", discount: "10" }), media)).toMatchObject({ ok: false, errors: { discount: /needs a price/ } });
+  });
+
   it("requires a price unless the price is on request", () => {
     expect(parseServiceForm(formReader({ ...service, price: "" }), media)).toMatchObject({ ok: false, errors: { price: /Required/ } });
     const onRequest = parseServiceForm(formReader({ ...service, price: "", priceUnit: "on_request" }), media);

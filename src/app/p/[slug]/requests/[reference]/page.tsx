@@ -10,7 +10,7 @@ import { getDb } from "@/db/client";
 import { localized, type Locale } from "@/i18n/locale";
 import { formatMad } from "@/lib/money";
 import { getPublicRequest } from "@/server/requests";
-import { loadProperty, safeWhatsappLink } from "../../data";
+import { loadProperty, percentNumber, safeWhatsappLink } from "../../data";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -129,8 +129,19 @@ export default async function RequestStatusPage({ params, searchParams }: PagePr
                   {t("estimate")}
                   <span className="block text-xs">{t("estimateHint")}</span>
                 </dt>
-                <dd className="font-semibold tabular-nums" data-testid="estimate-amount">
-                  {formatMad(request.estimatedAmountMinor, { cents: false })}
+                <dd className="text-right font-semibold tabular-nums">
+                  {request.estimatedListAmountMinor !== null && request.discountBps > 0 && (
+                    <>
+                      <span className="sr-only">{tc("priceNormal")} </span>
+                      <del className="mr-1.5 text-sm text-muted-foreground" data-testid="estimate-list">{formatMad(request.estimatedListAmountMinor, { cents: request.estimatedListAmountMinor % 100 !== 0 })}</del>
+                    </>
+                  )}
+                  <span data-testid="estimate-amount">{formatMad(request.estimatedAmountMinor, { cents: request.estimatedAmountMinor % 100 !== 0 })}</span>
+                  {request.discountBps > 0 && (
+                    <span className="block text-xs font-semibold text-accent-ink" data-testid="request-discount">
+                      {tc("discountBadge", { percent: percentNumber(request.discountBps, locale) })}
+                    </span>
+                  )}
                 </dd>
               </div>
             ) : null}

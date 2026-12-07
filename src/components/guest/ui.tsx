@@ -27,14 +27,62 @@ export function Reassurance({ children }: { children: ReactNode }) {
   );
 }
 
-/** "dès 380 MAD / pers." — `price` is already formatted; pass null for "on request". */
-export function Price({ fromLabel, price, unit, onRequestLabel }: { fromLabel: string; price: string | null; unit: string; onRequestLabel: string }) {
+/**
+ * "dès 380 MAD / pers." — `price` is already formatted; pass null for "on request".
+ * With a LOCAGA discount, `listPrice` is the normal price: it is shown struck through
+ * before the discounted `price`. Screen readers hear "normal price … / price with LOCAGA …"
+ * (the strike-through alone isn't announced).
+ */
+export function Price({
+  fromLabel,
+  price,
+  unit,
+  onRequestLabel,
+  listPrice = null,
+  listLabel,
+  discountedLabel,
+}: {
+  fromLabel: string;
+  price: string | null;
+  unit: string;
+  onRequestLabel: string;
+  listPrice?: string | null;
+  listLabel?: string;
+  discountedLabel?: string;
+}) {
   if (!price) return <span className="font-bold whitespace-nowrap">{onRequestLabel}</span>;
+  if (!listPrice) {
+    return (
+      <span className="whitespace-nowrap">
+        <span className="text-[0.8em] opacity-80">{fromLabel} </span>
+        <span className="font-bold" data-testid="price">{price}</span>
+        {unit && <span className="text-[0.8em] opacity-80"> {unit}</span>}
+      </span>
+    );
+  }
+  // Two unbreakable groups: "dès ~~380 MAD~~" and "342 MAD / pers." may wrap between
+  // them on narrow cards, never inside an amount.
   return (
-    <span className="whitespace-nowrap">
-      <span className="text-[0.8em] opacity-80">{fromLabel} </span>
-      <span className="font-bold">{price}</span>
-      {unit && <span className="text-[0.8em] opacity-80"> {unit}</span>}
+    <span>
+      <span className="whitespace-nowrap">
+        <span className="text-[0.8em] opacity-80">{fromLabel} </span>
+        <span className="sr-only">{listLabel} </span>
+        <del className="text-[0.85em] opacity-70" data-testid="list-price">{listPrice}</del>
+      </span>{" "}
+      <span className="whitespace-nowrap">
+        <span className="sr-only">{discountedLabel} </span>
+        <span className="font-bold" data-testid="price">{price}</span>
+        {unit && <span className="text-[0.8em] opacity-80"> {unit}</span>}
+      </span>
+    </span>
+  );
+}
+
+/** "−10 % avec LOCAGA" badge (terracotta, white text 4.9:1). */
+export function DiscountBadge({ label, className = "" }: { label: string; className?: string }) {
+  return (
+    <span data-testid="discount-badge" className={`inline-flex items-center rounded-full bg-sunset px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-on-sunset ${className}`}>
+      {label}
     </span>
   );
 }

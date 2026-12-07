@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, estimateMinor, isIsoDate, normalizePhone, todayIn, validateRequestInput } from "@/lib/request-input";
+import { addDays, daysBetween, estimateBreakdown, estimateMinor, isIsoDate, normalizePhone, todayIn, validateRequestInput } from "@/lib/request-input";
 
 const TODAY = "2026-12-07";
 const base = { guestName: "Sara Martin", guestPhone: "+33 6 12 34 56 78", startDate: "2026-12-10" };
@@ -93,5 +93,15 @@ describe("estimateMinor (server-side, from the catalogue)", () => {
     expect(estimateMinor({ priceFromMinor: 35_000, priceUnit: "per_trip" }, { ...input, participants: 4 })).toBe(35_000);
     expect(estimateMinor({ priceFromMinor: 20_000, priceUnit: "flat" }, input)).toBe(20_000);
     expect(estimateMinor({ priceFromMinor: null, priceUnit: "on_request" }, input)).toBeNull();
+  });
+  it("applies the LOCAGA discount to the unit price, then multiplies (consistent with the shown unit price)", () => {
+    expect(estimateBreakdown({ priceFromMinor: 38_000, priceUnit: "per_person", discountBps: 1_000 }, { ...input, participants: 3 })).toEqual({
+      list: 114_000,
+      final: 102_600, // 3 × 342 MAD
+      discountBps: 1_000,
+    });
+    expect(estimateMinor({ priceFromMinor: 30_000, priceUnit: "per_day", discountBps: 1_500 }, { ...input, endDate: "2026-12-17" })).toBe(76_500); // 3 × 255
+    expect(estimateBreakdown({ priceFromMinor: 38_000, priceUnit: "per_person" }, { ...input, participants: 2 })).toEqual({ list: 76_000, final: 76_000, discountBps: 0 });
+    expect(estimateBreakdown({ priceFromMinor: null, priceUnit: "on_request", discountBps: 1_000 }, input)).toBeNull();
   });
 });

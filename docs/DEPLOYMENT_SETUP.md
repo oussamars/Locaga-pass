@@ -161,12 +161,13 @@ Store the admin password in your password manager — it is the one you'll use i
 
 **D3. Re-running later:** the seed is idempotent and also clears rate-limit counters (so limits left over from rehearsals don't block the live demo). Running it again resets the demo content (properties, services, admin account) to the initial state. It deletes and recreates the demo organization, so **every request and analytics event in production is wiped**. Do it on purpose only (e.g. the morning of the demo).
 
-**D4. When the schema changes in a future milestone**, run `npx supabase db push --remote` again: it only applies new migration files.
+**D4. When the schema changes in a future milestone**, run `npx supabase db push --remote` again: it only applies new migration files. **Order matters: push the migration first, then deploy the code.** New code that reads a column the database doesn't have yet fails with a 500 on every page that uses it. Migrations here only ever *add* columns with defaults, so applying them before the code is deployed is safe: the old code simply ignores them.
 
 | Milestone | Migration file | What it does |
 |---|---|---|
 | M2 | `…_init_schema.sql` | All tables + Row Level Security |
 | M5 | `…_storage_media_bucket.sql` | Public `media` bucket for admin photo uploads (5 MB, images only) |
+| M9 | `…_service_discounts.sql` | LOCAGA discount: `services.discount_bps`, and on requests the snapshot `discount_bps` + `estimated_list_amount_minor` (defaults only; existing rows stay valid) |
 
 If you run Part D **after** merging M5, `db push --remote` applies both at once. If you ran it before, run `npx supabase db push --remote` once more after merging M5. ✅ Done by the owner: both migrations applied and verified in the dashboard.
 

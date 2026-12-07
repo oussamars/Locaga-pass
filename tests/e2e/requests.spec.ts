@@ -54,13 +54,18 @@ test("guest sends a request; an injected price is ignored by the server", async 
     input.value = "1";
     form.appendChild(input);
   });
-  await expect(page.getByText("1 140 MAD").first()).toBeVisible(); // live hint: 3 × 380
+  // Live hint with the seeded −10 % LOCAGA discount: 3 × 342 = 1 026 MAD, normal price 1 140 MAD struck through.
+  await expect(page.getByTestId("estimate-final")).toHaveText("1 026 MAD".replaceAll(" ", "\u00a0"));
+  await expect(page.getByTestId("estimate-list")).toHaveText("1 140 MAD".replaceAll(" ", "\u00a0"));
+  await expect(page.getByTestId("saving-note")).toContainText("vous économisez 114");
   await page.getByRole("button", { name: "Envoyer" }).click();
 
   await expect(page).toHaveURL(/\/requests\/REQ-[2-9A-HJKMNP-Z]{6}\?sent=1$/);
   await expect(page.getByRole("heading", { level: 1, name: "Demande envoyée" })).toBeVisible();
   await expect(page.getByTestId("request-status")).toHaveText("Reçue");
-  await expect(page.getByTestId("estimate-amount")).toHaveText("1 140 MAD".replaceAll(" ", "\u00a0")); // server estimate, not 0,01
+  await expect(page.getByTestId("estimate-amount")).toHaveText("1 026 MAD".replaceAll(" ", "\u00a0")); // server estimate, not 0,01
+  await expect(page.getByTestId("estimate-list")).toHaveText("1 140 MAD".replaceAll(" ", "\u00a0"));
+  await expect(page.getByTestId("request-discount")).toHaveText("−10\u00a0% avec LOCAGA");
   await expect(page.getByText("Prix final confirmé sur WhatsApp")).toBeVisible();
   await expect(page.getByTestId("paid-amount")).toHaveCount(0); // nothing paid yet
   await expect(page.getByText("Sara")).toHaveCount(0); // no personal data on the public page
@@ -78,7 +83,8 @@ test("admin confirms then completes the request with a final amount", async ({ b
   await page.getByRole("link", { name: reference }).click();
   await expect(page).toHaveURL(/\/admin\/requests\/[0-9a-f-]{36}$/); // on the detail page, not the list
   await expect(page.getByRole("heading", { name: "Guest" }).locator("..")).toContainText("Sara Martin");
-  await expect(page.getByText("1 140,00 MAD")).toBeVisible(); // estimate on the admin side too
+  await expect(page.getByText("1 026,00 MAD")).toBeVisible(); // estimate on the admin side too
+  await expect(page.getByTestId("admin-discount")).toHaveText(/^incl\. 10\s%\sLOCAGA discount \(normal price 1\s140,00\sMAD\)$/);
 
   const wa = page.getByRole("link", { name: "Message on WhatsApp" });
   await expect(wa).toHaveAttribute("href", new RegExp(`^https://wa\\.me/33612345678\\?text=.*${reference}`));

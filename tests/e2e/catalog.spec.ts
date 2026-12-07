@@ -119,3 +119,50 @@ test("a published service appears in the guest catalogue; a draft one doesn't", 
   await expect(g.getByText(`E2E Draft ${stamp}`)).toHaveCount(0);
   await guest.close();
 });
+
+test("staff set a LOCAGA discount; guests see the normal price struck through and the discounted price", async ({ page, browser }) => {
+  await signIn(page);
+  await page.goto("/admin/services/new");
+  await page.getByLabel("Category").selectOption("car_rental");
+  await page.getByLabel("Title (FR)").fill(`E2E Promo ${stamp}`);
+  await page.getByLabel("Short line (FR)").fill("5 places");
+  await page.getByLabel("Description (FR)").fill("Citadine en promotion.");
+  await page.getByLabel("Price unit").selectOption("per_day");
+  await page.getByLabel("Price from (MAD)").fill("280");
+  await page.getByLabel("Status").selectOption("published");
+
+  // Out-of-range discount is refused, the admin's edits are kept.
+  await page.getByLabel("LOCAGA discount (%)").fill("60");
+  await page.getByRole("button", { name: "Create service" }).click();
+  await expect(page.getByText("A percentage from 0 to 50, e.g. 10 or 12,5.")).toBeVisible();
+  await expect(page.getByLabel("Title (FR)")).toHaveValue(`E2E Promo ${stamp}`);
+
+  await page.getByLabel("LOCAGA discount (%)").fill("15");
+  await page.getByRole("button", { name: "Create service" }).click();
+  await expect(page).toHaveURL(/\/admin\/services\/[0-9a-f-]{36}\?created=1$/);
+  const serviceUrl = page.url().replace(/\?created=1$/, "");
+  await expect(page.getByLabel("LOCAGA discount (%)")).toHaveValue("15");
+  await page.goto("/admin/services");
+  await expect(page.getByRole("row", { name: new RegExp(`E2E Promo ${stamp}`) }).getByTestId("admin-service-discount")).toBeVisible();
+
+  const guest = await browser.newContext({ locale: "fr-FR" });
+  const g = await guest.newPage();
+  await g.goto(`${guestPath}/services?category=car_rental`);
+  const card = g.getByRole("listitem").filter({ hasText: `E2E Promo ${stamp}` });
+  await expect(card.getByTestId("list-price")).toHaveText("280 MAD"); // 280 MAD struck through
+  await expect(card.getByTestId("price")).toHaveText("238 MAD"); // 280 − 15 %
+  await expect(card.getByTestId("discount-badge")).toHaveText("−15\u00a0% avec LOCAGA");
+  await card.getByRole("link").click();
+  await expect(g.getByTestId("discount-note")).toHaveText("Réduction LOCAGA de 15\u00a0% déjà appliquée");
+
+  // Removing the discount removes it everywhere for guests.
+  await page.goto(serviceUrl);
+  await page.getByLabel("LOCAGA discount (%)").fill("");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await g.goto(`${guestPath}/services?category=car_rental`);
+  await expect(card.getByTestId("price")).toHaveText("280 MAD");
+  await expect(card.getByTestId("list-price")).toHaveCount(0);
+  await expect(card.getByTestId("discount-badge")).toHaveCount(0);
+  await guest.close();
+});

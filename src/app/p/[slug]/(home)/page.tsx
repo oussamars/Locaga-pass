@@ -9,13 +9,14 @@ import { LanguageSwitcher } from "@/components/guest/language-switcher";
 import { Photo } from "@/components/guest/photo";
 import { RequestStatusChip } from "@/components/guest/request-status-chip";
 import { TrackEvent } from "@/components/guest/track-event";
-import { Price, Reassurance, SectionHeader } from "@/components/guest/ui";
+import { ServiceDiscountBadge, ServicePrice } from "@/components/guest/service-price";
+import { Reassurance, SectionHeader } from "@/components/guest/ui";
 import { getDb } from "@/db/client";
 import { localized, type Locale } from "@/i18n/locale";
 import { readMyRequests } from "@/server/my-requests";
 import { listPublicRequests } from "@/server/requests";
 import type { GuestService } from "@/server/guest";
-import { loadProperty, loadServices, priceText, safeWhatsappLink } from "../data";
+import { loadProperty, loadServices, safeWhatsappLink } from "../data";
 
 const HERO_GRADIENT = "linear-gradient(180deg, rgb(6 28 43 / 0.55) 0%, transparent 28%, transparent 40%, var(--hero-overlay) 78%)";
 const CARD_GRADIENT = "linear-gradient(180deg, transparent 40%, var(--hero-overlay) 80%)";
@@ -25,12 +26,11 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
   const property = await loadProperty(slug);
   if (!property) notFound();
 
-  const [services, locale, t, tc, tu] = await Promise.all([
+  const [services, locale, t, tc] = await Promise.all([
     loadServices(property.organizationId),
     getLocale() as Promise<Locale>,
     getTranslations("home"),
     getTranslations("common"),
-    getTranslations("units"),
   ]);
   const [th, ts, tm, trs, myRefs] = await Promise.all([
     getTranslations("help"),
@@ -52,9 +52,7 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
 
   const base = `/p/${slug}`;
   const serviceHref = (s: GuestService) => `${base}/services/${s.id}`;
-  const price = (s: GuestService) => (
-    <Price fromLabel={tc("from")} price={priceText(s)} unit={tu(s.priceUnit)} onRequestLabel={tc("onRequest")} />
-  );
+  const price = (s: GuestService) => <ServicePrice service={s} />;
   const helpHref = safeWhatsappLink(property.supportWhatsapp, th("whatsappMessage", { property: property.name }));
 
   return (
@@ -157,7 +155,10 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
             <Link href={serviceHref(featured)} className="relative block overflow-hidden rounded-[var(--radius-card)] text-white">
               <Photo src={featured.image} alt="" className="h-80" position="center 60%" sizes="(max-width: 448px) 100vw, 448px" />
               <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 35%, var(--hero-overlay) 75%)" }} />
-              <span className="absolute top-4 left-4 rounded-full bg-sunset px-3 py-1 text-xs font-bold text-on-sunset">{t("featuredBadge")}</span>
+              <span className="absolute top-4 left-4 flex flex-wrap gap-2">
+                <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#0d2231]">{t("featuredBadge")}</span>
+                <ServiceDiscountBadge service={featured} className="px-3 py-1" />
+              </span>
               <div className="absolute inset-x-0 bottom-0 p-5">
                 <h3 className="font-display text-[1.9rem] leading-tight">{localized(featured.title, locale)}</h3>
                 <p className="mt-1 text-sm text-white/90">{localized(featured.summary, locale)}</p>
@@ -175,6 +176,7 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
                     <Link href={serviceHref(s)} className="relative block overflow-hidden rounded-[var(--radius-card)] text-white">
                       <Photo src={s.image} alt="" className="h-72" sizes="240px" />
                       <div className="absolute inset-0" style={{ background: CARD_GRADIENT }} />
+                      <ServiceDiscountBadge service={s} className="absolute top-3 left-3" />
                       <div className="absolute inset-x-0 bottom-0 p-4">
                         <h3 className="text-lg leading-snug font-bold">{localized(s.title, locale)}</h3>
                         <p className="mt-0.5 text-xs text-white/85">{localized(s.summary, locale)}</p>
@@ -212,8 +214,9 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
             <SectionHeader id="cars" eyebrow={t("carsEyebrow")} title={t("carsTitle")} />
             <ul className="grid grid-cols-2 gap-3">
               {cars.map((c) => (
-                <li key={c.id} className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+                <li key={c.id} className="relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
                   <Photo src={c.image} alt="" className="h-32" sizes="(max-width: 448px) 50vw, 224px" />
+                  <ServiceDiscountBadge service={c} className="absolute top-2 left-2" />
                   <div className="flex flex-1 flex-col p-3.5">
                     <h3 className="font-bold">{localized(c.title, locale)}</h3>
                     <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -268,7 +271,10 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
                           {localized(s.title, locale)}
                         </h3>
                         <p className="truncate text-xs text-muted-foreground">{localized(s.summary, locale)}</p>
-                        <p className="mt-1 text-sm">{price(s)}</p>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                          {price(s)}
+                          <ServiceDiscountBadge service={s} />
+                        </p>
                       </div>
                       <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
                     </Link>

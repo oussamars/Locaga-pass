@@ -56,6 +56,7 @@ export function toServiceFormInitial(s: ServiceRow | null): ServiceFormInitial {
     inclusionsEn: join(s?.inclusions.en ?? []),
     priceUnit: s?.priceUnit ?? "per_person",
     price: toMadInput(s?.priceFromMinor ?? null),
+    discount: !s?.discountBps ? "" : s.discountBps % 100 === 0 ? String(s.discountBps / 100) : (s.discountBps / 100).toString(),
     status: s?.status ?? "draft",
     sortOrder: str(s?.sortOrder ?? 0),
     durationHours: typeof a.durationHours === "number" ? String(a.durationHours) : "",

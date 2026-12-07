@@ -12,7 +12,7 @@ import { ImageUpload } from "./image-upload";
 
 export type ServiceFormInitial = Record<
   | "category" | "provider" | "titleFr" | "titleEn" | "summaryFr" | "summaryEn" | "descriptionFr" | "descriptionEn"
-  | "inclusionsFr" | "inclusionsEn" | "priceUnit" | "price" | "status" | "sortOrder" | "durationHours" | "seats" | "gearbox",
+  | "inclusionsFr" | "inclusionsEn" | "priceUnit" | "price" | "discount" | "status" | "sortOrder" | "durationHours" | "seats" | "gearbox",
   string
 > & { image: string[]; featured: boolean; airConditioning: boolean };
 
@@ -89,6 +89,11 @@ export function ServiceForm({ serviceId, initial }: { serviceId: string | null; 
             </select>
           </Field>
           {priceUnit !== "on_request" && text("price", "Price from (MAD)", { placeholder: "380", hint: "e.g. 380 or 1 250,50" })}
+          {priceUnit !== "on_request" &&
+            text("discount", "LOCAGA discount (%)", {
+              placeholder: "0",
+              hint: "Optional, up to 50. Guests see the normal price struck through, the discounted price and a “−10 % avec LOCAGA” badge.",
+            })}
         </div>
       </FormSection>
 

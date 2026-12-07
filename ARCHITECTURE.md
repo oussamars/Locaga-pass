@@ -80,6 +80,13 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
   - detects arrivals by **creation time**, not by count: `recentNewRequestTimes`, compared in `src/lib/live-arrivals.ts` with the newest time the tab has seen, kept in `sessionStorage`. With a count, one arrival plus one confirmation by a colleague cancel out.
   - The "(n)" tab-title prefix is re-applied after every render, because `router.refresh()` rewrites `document.title` from page metadata.
 
+## LOCAGA discount (M9)
+- **Storage:** `services.discount_bps`, in integer basis points (1_000 = 10 %). 0 means no discount. Staff set it in the admin as a percentage (`percentToBps`, 0–50 %). The database also enforces `BETWEEN 0 AND 5000`.
+- **Math:** `applyDiscount` in `src/lib/money.ts` applies the discount to the **unit** price first, rounding the discount half-up to the centime. `estimateBreakdown` then multiplies, so "342 MAD / pers." × 2 = 684 MAD. The form's live hint and the server use the same function, and the server recomputes it from the catalogue.
+- **Snapshot:** each request stores `discount_bps` and `estimated_list_amount_minor` (the pre-discount estimate). If staff change the discount later, the guest's status page and the admin still show what the guest was shown.
+- **Scope:** a price reduction on LOCAGA's own catalogue. It is **not** the postponed partner/coupon system: no partner accounts, codes, redemption or commissions.
+- **Final amount:** staff still enter what the guest actually paid; the discount only affects the displayed price and the estimate.
+
 ## Amounts shown to the guest (M8.2)
 One amount at a time on the status page:
 - the server **estimate** while the request is open (new, confirmed);

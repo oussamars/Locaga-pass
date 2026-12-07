@@ -128,6 +128,8 @@ export const services = pgTable(
     priceFromMinor: integer("price_from_minor"),
     priceUnit: priceUnit("price_unit").notNull(),
     currency: text("currency").notNull().default("MAD"),
+    /** LOCAGA discount shown to guests, in basis points (1_000 = 10 %). 0 = none. */
+    discountBps: integer("discount_bps").notNull().default(0),
     /** Category-specific facts shown as chips, e.g. { seats: 5, gearbox: "manual" }. */
     attributes: jsonb("attributes").$type<Record<string, string | number | boolean>>().notNull().default({}),
     provider: text("provider"), // e.g. "LOCAGA Cars", "AgadirVisit"
@@ -141,6 +143,7 @@ export const services = pgTable(
     index("services_org_status_category_idx").on(t.organizationId, t.status, t.category),
     check("services_price_nonneg", sql`${t.priceFromMinor} IS NULL OR ${t.priceFromMinor} >= 0`),
     check("services_price_required", sql`${t.priceUnit} = 'on_request' OR ${t.priceFromMinor} IS NOT NULL`),
+    check("services_discount_range", sql`${t.discountBps} BETWEEN 0 AND 5000`),
   ],
 ).enableRLS();
 
@@ -169,6 +172,10 @@ export const serviceRequests = pgTable(
     notes: text("notes"),
     /** Indicative estimate computed by the SERVER from the catalogue at submission time. */
     estimatedAmountMinor: integer("estimated_amount_minor"),
+    /** LOCAGA discount at submission time (snapshot: later catalogue changes don't alter it). */
+    discountBps: integer("discount_bps").notNull().default(0),
+    /** Estimate BEFORE the discount (the struck-through price); null when there was no discount. */
+    estimatedListAmountMinor: integer("estimated_list_amount_minor"),
     /** Final sale amount entered by staff when completing the request. */
     finalAmountMinor: integer("final_amount_minor"),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
@@ -183,6 +190,8 @@ export const serviceRequests = pgTable(
     check("service_requests_dates", sql`${t.endDate} IS NULL OR ${t.endDate} >= ${t.startDate}`),
     check("service_requests_participants", sql`${t.participants} IS NULL OR ${t.participants} BETWEEN 1 AND 50`),
     check("service_requests_amounts_nonneg", sql`(${t.estimatedAmountMinor} IS NULL OR ${t.estimatedAmountMinor} >= 0) AND (${t.finalAmountMinor} IS NULL OR ${t.finalAmountMinor} >= 0)`),
+    check("service_requests_discount_range", sql`${t.discountBps} BETWEEN 0 AND 5000`),
+    check("service_requests_list_amount_nonneg", sql`${t.estimatedListAmountMinor} IS NULL OR ${t.estimatedListAmountMinor} >= 0`),
     check("service_requests_completed_amount", sql`${t.status} <> 'completed' OR (${t.finalAmountMinor} IS NOT NULL AND ${t.finalAmountMinor} > 0)`),
   ],
 ).enableRLS();

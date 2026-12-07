@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { getDb } from "@/db/client";
-import { formatMad } from "@/lib/money";
+import { applyDiscount, formatMad } from "@/lib/money";
 import { whatsappLink } from "@/lib/whatsapp";
 import { getPublishedPropertyBySlug, getPublishedService, listPublishedServices, type GuestService } from "@/server/guest";
 
@@ -13,10 +13,23 @@ export const loadProperty = cache((slug: string) => getPublishedPropertyBySlug(g
 export const loadServices = cache((organizationId: string) => listPublishedServices(getDb(), organizationId));
 export const loadService = cache((organizationId: string, serviceId: string) => getPublishedService(getDb(), organizationId, serviceId));
 
-/** "380 MAD", or null when the price is "on request". */
-export function priceText(service: Pick<GuestService, "priceFromMinor" | "priceUnit">): string | null {
+const mad = (minor: number) => formatMad(minor, { cents: minor % 100 !== 0 }); // "342 MAD", "323,50 MAD"
+
+/** Price the guest pays (after any LOCAGA discount), or null when "on request". */
+export function priceText(service: Pick<GuestService, "priceFromMinor" | "priceUnit" | "discountBps">): string | null {
   if (service.priceUnit === "on_request" || service.priceFromMinor === null) return null;
-  return formatMad(service.priceFromMinor, { cents: false });
+  return mad(applyDiscount(service.priceFromMinor, service.discountBps));
+}
+
+/** Normal price, shown struck through — only when a discount applies. */
+export function listPriceText(service: Pick<GuestService, "priceFromMinor" | "priceUnit" | "discountBps">): string | null {
+  if (service.discountBps <= 0 || service.priceUnit === "on_request" || service.priceFromMinor === null) return null;
+  return mad(service.priceFromMinor);
+}
+
+/** "10" / "12,5" (FR) or "12.5" (EN): the number inside the discount badge. */
+export function percentNumber(bps: number, locale: string): string {
+  return new Intl.NumberFormat(locale === "en" ? "en-GB" : "fr-FR", { maximumFractionDigits: 2 }).format(bps / 100);
 }
 
 export function safeWhatsappLink(phone: string, message: string): string {

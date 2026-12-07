@@ -105,6 +105,7 @@ export const SERVICES: SeedService[] = [
     inclusions: l(["Prise en charge à l'appartement", "Guide local", "Thé à la menthe"], ["Pick-up from the apartment", "Local guide", "Mint tea"]),
     image: "/demo/activity-camel.jpg",
     priceFromMinor: 38_000,
+    discountBps: 1_000, // −10 % avec LOCAGA (demo)
     priceUnit: "per_person" as const,
     attributes: { durationHours: 2 },
     featured: true,
@@ -168,6 +169,7 @@ export const SERVICES: SeedService[] = [
     inclusions: l(["Assurance de base", "Livraison possible à l'appartement"], ["Basic insurance", "Delivery to the apartment possible"]),
     image: "/demo/car-sandero.jpg",
     priceFromMinor: 30_000,
+    discountBps: 1_500, // −15 % avec LOCAGA (demo)
     priceUnit: "per_day" as const,
     attributes: { seats: 5, gearbox: "manual", airConditioning: true },
     featured: false,

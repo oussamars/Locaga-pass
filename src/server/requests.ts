@@ -5,7 +5,7 @@ import { properties, requestStatusEvents, serviceRequests, services } from "@/db
 import { newRequestReference, normalizeCode } from "@/lib/codes";
 import { assertMinorAmount } from "@/lib/money";
 import { isRequestReference, MY_REQUESTS_MAX } from "@/lib/my-requests";
-import { estimateMinor, type RequestInput } from "@/lib/request-input";
+import { estimateBreakdown, type RequestInput } from "@/lib/request-input";
 import { canTransition, type RequestStatus } from "@/lib/request-status";
 
 /**
@@ -32,12 +32,16 @@ export async function createServiceRequest(
   args: {
     organizationId: string;
     propertyId: string;
-    service: { id: string; priceFromMinor: number | null; priceUnit: "per_day" | "per_person" | "per_trip" | "flat" | "on_request" };
+    service: { id: string; priceFromMinor: number | null; priceUnit: "per_day" | "per_person" | "per_trip" | "flat" | "on_request"; discountBps: number };
     input: RequestInput;
     locale: "fr" | "en";
   },
 ): Promise<{ id: string; reference: string }> {
-  const estimate = estimateMinor(args.service, args.input);
+  // Estimate and discount come from the CATALOGUE row loaded by the server, and are
+  // snapshotted on the request: changing the discount later doesn't change what this
+  // guest was shown.
+  const estimate = estimateBreakdown(args.service, args.input);
+  const discountBps = estimate && estimate.discountBps > 0 ? estimate.discountBps : 0;
   // References are random (6 chars from 31 symbols); retry on the rare collision.
   for (let attempt = 0; attempt < 5; attempt++) {
     const reference = newRequestReference();
@@ -58,7 +62,9 @@ export async function createServiceRequest(
             endDate: args.input.endDate,
             participants: args.input.participants,
             notes: args.input.notes,
-            estimatedAmountMinor: estimate,
+            estimatedAmountMinor: estimate?.final ?? null,
+            discountBps,
+            estimatedListAmountMinor: discountBps > 0 ? estimate!.list : null,
           })
           .returning({ id: serviceRequests.id, reference: serviceRequests.reference });
         await tx.insert(requestStatusEvents).values({ requestId: row!.id, fromStatus: null, toStatus: "new" });
@@ -82,6 +88,8 @@ const publicRequestColumns = {
   endDate: serviceRequests.endDate,
   participants: serviceRequests.participants,
   estimatedAmountMinor: serviceRequests.estimatedAmountMinor,
+  discountBps: serviceRequests.discountBps,
+  estimatedListAmountMinor: serviceRequests.estimatedListAmountMinor,
   createdAt: serviceRequests.createdAt,
   serviceId: services.id,
   serviceTitle: services.title,

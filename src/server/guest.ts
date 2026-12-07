@@ -45,6 +45,7 @@ const guestServiceColumns = {
   image: services.image,
   priceFromMinor: services.priceFromMinor,
   priceUnit: services.priceUnit,
+  discountBps: services.discountBps,
   currency: services.currency,
   attributes: services.attributes,
   provider: services.provider,

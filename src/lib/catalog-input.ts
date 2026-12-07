@@ -1,6 +1,6 @@
 import type { I18nList, I18nText, PropertyGuide } from "@/db/schema";
 import { isAllowedImageRef } from "./media";
-import { madToMinor } from "./money";
+import { madToMinor, percentToBps } from "./money";
 import { normalizePhone } from "./request-input";
 
 /**
@@ -200,6 +200,8 @@ export type ServiceFormData = {
   image: string | null;
   priceUnit: (typeof PRICE_UNITS)[number];
   priceFromMinor: number | null;
+  /** LOCAGA discount in basis points (0 = none). */
+  discountBps: number;
   status: (typeof SERVICE_STATUSES)[number];
   featured: boolean;
   sortOrder: number;
@@ -233,6 +235,15 @@ export function parseServiceForm(f: FormReader, media: MediaContext): Parsed<Ser
     }
   }
 
+  // LOCAGA discount: a percentage of the catalogue price, shown to guests.
+  let discountBps = 0;
+  try {
+    discountBps = percentToBps(f.get("discount"));
+  } catch {
+    c.errors.discount = "A percentage from 0 to 50, e.g. 10 or 12,5.";
+  }
+  if (discountBps > 0 && priceUnit === "on_request") c.errors.discount = "A discount needs a price (not “On request”).";
+
   // Facts shown as chips to guests. Only meaningful ones are stored.
   const attributes: Record<string, string | number | boolean> = {};
   const duration = c.int("durationHours", { min: 1, max: 72 });
@@ -246,5 +257,5 @@ export function parseServiceForm(f: FormReader, media: MediaContext): Parsed<Ser
   }
 
   if (Object.keys(c.errors).length) return { ok: false, errors: c.errors };
-  return { ok: true, data: { category, provider, title, summary, description, inclusions, image, priceUnit, priceFromMinor, status, featured, sortOrder, attributes } };
+  return { ok: true, data: { category, provider, title, summary, description, inclusions, image, priceUnit, priceFromMinor, discountBps, status, featured, sortOrder, attributes } };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TRANSACTION_MINOR, assertMinorAmount, formatMad, madToMinor } from "@/lib/money";
+import { MAX_DISCOUNT_BPS, MAX_TRANSACTION_MINOR, applyDiscount, assertMinorAmount, formatMad, formatPercent, madToMinor, percentToBps } from "@/lib/money";
 
 describe("assertMinorAmount", () => {
   it("accepts positive integer centimes", () => {
@@ -40,5 +40,33 @@ describe("formatMad", () => {
     expect(formatMad(110_000, { cents: false })).toBe(nbsp("1 100 MAD"));
     expect(formatMad(123_456_789)).toBe(nbsp("1 234 567,89 MAD"));
     expect(formatMad(0)).toBe(nbsp("0,00 MAD"));
+  });
+});
+
+describe("LOCAGA discount", () => {
+  it("applies a percentage with the discount rounded half-up to the centime", () => {
+    expect(applyDiscount(38_000, 1_000)).toBe(34_200); // 380 → 342 MAD (−10 %)
+    expect(applyDiscount(30_000, 1_500)).toBe(25_500); // 300 → 255 MAD (−15 %)
+    expect(applyDiscount(55_000, 1_500)).toBe(46_750); // 550 → 467,50 MAD
+    expect(applyDiscount(333, 1_500)).toBe(283); // discount 49,95 c → 50 c
+    expect(applyDiscount(38_000, 0)).toBe(38_000);
+    expect(applyDiscount(0, 1_000)).toBe(0);
+  });
+  it("refuses out-of-range or non-integer discounts and amounts", () => {
+    for (const bad of [-1, MAX_DISCOUNT_BPS + 1, 10.5, Number.NaN]) expect(() => applyDiscount(10_000, bad), String(bad)).toThrow(RangeError);
+    expect(() => applyDiscount(-100, 1_000)).toThrow(RangeError);
+  });
+  it("parses staff-typed percentages into basis points with string arithmetic", () => {
+    expect(percentToBps("10")).toBe(1_000);
+    expect(percentToBps("12,5")).toBe(1_250);
+    expect(percentToBps(" 15 % ")).toBe(1_500);
+    expect(percentToBps("0.01")).toBe(1);
+    expect(percentToBps("")).toBe(0);
+    for (const bad of ["50.01", "60", "-5", "abc", "10.123", "1e1"]) expect(() => percentToBps(bad), bad).toThrow(RangeError);
+  });
+  it("formats percentages the French way", () => {
+    expect(formatPercent(1_000)).toBe("10\u00a0%");
+    expect(formatPercent(1_250)).toBe("12,5\u00a0%");
+    expect(formatPercent(1_205)).toBe("12,05\u00a0%");
   });
 });

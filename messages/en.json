@@ -7,7 +7,11 @@
     "onRequest": "On request",
     "seeAll": "See all",
     "back": "Back",
-    "noCommitment": "No commitment · no online payment"
+    "noCommitment": "No commitment · no online payment",
+    "priceNormal": "Normal price",
+    "priceWithLocaga": "Price with the LOCAGA discount",
+    "discountBadge": "{percent}% off with LOCAGA",
+    "discountApplied": "LOCAGA discount of {percent}% already applied"
   },
   "nav": {
     "label": "Main navigation",
@@ -144,7 +148,9 @@
       "rentalTooLong": "60 days maximum — contact us for long rentals.",
       "participantsInvalid": "Invalid number of people.",
       "notesTooLong": "500 characters maximum."
-    }
+    },
+    "saving": "With the {percent}% LOCAGA discount, you save {amount} on this estimate.",
+    "normalPrice": "Normal price"
   },
   "requestStatus": {
     "sentTitle": "Request sent",

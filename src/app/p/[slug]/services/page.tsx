@@ -6,9 +6,9 @@ import { BottomNav } from "@/components/guest/bottom-nav";
 import { PageHeader } from "@/components/guest/page-header";
 import { Photo } from "@/components/guest/photo";
 import { TrackEvent } from "@/components/guest/track-event";
-import { Price } from "@/components/guest/ui";
+import { ServiceDiscountBadge, ServicePrice } from "@/components/guest/service-price";
 import { localized, type Locale } from "@/i18n/locale";
-import { loadProperty, loadServices, priceText, safeWhatsappLink } from "../data";
+import { loadProperty, loadServices, safeWhatsappLink } from "../data";
 
 const CATEGORIES = ["activity", "car_rental", "transfer", "home_service"] as const;
 type Category = (typeof CATEGORIES)[number];
@@ -23,13 +23,12 @@ export default async function ServicesPage({ params, searchParams }: PageProps<"
   if (!property) notFound();
 
   const category = parseCategory(query.category);
-  const [all, locale, t, tcat, tc, tu, th] = await Promise.all([
+  const [all, locale, t, tcat, tc, th] = await Promise.all([
     loadServices(property.organizationId),
     getLocale() as Promise<Locale>,
     getTranslations("services"),
     getTranslations("categories"),
     getTranslations("common"),
-    getTranslations("units"),
     getTranslations("help"),
   ]);
   const visible = category ? all.filter((s) => s.category === category) : all;
@@ -76,8 +75,9 @@ export default async function ServicesPage({ params, searchParams }: PageProps<"
                       <p className="text-[0.65rem] font-bold tracking-[0.14em] text-accent-ink uppercase">{tcat(s.category)}</p>
                       <h2 className="mt-0.5 leading-snug font-bold">{localized(s.title, locale)}</h2>
                       <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{localized(s.summary, locale)}</p>
-                      <p className="mt-2 text-sm">
-                        <Price fromLabel={tc("from")} price={priceText(s)} unit={tu(s.priceUnit)} onRequestLabel={tc("onRequest")} />
+                      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                        <ServicePrice service={s} />
+                        <ServiceDiscountBadge service={s} />
                       </p>
                     </div>
                     <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />

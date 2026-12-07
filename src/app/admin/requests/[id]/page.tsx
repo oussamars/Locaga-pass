@@ -8,7 +8,7 @@ import { RequestActions } from "@/components/admin/request-actions";
 import { STATUS_LABEL, StatusBadge } from "@/components/admin/status-badge";
 import { getDb } from "@/db/client";
 import { isLocale } from "@/i18n/locale";
-import { formatMad } from "@/lib/money";
+import { formatMad, formatPercent } from "@/lib/money";
 import { allowedTransitions } from "@/lib/request-status";
 import { whatsappLink } from "@/lib/whatsapp";
 import { requireRole } from "@/server/auth";
@@ -91,6 +91,11 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
                 <dt className="text-muted-foreground">Estimate (server-computed)</dt>
                 <dd className="font-medium tabular-nums">
                   {r.estimatedAmountMinor === null ? "On request" : formatMad(r.estimatedAmountMinor)}
+                  {r.discountBps > 0 && r.estimatedListAmountMinor !== null && (
+                    <span className="block text-xs font-normal text-muted-foreground" data-testid="admin-discount">
+                      incl. {formatPercent(r.discountBps)} LOCAGA discount (normal price {formatMad(r.estimatedListAmountMinor)})
+                    </span>
+                  )}
                   {data.servicePriceFromMinor !== null && (
                     <span className="block text-xs font-normal text-muted-foreground">
                       catalogue: {formatMad(data.servicePriceFromMinor, { cents: false })} {UNIT[data.servicePriceUnit]}
