@@ -211,7 +211,7 @@ export const SERVICES: SeedService[] = [
     summary: t("Linge frais inclus sur demande", "Fresh linen on request"),
     description: t("Ménage complet de l'appartement pendant votre séjour.", "Full cleaning of the apartment during your stay."),
     inclusions: l(["Ménage complet", "Changement du linge (+30 MAD)"], ["Full cleaning", "Linen change (+30 MAD)"]),
-    image: "/demo/service-cleaning.jpg",
+    image: "/demo/service-cleaning_2.jpg",
     priceFromMinor: 20_000,
     priceUnit: "flat" as const,
     attributes: {},
