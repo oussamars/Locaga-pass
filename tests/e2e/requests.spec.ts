@@ -60,7 +60,9 @@ test("guest sends a request; an injected price is ignored by the server", async 
   await expect(page).toHaveURL(/\/requests\/REQ-[2-9A-HJKMNP-Z]{6}\?sent=1$/);
   await expect(page.getByRole("heading", { level: 1, name: "Demande envoyée" })).toBeVisible();
   await expect(page.getByTestId("request-status")).toHaveText("Reçue");
-  await expect(page.getByText("1 140 MAD")).toBeVisible(); // server estimate, not 0,01
+  await expect(page.getByTestId("estimate-amount")).toHaveText("1 140 MAD".replaceAll(" ", "\u00a0")); // server estimate, not 0,01
+  await expect(page.getByText("Prix final confirmé sur WhatsApp")).toBeVisible();
+  await expect(page.getByTestId("paid-amount")).toHaveCount(0); // nothing paid yet
   await expect(page.getByText("Sara")).toHaveCount(0); // no personal data on the public page
   reference = (await page.getByTestId("request-reference").textContent())!.trim();
 
@@ -102,6 +104,10 @@ test("guest status page reflects the completed request", async ({ page }) => {
   await page.goto(`${OCEAN}/requests/${reference}`);
   await expect(page.getByTestId("request-status")).toHaveText("Terminée");
   await expect(page.getByText("Confirmée par LOCAGA")).toBeVisible();
+  // Once completed, the amount actually paid replaces the (outdated) estimate.
+  await expect(page.getByText("Montant réglé")).toBeVisible();
+  await expect(page.getByTestId("paid-amount")).toHaveText("1 200 MAD".replaceAll(" ", "\u00a0"));
+  await expect(page.getByTestId("estimate-amount")).toHaveCount(0);
 });
 
 test("a guessed reference on the wrong property is a 404", async ({ page }) => {
@@ -185,9 +191,13 @@ test("an open admin tab shows newly arrived requests without a reload", async ({
   await page.getByRole("button", { name: "Envoyer" }).click();
   await expect(page.getByTestId("request-reference")).toBeVisible();
 
-  // The admin tab refreshes on focus (and every 30 s while visible).
-  await admin.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(admin.getByTestId("new-request-banner")).toContainText("new request");
+  // The admin tab refreshes on focus (and every 30 s while visible). Under load, a focus
+  // event fired before the page has hydrated is lost (no listener yet), so retry it; the
+  // page is never reloaded, which is what this test proves.
+  await expect(async () => {
+    await admin.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(admin.getByTestId("new-request-banner")).toContainText("new request", { timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
   await expect(admin).toHaveTitle(/^\(\d+\) /);
   await context.close();
 });

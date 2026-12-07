@@ -12,6 +12,7 @@ import {
   getRequestForAdmin,
   listPublicRequests,
   listRequestsForAdmin,
+  recentNewRequestTimes,
   transitionRequest,
 } from "@/server/requests";
 import { createTenant, deleteTenant, hasDatabase, testDb, type Tenant } from "./fixtures";
@@ -68,6 +69,33 @@ describe.skipIf(!hasDatabase)("service requests (integration)", () => {
     expect(JSON.stringify(pub)).not.toContain("+3361");
     expect(await getPublicRequest(db, b.property.id, reference)).toBeNull();
     expect(await getPublicRequest(db, a.property.id, "REQ-XXXXXX")).toBeNull();
+  });
+
+  it("lists creation times of 'new' requests only, newest first, per organization (live banner)", async () => {
+    const older = await create();
+    const handled = await create();
+    const newest = await create();
+    await transitionRequest(db, staffA(), handled.id, "confirmed");
+    const times = await recentNewRequestTimes(db, a.org.id);
+    const byId = async (id: string) => (await db.select({ c: serviceRequests.createdAt }).from(serviceRequests).where(eq(serviceRequests.id, id)))[0]!.c.toISOString();
+    expect(times.indexOf(await byId(newest.id))).toBeLessThan(times.indexOf(await byId(older.id)));
+    expect(times).not.toContain(await byId(handled.id));
+    expect(await recentNewRequestTimes(db, b.org.id)).not.toContain(await byId(newest.id));
+  });
+
+  it("shows the guest the amount paid only once the request is completed", async () => {
+    const { id, reference } = await create();
+    expect((await getPublicRequest(db, a.property.id, reference))?.paidAmountMinor).toBeNull();
+    await transitionRequest(db, staffA(), id, "confirmed");
+    expect((await getPublicRequest(db, a.property.id, reference))?.paidAmountMinor).toBeNull();
+    await transitionRequest(db, staffA(), id, "completed", { finalAmountMinor: 120_050 });
+    const done = await getPublicRequest(db, a.property.id, reference);
+    expect(done).toMatchObject({ status: "completed", paidAmountMinor: 120_050, estimatedAmountMinor: 114_000 });
+    expect(done).not.toHaveProperty("finalAmountMinor"); // the raw column is never passed through
+
+    const rejected = await create();
+    await transitionRequest(db, staffA(), rejected.id, "rejected");
+    expect((await getPublicRequest(db, a.property.id, rejected.reference))?.paidAmountMinor).toBeNull();
   });
 
   it("lists 'my requests' newest first, only for this property, without personal data", async () => {

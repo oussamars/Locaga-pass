@@ -97,5 +97,18 @@ Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/
 - [x] Tests: unit (cookie parsing/limits), integration (property scoping, no personal data), E2E (send → list → admin confirms → status updates; other property never lists it, even with an edited cookie; lookup from a second phone; axe on the list)
 **AC:** a guest who closed the tab can find all their requests and their current status in two taps, without an account, and sees nothing they couldn't already see with the reference ✅
 
+## M8.2 — Amount shown to the guest + live banner fix (owner request, 2026-12-07) ✅
+- [x] Status page shows one amount at a time:
+  - **Estimation** (with "Prix final confirmé sur WhatsApp") while the request is Reçue or Confirmée;
+  - **Montant réglé** (the final amount entered by staff, centimes only when non-zero) once Terminée;
+  - nothing when Non disponible or Annulée.
+- [x] The paid amount is released by the server only for completed requests; the raw final-amount column never reaches guest pages; provider cost is not stored anywhere
+- [x] Live admin banner detects arrivals by creation time instead of by "new" count. Before, an arrival while a colleague confirmed another request left the count unchanged and went unnoticed (the cause of an intermittent E2E failure). The tab-title prefix is re-applied after each refresh.
+- [x] Tests:
+  - unit: arrival detection, including the concurrent case;
+  - integration: paid amount per status, creation-time query scoped by organization;
+  - E2E: estimate before completion, paid amount after;
+  - full E2E suite green 4 runs in a row.
+
 ## Postponed (not scheduled)
 External partner / affiliate system — see PRD. Do not implement without explicit owner approval.

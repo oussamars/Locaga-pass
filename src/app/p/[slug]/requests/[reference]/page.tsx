@@ -114,12 +114,26 @@ export default async function RequestStatusPage({ params, searchParams }: PagePr
                 <dd className="font-semibold">{request.participants}</dd>
               </div>
             )}
-            {request.estimatedAmountMinor !== null && (
+            {/* One amount at a time: the estimate while the request is open, the amount
+                actually paid once it is completed, nothing if it was rejected or cancelled. */}
+            {request.status === "completed" && request.paidAmountMinor !== null ? (
               <div className="flex items-center justify-between gap-3 px-4 py-3">
-                <dt className="text-muted-foreground">{t("estimate")}</dt>
-                <dd className="font-semibold tabular-nums">{formatMad(request.estimatedAmountMinor, { cents: false })}</dd>
+                <dt className="text-muted-foreground">{t("amountPaid")}</dt>
+                <dd className="font-semibold tabular-nums" data-testid="paid-amount">
+                  {formatMad(request.paidAmountMinor, { cents: request.paidAmountMinor % 100 !== 0 })}
+                </dd>
               </div>
-            )}
+            ) : !closed && request.status !== "completed" && request.estimatedAmountMinor !== null ? (
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <dt className="text-muted-foreground">
+                  {t("estimate")}
+                  <span className="block text-xs">{t("estimateHint")}</span>
+                </dt>
+                <dd className="font-semibold tabular-nums" data-testid="estimate-amount">
+                  {formatMad(request.estimatedAmountMinor, { cents: false })}
+                </dd>
+              </div>
+            ) : null}
           </dl>
         </section>
 

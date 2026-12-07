@@ -4,20 +4,23 @@ import { BellRing, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { detectArrivals } from "@/lib/live-arrivals";
 
 const INTERVAL_MS = 30_000;
-// Last "new" count this browser tab has seen. Kept in sessionStorage, not component state:
-// the component can be re-created on refresh/navigation, which would forget the old value.
-const SEEN_KEY = "locaga:admin:lastNewCount";
+// Creation time of the newest request this browser tab has seen. Kept in sessionStorage,
+// not component state: the component can be re-created on refresh/navigation.
+const SEEN_KEY = "locaga:admin:lastArrivalAt";
 
 /**
  * Keeps admin pages fresh without a manual reload:
  * - re-fetches server data every 30 s and when the tab regains focus, only while the tab
  *   is visible (no polling from background tabs);
- * - when the number of new requests goes up, shows an announced banner and puts the
- *   count in the browser tab title, e.g. "(2) Requests · LOCAGA Admin".
+ * - when requests were CREATED since the tab last looked, shows an announced banner (by
+ *   creation time, not by count: an arrival while a colleague confirms another request
+ *   leaves the count unchanged);
+ * - puts the number of new requests in the browser tab title, e.g. "(2) Requests · LOCAGA Admin".
  */
-export function LiveRefresh({ newCount }: { newCount: number }) {
+export function LiveRefresh({ newCount, arrivals }: { newCount: number; arrivals: string[] }) {
   const router = useRouter();
   const [arrived, setArrived] = useState(0);
 
@@ -38,15 +41,22 @@ export function LiveRefresh({ newCount }: { newCount: number }) {
     };
   }, [router]);
 
+  const arrivalsKey = arrivals.join(","); // stable dependency (a new array on every render)
   useEffect(() => {
-    const stored = window.sessionStorage.getItem(SEEN_KEY);
-    const lastSeen = stored === null ? newCount : Number(stored);
+    const result = detectArrivals(window.sessionStorage.getItem(SEEN_KEY), arrivalsKey ? arrivalsKey.split(",") : []);
     // Deferred so React doesn't render twice synchronously from inside an effect.
-    if (newCount > lastSeen) queueMicrotask(() => setArrived((n) => n + (newCount - lastSeen)));
-    window.sessionStorage.setItem(SEEN_KEY, String(newCount));
+    if (result.arrived > 0) queueMicrotask(() => setArrived((n) => n + result.arrived));
+    window.sessionStorage.setItem(SEEN_KEY, result.lastSeen);
+  }, [arrivalsKey]);
+
+  // Tab title prefix "(n)". Next rewrites document.title from page metadata on navigation
+  // and on router.refresh(), which re-renders this component; so re-apply after EVERY
+  // render (no dependency list), not only when the count changes.
+  useEffect(() => {
     const base = document.title.replace(/^\(\d+\)\s*/, "");
-    document.title = newCount > 0 ? `(${newCount}) ${base}` : base;
-  }, [newCount]);
+    const wanted = newCount > 0 ? `(${newCount}) ${base}` : base;
+    if (document.title !== wanted) document.title = wanted;
+  });
 
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed right-4 bottom-4 z-50">

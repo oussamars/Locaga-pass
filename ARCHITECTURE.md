@@ -76,6 +76,17 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - **Error boundaries:** `src/app/p/[slug]/error.tsx` (translated, retry + WhatsApp), `src/app/admin/error.tsx`, `src/app/global-error.tsx`.
 - **Live admin:** `LiveRefresh` (client) calls `router.refresh()` every 30 s when the tab is visible and on focus; compares the "new" count with the last value stored in `sessionStorage` (component state is lost when the component is re-created).
 - **Internal notes:** history events with `from_status = to_status` (`addRequestNote`).
+- **Live banner (M8.2):**
+  - detects arrivals by **creation time**, not by count: `recentNewRequestTimes`, compared in `src/lib/live-arrivals.ts` with the newest time the tab has seen, kept in `sessionStorage`. With a count, one arrival plus one confirmation by a colleague cancel out.
+  - The "(n)" tab-title prefix is re-applied after every render, because `router.refresh()` rewrites `document.title` from page metadata.
+
+## Amounts shown to the guest (M8.2)
+One amount at a time on the status page:
+- the server **estimate** while the request is open (new, confirmed);
+- the **amount paid** once completed (`paidAmountMinor`, derived on the server from `final_amount_minor` only when `status = completed`);
+- nothing for rejected or cancelled requests.
+
+Showing both would invite "why is it different?" questions, which are better handled on WhatsApp. What LOCAGA pays a provider is not stored and must never be shown to guests.
 
 ## Guest "My requests" (M8.1)
 - **No account.** On a successful request, the server sets the httpOnly cookie `lp_req` with `path=/p/<slug>`, so each apartment has its own list and other pages never receive it. It holds up to 20 references for 90 days. The logic lives in `src/lib/my-requests.ts` and is unit-tested.

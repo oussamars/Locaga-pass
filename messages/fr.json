@@ -172,7 +172,9 @@
     "followUp": "Suivre sur WhatsApp",
     "followUpMessage": "Bonjour LOCAGA, je vous écris au sujet de ma demande {reference} ({service}).",
     "moreServices": "Voir d'autres services",
-    "allMyRequests": "Toutes mes demandes"
+    "allMyRequests": "Toutes mes demandes",
+    "amountPaid": "Montant réglé",
+    "estimateHint": "Prix final confirmé sur WhatsApp"
   },
   "staffTemplates": {
     "new": "Bonjour {name}, ici l'équipe LOCAGA. Nous avons bien reçu votre demande {reference} ({service}). Nous vérifions la disponibilité et revenons vers vous très vite.",

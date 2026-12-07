@@ -93,7 +93,7 @@ export async function getPublicRequest(db: Database, propertyId: string, referen
   const ref = normalizeCode(reference);
   if (!isRequestReference(ref)) return null;
   const [row] = await db
-    .select({ id: serviceRequests.id, ...publicRequestColumns })
+    .select({ id: serviceRequests.id, finalAmountMinor: serviceRequests.finalAmountMinor, ...publicRequestColumns })
     .from(serviceRequests)
     .innerJoin(services, eq(services.id, serviceRequests.serviceId))
     .where(and(eq(serviceRequests.reference, ref), eq(serviceRequests.propertyId, propertyId)))
@@ -104,9 +104,12 @@ export async function getPublicRequest(db: Database, propertyId: string, referen
     .from(requestStatusEvents)
     .where(eq(requestStatusEvents.requestId, row.id))
     .orderBy(asc(requestStatusEvents.createdAt));
-  const { id: _id, ...publicFields } = row;
+  const { id: _id, finalAmountMinor, ...publicFields } = row;
   void _id;
-  return { ...publicFields, events };
+  // The amount the guest actually paid, shown in place of the estimate once the request
+  // is completed. Decided here (server side), so it never leaves the server for other statuses.
+  const paidAmountMinor = row.status === "completed" ? finalAmountMinor : null;
+  return { ...publicFields, paidAmountMinor, events };
 }
 
 /**
@@ -170,6 +173,20 @@ export async function countRequestsByStatus(db: Database, organizationId: string
   const counts: Record<RequestStatus, number> = { new: 0, confirmed: 0, rejected: 0, cancelled: 0, completed: 0 };
   for (const r of rows) counts[r.status] = r.n;
   return counts;
+}
+
+/**
+ * Creation times (ISO, newest first) of the most recent requests still "new". The live
+ * admin banner compares them with what the tab last saw (see src/lib/live-arrivals.ts).
+ */
+export async function recentNewRequestTimes(db: Database, organizationId: string, limit = 20): Promise<string[]> {
+  const rows = await db
+    .select({ createdAt: serviceRequests.createdAt })
+    .from(serviceRequests)
+    .where(and(eq(serviceRequests.organizationId, organizationId), eq(serviceRequests.status, "new")))
+    .orderBy(desc(serviceRequests.createdAt))
+    .limit(limit);
+  return rows.map((r) => r.createdAt.toISOString());
 }
 
 /** Gross value of completed requests (sales volume, NOT revenue or profit). */
