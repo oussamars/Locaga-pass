@@ -109,6 +109,10 @@ Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/
   - integration: paid amount per status, creation-time query scoped by organization;
   - E2E: estimate before completion, paid amount after;
   - full E2E suite green 4 runs in a row.
+- [x] Favicon + iOS home-screen icon (`src/app/icon.svg`, `src/app/apple-icon.png`, from the LOCAGA mark on navy): found during the Chrome walkthrough (blank tab icon, 404 in the console on every page); smoke test added
+- [x] Manual-style walkthrough in real Google Chrome:
+  - local production build: 29/29 checks covering guest phone and admin laptop flows (login, live banner, confirm/complete/reject, amounts, My requests, lookup, new property + photo upload + publish, QR + welcome card, analytics, sign out), with no console errors or CSP violations;
+  - production, guest side: all checks passed
 
 ## Postponed (not scheduled)
 External partner / affiliate system — see PRD. Do not implement without explicit owner approval.

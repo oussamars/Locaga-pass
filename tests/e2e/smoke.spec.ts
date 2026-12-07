@@ -16,6 +16,20 @@ test("home page renders without horizontal overflow", async ({ page }) => {
   expect(overflow).toBe(false);
 });
 
+test("the site has a favicon and a home-screen icon (no 404 in the browser console)", async ({ page, request }) => {
+  await page.goto("/p/k7m2q9xdpa");
+  await expect(page.locator('link[rel="icon"]'), "no <link rel=icon> on the page").not.toHaveCount(0);
+  await expect(page.locator('link[rel="apple-touch-icon"]'), "no <link rel=apple-touch-icon>").not.toHaveCount(0);
+  const icon = await page.locator('link[rel="icon"]').first().getAttribute("href");
+  const apple = await page.locator('link[rel="apple-touch-icon"]').first().getAttribute("href");
+  for (const [href, type] of [[icon, "image/svg+xml"], [apple, "image/png"]] as const) {
+    expect(href, type).toBeTruthy();
+    const res = await request.get(href!);
+    expect(res.status(), href!).toBe(200);
+    expect(res.headers()["content-type"], href!).toContain(type);
+  }
+});
+
 test("security headers are present on guest, staff, error and API responses", async ({ request }) => {
   // Includes a 404 and an API route: the headers must not depend on the page rendering successfully.
   for (const path of ["/p/k7m2q9xdpa", "/login", "/p/zzzzzzzzzz", "/api/health"]) {
