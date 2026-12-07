@@ -1,0 +1,89 @@
+import type { Metadata } from "next";
+import { Plus, Star } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { PublishBadge } from "@/components/admin/catalog-badges";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { getDb } from "@/db/client";
+import { formatMad } from "@/lib/money";
+import { requireRole } from "@/server/auth";
+import { listServicesForAdmin } from "@/server/catalog";
+
+export const metadata: Metadata = { title: "Services" };
+
+const CATEGORY = { activity: "Activities & excursions", car_rental: "Car rental", transfer: "Transfers", home_service: "Home services" } as const;
+const UNIT: Record<string, string> = { per_day: "/ day", per_person: "/ person", per_trip: "/ trip", flat: "", on_request: "" };
+
+export default async function ServicesPage() {
+  const actor = await requireRole("admin");
+  const rows = await listServicesForAdmin(getDb(), actor.organizationId);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl">Services</h1>
+          <p className="text-muted-foreground">The catalogue shown to guests on every published property.</p>
+        </div>
+        <Button asChild>
+          <Link href="/admin/services/new">
+            <Plus aria-hidden /> New service
+          </Link>
+        </Button>
+      </div>
+
+      {(Object.keys(CATEGORY) as Array<keyof typeof CATEGORY>).map((category) => {
+        const items = rows.filter((r) => r.category === category);
+        if (items.length === 0) return null;
+        return (
+          <section key={category} className="space-y-2">
+            <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">{CATEGORY[category]}</h2>
+            <div className="overflow-hidden rounded-xl border bg-card">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-16" />
+                    <TableHead>Service</TableHead>
+                    <TableHead>Provider</TableHead>
+                    <TableHead className="text-right">Price from</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {items.map((s) => (
+                    <TableRow key={s.id} className="relative">
+                      <TableCell>
+                        <div className="relative size-10 overflow-hidden rounded-md bg-secondary">
+                          {s.image && <Image src={s.image} alt="" fill sizes="40px" className="object-cover" />}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Link href={`/admin/services/${s.id}`} className="font-medium after:absolute after:inset-0 hover:underline">
+                          {s.title.en || s.title.fr}
+                        </Link>
+                        {s.featured && (
+                          <span className="ml-2 inline-flex items-center gap-1 text-xs text-amber-700">
+                            <Star className="size-3 fill-current" aria-hidden /> Featured
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{s.provider ?? "—"}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {s.priceFromMinor === null || s.priceUnit === "on_request" ? "On request" : `${formatMad(s.priceFromMinor, { cents: false })} ${UNIT[s.priceUnit]}`}
+                      </TableCell>
+                      <TableCell>
+                        <PublishBadge status={s.status} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </section>
+        );
+      })}
+      {rows.length === 0 && <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">No services yet.</p>}
+    </div>
+  );
+}

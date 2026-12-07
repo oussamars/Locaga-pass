@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Next.js 16 Proxy (formerly "middleware"). Runs only on staff routes (/admin, /login).
+ * Next.js 16 Proxy (formerly "middleware"). Runs only on staff routes (/admin, /print, /login).
  *
  * 1. Refreshes the Supabase session cookie when the access token is about to expire.
  * 2. Optimistic redirect: no session → /login. This is a UX convenience, NOT the
@@ -37,7 +37,7 @@ export async function proxy(request: NextRequest) {
   const isSignedIn = Boolean(data?.claims?.sub);
   const { pathname } = request.nextUrl;
 
-  if (!isSignedIn && pathname.startsWith("/admin")) {
+  if (!isSignedIn && (pathname.startsWith("/admin") || pathname.startsWith("/print"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = `?next=${encodeURIComponent(pathname)}`;
@@ -49,5 +49,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/login"],
+  matcher: ["/admin/:path*", "/print/:path*", "/login"],
 };

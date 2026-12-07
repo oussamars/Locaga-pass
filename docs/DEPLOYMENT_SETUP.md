@@ -10,11 +10,11 @@
 |---|---|---|
 | A | Create the Supabase cloud project | ✅ Done |
 | B | Deploy on Vercel (`https://locaga-pass.vercel.app`) | ✅ Done |
-| C | Connect Vercel to Supabase (environment variables) | ⏳ To do (owner) |
+| C | Connect Vercel to Supabase (environment variables) | ✅ Done |
 | D | Create the tables and demo data in the cloud database | ⏳ To do (owner), after C |
 | E | Verify production (route checklist + smoke test) | ⏳ After D |
 
-> Until C and D are done, `/api/health` and `/` work, but `/p/…`, `/login` and `/admin` return **500**: the app has no database settings yet, and the cloud database is still empty.
+> Part C is verified: `/login` loads and `/admin` redirects to it. Until Part D is done, guest pages `/p/…` return **500** because the cloud database has no tables yet.
 
 ---
 
@@ -96,7 +96,7 @@ Prerequisite: the code is pushed to GitHub (`git push origin main`).
 
 ---
 
-## 4. Part C — Connect Vercel to Supabase ⏳ To do
+## 4. Part C — Connect Vercel to Supabase ✅ Done
 
 1. Vercel → your project → **Settings → Environment Variables**.
 2. Add each variable below for the **Production** and **Preview** environments:
@@ -153,6 +153,15 @@ Store the admin password in your password manager — it is the one you'll use i
 **D3. Re-running later:** the seed is idempotent. Running it again resets the demo content (properties, services, admin account) to the initial state. It deletes and recreates the demo organization, so **every request and analytics event in production is wiped**. Do it on purpose only (e.g. the morning of the demo).
 
 **D4. When the schema changes in a future milestone**, run `npx supabase db push` again: it only applies new migration files.
+
+| Milestone | Migration file | What it does |
+|---|---|---|
+| M2 | `…_init_schema.sql` | All tables + Row Level Security |
+| M5 | `…_storage_media_bucket.sql` | Public `media` bucket for admin photo uploads (5 MB, images only) |
+
+If you run Part D **after** merging M5, `db push` applies both at once. If you ran it before, run `npx supabase db push` once more after merging M5.
+
+**D5. The QR codes encode `NEXT_PUBLIC_APP_URL`.** It must be `https://locaga-pass.vercel.app` (no trailing slash) in Vercel *before* you print welcome cards. Changing the domain later breaks printed cards.
 
 ---
 

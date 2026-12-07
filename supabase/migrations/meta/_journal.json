@@ -8,6 +8,13 @@
       "when": 1796597150063,
       "tag": "20261206224550_init_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796639262775,
+      "tag": "20261207102742_storage_media_bucket",
+      "breakpoints": true
     }
   ]
 }

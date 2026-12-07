@@ -58,6 +58,12 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - **Admin:** `src/app/admin/layout.tsx` guards all `/admin` pages with `requireRole`; the status action re-checks with `requireRoleForAction` and scopes by organization. Final amounts typed in MAD are parsed with `madToMinor`.
 - **Privacy:** the guest status page shows no name/phone/email and only resolves a reference on its own property.
 
+## Catalogue management & QR (M5)
+- **Server:** `src/server/catalog.ts` — org-scoped CRUD; explicit column allow-lists (no spreading of input); `publicSlug` generated once on creation and never updatable.
+- **Forms:** parsed by `src/lib/catalog-input.ts` (pure, tested). Admin forms submit through `startTransition` instead of `<form action>` so React 19 doesn't reset fields on validation errors.
+- **Media:** client resizes (canvas → WebP, ≤ 2000 px) → `POST /api/admin/media` (admin-only, magic-byte type detection, ≤ 4 MB under Vercel's 4.5 MB limit) → public bucket `media/{organizationId}/{uuid}.webp`. No storage policies: browsers can read public objects but never write. Next image optimizer allows only `…/storage/v1/object/public/media/**`; `dangerouslyAllowLocalIP` is enabled only when Supabase is local.
+- **QR:** `src/lib/qr.ts` (`qrcode`): property URL = `NEXT_PUBLIC_APP_URL` + `/p/{slug}`; Wi-Fi payload `WIFI:T:WPA;S:…;P:…;;` with escaping. Printable card at `/print/properties/[id]/card` (outside the admin shell, still `requireRole`).
+
 ## Data model (summary — authoritative schema: `src/db/schema.ts`)
 All tenant tables carry `organization_id`.
 - `organizations`, `profiles` (user ↔ org, role `admin`; a `staff` role can be added later)

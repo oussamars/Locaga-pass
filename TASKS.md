@@ -54,9 +54,13 @@ Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/
 - [x] Atomic transitions (conditional UPDATE + history in one transaction; database clock for all timestamps)
 **AC:** Workflow 2 end-to-end; bad dates / unpublished service / injected price / invalid transition rejected; rate limit enforced (shown as a form message, since it's a server action rather than an HTTP 429). ✅
 
-## M5 — Admin catalogue, QR, welcome card
-Properties CRUD (guide editor, cover + gallery upload, publish toggle, preview), services CRUD (category fields, price, publish, featured, order), QR download, printable welcome card (property QR + Wi-Fi QR).
-**AC:** Workflow 1 with a real phone on the deployed URL.
+## M5 — Admin catalogue, QR, welcome card ✅ (pending real-phone scan on production)
+- [x] Properties: list (cover, status, request count), create, edit (basics, FR/EN welcome, photos, Wi-Fi, times, rooms, support WhatsApp, full FR/EN guide, contacts), draft / published / archived
+- [x] Services: list by category, create, edit (FR/EN texts, inclusions, price + unit in MAD, facts, photo, featured, order, draft / published)
+- [x] Photo upload: browser resize → WebP ≤ 2000 px → `/api/admin/media` (admin-only, magic-byte check, ≤ 4 MB) → Supabase Storage bucket `media` (migration `…_storage_media_bucket.sql`); saved URLs must belong to the org's folder or `/demo/`
+- [x] QR panel (immutable slug), PNG download, printable bilingual A6 welcome card with property QR + Wi-Fi QR (decoded and verified with an independent QR reader)
+- [x] Writable columns allow-listed (a test proved spreading input could overwrite the QR slug)
+**AC:** Workflow 1 with a real phone on the deployed URL (needs Part D + `db push` of the new migration).
 
 ## M6 — Analytics
 KPIs + charts from SQL aggregates (7/30 days): visits, views, requests, confirmation & completion rates, gross sales volume, by category/property, daily trend; explicit labels (sales volume ≠ revenue ≠ profit).

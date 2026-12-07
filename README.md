@@ -49,4 +49,6 @@ Guest pages: `/p/k7m2q9xdpa` (Océan), `/p/t4hz8n3wve` (Terrasse), `/p/f9r2c6jmu
 
 Try the request flow: open a service on a guest page → fill the form → "Envoyer" → you land on the status page with a reference. Then sign in at `/login` → **Requests** → open it → Confirm → Complete with a final amount → the guest's status page shows "Terminée".
 
+Manage the catalogue: `/admin/properties` (create → publish → **Print welcome card**) and `/admin/services`. Photos uploaded locally go to the local Supabase Storage (`npm run db:reset` also recreates the bucket).
+
 The full demo script is added in M8.
