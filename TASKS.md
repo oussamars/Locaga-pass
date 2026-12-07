@@ -82,10 +82,11 @@ Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/
 
 ## M8 — Hardening & demo readiness ✅ (owner: real-device pass, Part E, rehearsal)
 - [x] Security review: entry-point inventory (all admin paths guarded, public ones validated + rate-limited), secret scan, `npm audit` (prod: 0), security headers (CSP, frame-ancestors, nosniff, referrer, permissions) verified by tests incl. no CSP violations, rate-limit table self-cleaning; accepted risks documented in ARCHITECTURE.md
-- [x] `npm run test:prod`: smoke + guest + accessibility E2E against production (DB/admin tests skip) — 47 passed before the M8 deploy
+- [x] `npm run test:prod`: smoke + guest + accessibility E2E against production (DB/admin tests skip) — 47 passed before the M8 deploy; **59 passed, 5 expected skips after it** (headers, CSP enforcement, clickjacking)
 - [x] Backup demo videos: `npm run demo:video` (guest on iPhone + admin on laptop), tested locally
 - [x] README demo kit: links/accounts, 12-minute script with key messages, likely questions, day-before & morning checklists, reset procedure, fallback plan, real-device checklist
-- [ ] Owner: real-device pass (iPhone Safari + Android Chrome), Part E, two timed rehearsals, printed cards
+- [x] Owner: Part E production verification (incl. security-header incident E1, region `dub1`)
+- [ ] Owner: real-device pass (iPhone Safari + Android Chrome), two timed rehearsals, printed cards
 **AC:** full demo script runs twice on production without intervention (owner rehearsal).
 
 ## Postponed (not scheduled)

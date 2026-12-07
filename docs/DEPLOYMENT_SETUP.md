@@ -12,9 +12,9 @@
 | B | Deploy on Vercel (`https://locaga-pass.vercel.app`) | ✅ Done |
 | C | Connect Vercel to Supabase (environment variables) | ✅ Done |
 | D | Create the tables and demo data in the cloud database | ✅ Done (both migrations + seed, TLS, pooler transaction mode) |
-| E | Verify production (route checklist + smoke test) | ⏳ In progress (owner). Manual route checks passed. **Blocked on redeploy:** security headers missing in production (see [E1](#e1-incident-security-headers-missing-in-production-2026-12-07)); not complete until `npm run test:prod` passes after the M8 deploy |
+| E | Verify production (route checklist + smoke test) | ✅ Done (2026-12-07): manual route checks passed; M8 deployed (`925bf68`); functions in Dublin (`dub1`); `npm run test:prod` 59 passed, 5 expected skips |
 
-> Parts A–D are done and verified. Production serves guest pages from the cloud database.
+> Parts A–E are done and verified. Production serves guest pages from the cloud database.
 
 ---
 
@@ -174,7 +174,7 @@ If you run Part D **after** merging M5, `db push --remote` applies both at once.
 
 ---
 
-## 6. Part E — Verify production ⏳ In progress
+## 6. Part E — Verify production ✅ Done
 
 **Recommended first: move Vercel Functions next to the database.** Production currently runs in Frankfurt (`fra1`, seen in the `x-vercel-id` response header) while the database is in Ireland (`eu-west-1`). Every query crosses Europe; pages make several. Vercel → **Settings → Functions → Function Region → Dublin (`dub1`)** → **Redeploy**. Check afterwards: `curl -sI https://locaga-pass.vercel.app/p/k7m2q9xdpa | grep x-vercel-id` should show `::dub1::`.
 
@@ -196,7 +196,7 @@ Automated checks from your laptop (smoke + guest pages + accessibility; database
 npm run test:prod
 ```
 
-### E1. Incident: security headers missing in production (2026-12-07)
+### E1. Incident: security headers missing in production (2026-12-07) ✅ Resolved
 
 **Symptom.** `npm run test:prod`: 15 passed, 1 skipped, 1 failed (`tests/e2e/smoke.spec.ts` security headers: `content-security-policy` is `undefined`). `curl -D -` on `/p/k7m2q9xdpa` and `/login` confirmed: `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` absent; only `Strict-Transport-Security` (which Vercel adds to every `*.vercel.app` response) present.
 
@@ -224,17 +224,22 @@ curl -s -D - -o /dev/null https://locaga-pass.vercel.app/login | grep -iE "conte
 #   → five security headers; CSP ends with "upgrade-insecure-requests"; x-vercel-id shows ::dub1:: once the region is switched
 npm run test:prod     # expected: all pass except the DB-dependent skips
 ```
+**Result after redeploying M8 (`925bf68`), 2026-12-07:**
+- **`curl /login`:** all five headers present; the CSP ends with `upgrade-insecure-requests`; `x-vercel-id: cdg1::dub1::…`, so functions now run in Dublin, next to the database.
+- **`npm run test:prod`:** 59 passed, 5 skipped, 0 failed.
+  - Passed: the header, CSP enforcement and clickjacking tests on all three browsers.
+  - Skipped, as expected: the page-view test, which needs the database (3), and the two staff accessibility tests, which need the admin password (2).
 In the browser: guest page photos, the Wi-Fi copy, a service request, admin login, the photo upload and the analytics chart all still work (DevTools Console shows no "Refused to…" messages).
 
 Checklist:
 - [x] Supabase project created; sign-ups disabled (Part A)
 - [x] Vercel production deployment is **Ready**; `/api/health` returns `ok` (Part B)
-- [ ] Node.js 24.x selected; function region close to the Supabase region
-- [ ] Environment variables added for Production + Preview; redeployed (Part C)
+- [x] Node.js 24.x selected; function region close to the Supabase region
+- [x] Environment variables added for Production + Preview; redeployed (Part C)
 - [x] Tables created (`db push --remote`, both migrations verified)
 - [x] Demo data seeded (Part D2)
-- [ ] Route table above checked on a real phone (Part E)
-- [ ] M8 deployed; security headers present in production; `npm run test:prod` fully green (E1)
+- [x] Route table above checked on a real phone (Part E)
+- [x] M8 deployed; security headers present in production; `npm run test:prod` fully green (E1)
 
 ---
 
