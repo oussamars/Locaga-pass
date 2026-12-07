@@ -51,4 +51,6 @@ Try the request flow: open a service on a guest page → fill the form → "Envo
 
 Manage the catalogue: `/admin/properties` (create → publish → **Print welcome card**) and `/admin/services`. Photos uploaded locally go to the local Supabase Storage (`npm run db:reset` also recreates the bucket).
 
+Analytics: `/admin/analytics` (7 / 30 / 90 days). The seed includes a deterministic 60-day demo history, so charts are meaningful right after `npm run db:reset`.
+
 The full demo script is added in M8.

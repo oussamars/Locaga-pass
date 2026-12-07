@@ -9,7 +9,7 @@ const ITEMS = [
   { href: "/admin/requests", label: "Requests", icon: Inbox, badge: true },
   { href: "/admin/properties", label: "Properties", icon: Building2 },
   { href: "/admin/services", label: "Services", icon: ConciergeBell },
-  { href: null, label: "Analytics", icon: BarChart3, soon: "M6" },
+  { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
 ] as const;
 
 /** Admin sidebar navigation (horizontal on small screens). */
@@ -19,14 +19,6 @@ export function AdminNav({ newCount }: { newCount: number }) {
     <nav aria-label="Admin" className="flex gap-1 overflow-x-auto lg:flex-col">
       {ITEMS.map((item) => {
         const Icon = item.icon;
-        if (!item.href) {
-          return (
-            <span key={item.label} className="flex min-h-10 shrink-0 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground/60" title={`Coming in ${item.soon}`}>
-              <Icon className="size-4" aria-hidden /> {item.label}
-              <span className="ml-auto text-[0.65rem] font-semibold tracking-wide uppercase">soon</span>
-            </span>
-          );
-        }
         const active = "exact" in item && item.exact ? pathname === item.href : pathname.startsWith(item.href);
         return (
           <Link

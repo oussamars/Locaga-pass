@@ -147,7 +147,7 @@ SEED_ALLOW_REMOTE=1 \
 SEED_DEMO_PASSWORD="<a strong password, 12+ characters>" \
 npm run db:seed
 ```
-Expected output ends with `✔ Demo data ready` and lists `admin@locaga.demo` and the guest pages.
+Expected output includes `History: 60 days, … requests` and ends with `✔ Demo data ready`, listing `admin@locaga.demo` and the guest pages.
 Store the admin password in your password manager — it is the one you'll use in the demo.
 
 **D3. Re-running later:** the seed is idempotent. Running it again resets the demo content (properties, services, admin account) to the initial state. It deletes and recreates the demo organization, so **every request and analytics event in production is wiped**. Do it on purpose only (e.g. the morning of the demo).

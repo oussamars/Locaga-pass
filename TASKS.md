@@ -62,14 +62,17 @@ Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/
 - [x] Writable columns allow-listed (a test proved spreading input could overwrite the QR slug)
 **AC:** Workflow 1 with a real phone on the deployed URL (needs Part D + `db push` of the new migration).
 
-## M6 — Analytics
-KPIs + charts from SQL aggregates (7/30 days): visits, views, requests, confirmation & completion rates, gross sales volume, by category/property, daily trend; explicit labels (sales volume ≠ revenue ≠ profit).
-**AC:** numbers match fixture expectations; completing a request updates figures.
+## M6 — Analytics ✅
+- [x] `/admin/analytics`: range filter (7 / 30 / 90 days, Agadir calendar days), 4 KPI tiles with change vs previous period, daily trend (one metric at a time: visitors / requests / sales) with crosshair tooltip + data table, guest-journey funnel, completed sales by category / property, top services, "how these numbers are calculated"
+- [x] `src/server/analytics.ts`: SQL aggregates, org-scoped; definitions documented in code and on the page (sales volume ≠ revenue ≠ profit)
+- [x] Chart colour validated with the dataviz skill's validator (LOCAGA navy fails as a data colour → Atlantic blue `#1d6fa3`); single hue, no dual axis, values printed on bars
+- [x] Deterministic 60-day demo history in the seed (`scripts/seed-history.ts`, moved forward from M7) + a fixed open pipeline (2 new today, 2 confirmed yesterday)
+**AC:** numbers match hand-computed fixtures (integration test); completing a request updates the dashboard (E2E). ✅
 
 ## M7 — Experience & operations polish (reallocated from the postponed partner milestone)
 - Guest: refined catalogue browsing (category tabs, featured), skeleton/loading/empty/error states, image performance, FR/EN copy review, accessibility pass.
 - Admin: inbox auto-refresh + new-request indicator, internal notes on requests, WhatsApp message templates (confirm / reject / reminder), consistent empty/error states.
-- Demo data: realistic 30-day request history so analytics tell a story.
+- Demo data: ✅ done in M6 (60-day deterministic history).
 **AC:** Lighthouse mobile ≥ 90 (performance, accessibility) on guest home; all admin lists have loading/empty/error states; demo history renders meaningful charts.
 
 ## M8 — Hardening & demo readiness

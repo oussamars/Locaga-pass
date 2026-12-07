@@ -64,6 +64,12 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - **Media:** client resizes (canvas → WebP, ≤ 2000 px) → `POST /api/admin/media` (admin-only, magic-byte type detection, ≤ 4 MB under Vercel's 4.5 MB limit) → public bucket `media/{organizationId}/{uuid}.webp`. No storage policies: browsers can read public objects but never write. Next image optimizer allows only `…/storage/v1/object/public/media/**`; `dangerouslyAllowLocalIP` is enabled only when Supabase is local.
 - **QR:** `src/lib/qr.ts` (`qrcode`): property URL = `NEXT_PUBLIC_APP_URL` + `/p/{slug}`; Wi-Fi payload `WIFI:T:WPA;S:…;P:…;;` with escaping. Printable card at `/print/properties/[id]/card` (outside the admin shell, still `requireRole`).
 
+## Analytics (M6)
+- **Queries:** `src/server/analytics.ts` — one SQL pass per block (KPIs for current + previous period, daily series via `generate_series`, breakdowns with `FILTER`), all scoped by organization. Days are `Africa/Casablanca` calendar days (`created_at at time zone …`).
+- **Definitions:** visitors = distinct anonymous sessions with a page view; requests/confirmed/completed = requests created in the period by current status; completed sales (gross) = final amounts of requests completed in the period.
+- **UI:** stat tiles and ranked bars are plain HTML; only the daily trend uses Recharts (via shadcn `chart`). Chart rules from the dataviz skill: one validated hue (`--chart-1: #1d6fa3`), no dual axis (metric switch instead), hairline solid grid, values at bar tips, a data table mirroring the chart.
+- **Demo history:** `scripts/seed-history.ts` — seeded PRNG, fictional guests (+44 7700 900xxx drama-reserved numbers), `REQ-D…` references (real references never contain 0/1, so they can't collide).
+
 ## Data model (summary — authoritative schema: `src/db/schema.ts`)
 All tenant tables carry `organization_id`.
 - `organizations`, `profiles` (user ↔ org, role `admin`; a `staff` role can be added later)

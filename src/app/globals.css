@@ -45,12 +45,17 @@
   --input: rgb(8 54 82 / 0.2);
   --ring: var(--navy-2);
   --radius: 0.75rem;
-  /* Chart palette (refined with the dataviz skill in M6) */
-  --chart-1: var(--navy);
+  /* Charts (M6, dataviz skill). Analytics uses ONE sequential hue: "Atlantic blue",
+     a lighter step of the navy family. LOCAGA navy itself FAILS the chart checks
+     (OKLCH L 0.32, C 0.07: reads as text-black/gray) — validated with
+     dataviz/scripts/validate_palette.js on the white card surface:
+     L 0.43–0.78 ✓, chroma ≥ 0.10 ✓, contrast ≥ 3:1 ✓. Other slots are unused for now. */
+  --chart-1: #1d6fa3;
   --chart-2: var(--gold);
   --chart-3: #b4532c;
   --chart-4: #4f8a8b;
   --chart-5: var(--sand);
+  --chart-grid: #e7e4de; /* hairline grid, one step off the white card */
   --sidebar: #ffffff;
   --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--navy);
@@ -102,6 +107,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-chart-grid: var(--chart-grid);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);

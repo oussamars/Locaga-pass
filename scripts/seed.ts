@@ -10,6 +10,7 @@ import { createDb } from "../src/db/client";
 import { organizations, profiles, properties, services } from "../src/db/schema";
 import { createSupabaseAdminClient } from "../src/lib/supabase/admin";
 import { DEMO_USERS, ORG, PROPERTIES, SERVICES, SUPPORT_WHATSAPP } from "./seed-data";
+import { HISTORY_DAYS, seedHistory } from "./seed-history";
 
 const LOCAL_DEFAULT_PASSWORD = "LocagaDemo-2026";
 
@@ -55,11 +56,27 @@ async function main() {
     }
 
     // 4) Services
+    const serviceRows = [];
     for (const s of SERVICES) {
       const { key, ...service } = s;
       void key; // fixture key is only used inside seed-data
-      await tx.insert(services).values({ status: "published", ...service, organizationId: orgId });
+      const [row] = await tx
+        .insert(services)
+        .values({ status: "published", ...service, organizationId: orgId })
+        .returning({ id: services.id, category: services.category, priceFromMinor: services.priceFromMinor, priceUnit: services.priceUnit, status: services.status });
+      serviceRows.push(row!);
     }
+
+    // 4b) Demo history for the analytics dashboard (deterministic, fictional guests)
+    const historyStats = await seedHistory(tx, {
+      organizationId: orgId,
+      properties: [
+        { id: propertyIds.get("ocean")!, weight: 1 },
+        { id: propertyIds.get("terrace")!, weight: 0.6 },
+      ],
+      services: serviceRows,
+    });
+    console.log(`  History: ${HISTORY_DAYS} days, ${historyStats.events} analytics events, ${historyStats.requests} requests`);
 
     // 5) Auth users + profiles
     for (const u of DEMO_USERS) {

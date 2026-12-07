@@ -29,7 +29,12 @@ export default async function AdminOverview() {
     <div className="space-y-8">
       <div>
         <h1 className="font-display text-3xl">Bonjour, {actor.displayName}</h1>
-        <p className="text-muted-foreground">What needs your attention today. Full analytics arrive in M6.</p>
+        <p className="text-muted-foreground">
+          What needs your attention today.{" "}
+          <Link href="/admin/analytics" className="font-medium text-primary hover:underline">
+            See analytics →
+          </Link>
+        </p>
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
