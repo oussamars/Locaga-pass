@@ -10,7 +10,8 @@ import { ServiceDiscountBadge, ServicePrice } from "@/components/guest/service-p
 import { localized, type Locale } from "@/i18n/locale";
 import { loadProperty, loadServices, safeWhatsappLink } from "../data";
 
-const CATEGORIES = ["activity", "car_rental", "transfer", "home_service"] as const;
+// Car rental first: it is LOCAGA's main service (chips and the "All" list follow this order).
+const CATEGORIES = ["car_rental", "activity", "transfer", "home_service"] as const;
 type Category = (typeof CATEGORIES)[number];
 
 function parseCategory(value: string | string[] | undefined): Category | null {
@@ -31,7 +32,9 @@ export default async function ServicesPage({ params, searchParams }: PageProps<"
     getTranslations("common"),
     getTranslations("help"),
   ]);
-  const visible = category ? all.filter((s) => s.category === category) : all;
+  const visible = category
+    ? all.filter((s) => s.category === category)
+    : all.toSorted((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category));
   const available = CATEGORIES.filter((c) => all.some((s) => s.category === c));
   const base = `/p/${slug}`;
   const helpHref = safeWhatsappLink(property.supportWhatsapp, th("whatsappMessage", { property: property.name }));

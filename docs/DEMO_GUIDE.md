@@ -98,7 +98,7 @@ Rule of thumb: **they hold the phone, you drive the laptop.** Let silence happen
 
 ### Step 3: The guest asks for a service (2 min)
 - **Do, on their phone:**
-  1. Home → **Vivez Agadir autrement** → *Dromadaires au coucher du soleil*.
+  1. Home → scroll past **LOCAGA Cars** (shown first: it's LOCAGA's main service) → **Vivez Agadir autrement** → *Dromadaires au coucher du soleil*.
   2. 2 people, any name, a WhatsApp number.
   3. **Envoyer**.
 - **Point out:**

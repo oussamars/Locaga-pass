@@ -139,6 +139,70 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
           </Link>
         )}
 
+        {/* ─── Cars ─── */}
+        {cars.length > 0 && (
+          <section aria-labelledby="cars">
+            <SectionHeader id="cars" eyebrow={t("carsEyebrow")} title={t("carsTitle")} />
+            <ul className="grid grid-cols-2 gap-3">
+              {cars.map((c) => (
+                <li key={c.id} className="relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+                  <Photo src={c.image} alt="" className="h-32" sizes="(max-width: 448px) 50vw, 224px" />
+                  <ServiceDiscountBadge service={c} className="absolute top-2 left-2" />
+                  <div className="flex flex-1 flex-col p-3.5">
+                    <h3 className="font-bold">{localized(c.title, locale)}</h3>
+                    <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      {typeof c.attributes.seats === "number" && (
+                        <span className="flex items-center gap-1">
+                          <Users className="size-3.5" aria-hidden />
+                          {c.attributes.seats}
+                        </span>
+                      )}
+                      {(c.attributes.gearbox === "manual" || c.attributes.gearbox === "automatic") && (
+                        <span className="flex items-center gap-1">
+                          <Settings2 className="size-3.5" aria-hidden />
+                          {ts(`gearbox_${c.attributes.gearbox}`)}
+                        </span>
+                      )}
+                      {c.attributes.airConditioning === true && (
+                        <span className="flex items-center gap-1">
+                          <Snowflake className="size-3.5" aria-hidden />
+                          <span className="sr-only">{ts("airConditioning")}</span>
+                          <span aria-hidden>A/C</span>
+                        </span>
+                      )}
+                    </p>
+                    <p className="mt-3 text-sm">{price(c)}</p>
+                    <Link href={serviceHref(c)} className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-3 text-sm font-bold text-on-primary hover:bg-primary-hover">
+                      {t("request")}
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 px-1">
+              <Reassurance>{t("carsReassurance")}</Reassurance>
+            </div>
+          </section>
+        )}
+
+        {/* ─── How it works ─── */}
+        <section aria-labelledby="how" className="rounded-[var(--radius-card)] bg-surface-2 p-5">
+          <h2 id="how" className="font-display text-2xl">{t("howTitle")}</h2>
+          <ol className="mt-4 space-y-4">
+            {([1, 2, 3] as const).map((n) => (
+              <li key={n} className="flex gap-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-on-primary">{n}</span>
+                <p className="pt-1 text-sm">
+                  <span className="font-bold">{t(`howStep${n}Title`)}</span> {t(`howStep${n}`)}
+                </p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-4">
+            <Reassurance>{tc("noCommitment")}</Reassurance>
+          </div>
+        </section>
+
         {/* ─── Experiences ─── */}
         {featured && (
           <section aria-labelledby="experiences">
@@ -187,70 +251,6 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
                 ))}
               </ul>
             )}
-          </section>
-        )}
-
-        {/* ─── How it works ─── */}
-        <section aria-labelledby="how" className="rounded-[var(--radius-card)] bg-surface-2 p-5">
-          <h2 id="how" className="font-display text-2xl">{t("howTitle")}</h2>
-          <ol className="mt-4 space-y-4">
-            {([1, 2, 3] as const).map((n) => (
-              <li key={n} className="flex gap-3">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-on-primary">{n}</span>
-                <p className="pt-1 text-sm">
-                  <span className="font-bold">{t(`howStep${n}Title`)}</span> {t(`howStep${n}`)}
-                </p>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-4">
-            <Reassurance>{tc("noCommitment")}</Reassurance>
-          </div>
-        </section>
-
-        {/* ─── Cars ─── */}
-        {cars.length > 0 && (
-          <section aria-labelledby="cars">
-            <SectionHeader id="cars" eyebrow={t("carsEyebrow")} title={t("carsTitle")} />
-            <ul className="grid grid-cols-2 gap-3">
-              {cars.map((c) => (
-                <li key={c.id} className="relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
-                  <Photo src={c.image} alt="" className="h-32" sizes="(max-width: 448px) 50vw, 224px" />
-                  <ServiceDiscountBadge service={c} className="absolute top-2 left-2" />
-                  <div className="flex flex-1 flex-col p-3.5">
-                    <h3 className="font-bold">{localized(c.title, locale)}</h3>
-                    <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                      {typeof c.attributes.seats === "number" && (
-                        <span className="flex items-center gap-1">
-                          <Users className="size-3.5" aria-hidden />
-                          {c.attributes.seats}
-                        </span>
-                      )}
-                      {(c.attributes.gearbox === "manual" || c.attributes.gearbox === "automatic") && (
-                        <span className="flex items-center gap-1">
-                          <Settings2 className="size-3.5" aria-hidden />
-                          {ts(`gearbox_${c.attributes.gearbox}`)}
-                        </span>
-                      )}
-                      {c.attributes.airConditioning === true && (
-                        <span className="flex items-center gap-1">
-                          <Snowflake className="size-3.5" aria-hidden />
-                          <span className="sr-only">{ts("airConditioning")}</span>
-                          <span aria-hidden>A/C</span>
-                        </span>
-                      )}
-                    </p>
-                    <p className="mt-3 text-sm">{price(c)}</p>
-                    <Link href={serviceHref(c)} className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-3 text-sm font-bold text-on-primary hover:bg-primary-hover">
-                      {t("request")}
-                    </Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-3 px-1">
-              <Reassurance>{t("carsReassurance")}</Reassurance>
-            </div>
           </section>
         )}
 

@@ -51,6 +51,17 @@ test.describe("guest portal — French phone", () => {
     await expect(page.getByRole("heading", { name: "Quad dans les dunes" })).toHaveCount(0);
   });
 
+  test("cars come first: above experiences on home, first in the catalogue", async ({ page }) => {
+    await page.goto(OCEAN);
+    const order = await page.locator("main > section").evaluateAll((els) => els.map((el) => el.getAttribute("aria-labelledby")));
+    expect(order).toEqual(["essentials", "cars", "how", "experiences", "stay-services", "apartment"]);
+
+    await page.goto(`${OCEAN}/services`);
+    const chips = page.getByRole("navigation", { name: "Filtrer par catégorie" }).getByRole("link");
+    await expect(chips.nth(1)).toHaveText("Voitures");
+    await expect(page.locator("main li").first().getByText("Voitures", { exact: true })).toBeVisible();
+  });
+
   test("service detail shows the request form", async ({ page }) => {
     await page.goto(OCEAN);
     await page.getByRole("link", { name: /Dromadaires au coucher du soleil/ }).click();
