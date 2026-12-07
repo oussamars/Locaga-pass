@@ -4,3 +4,5 @@ MVP demo images. Sources were not tracked for the internal demo; replace or veri
 
 Required attribution (Creative Commons licence):
 - `car-sandero.jpg` — "2021 Dacia Sandero Stepway Prestige TCE 1.0 Front" by Vauxford, CC BY-SA 4.0, via Wikimedia Commons: https://commons.wikimedia.org/wiki/File:2021_Dacia_Sandero_Stepway_Prestige_TCE_1.0_Front.jpg (resized)
+
+Added for the demo, source not tracked (verify or replace before public use): `Parapente_locaga_service.jpg`, `jetski_locaga_service.jpg`, `baloon_locaga_service.jpg`, `yacht_locaga_service.jpg` (the balloon photo was not taken in Agadir).

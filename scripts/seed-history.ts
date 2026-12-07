@@ -10,10 +10,16 @@
 import { randomUUID } from "node:crypto";
 import type { createDb } from "../src/db/client";
 import { analyticsEvents, requestStatusEvents, serviceRequests } from "../src/db/schema";
-import { estimateMinor } from "../src/lib/request-input";
+import { estimateBreakdown } from "../src/lib/request-input";
 
 type Tx = Parameters<Parameters<ReturnType<typeof createDb>["transaction"]>[0]>[0];
-type SeedService = { id: string; category: "activity" | "car_rental" | "transfer" | "home_service"; priceFromMinor: number | null; priceUnit: "per_day" | "per_person" | "per_trip" | "flat" | "on_request"; status: string };
+type SeedService = { id: string; category: "activity" | "car_rental" | "transfer" | "home_service"; priceFromMinor: number | null; priceUnit: "per_day" | "per_person" | "per_trip" | "flat" | "on_request"; discountBps: number; status: string };
+
+/** Same snapshot as a real request: the discounted estimate, the discount and the normal price. */
+function estimateSnapshot(service: SeedService, input: { startDate: string; endDate: string | null; participants: number | null }) {
+  const b = estimateBreakdown(service, input);
+  return { estimatedAmountMinor: b?.final ?? null, estimatedListAmountMinor: b && b.discountBps > 0 ? b.list : null, discountBps: b?.discountBps ?? 0 };
+}
 
 export const HISTORY_DAYS = 60;
 const DAY = 86_400_000;
@@ -66,7 +72,8 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
             const start = new Date(created + between(1, 4) * DAY).toISOString().slice(0, 10);
             const end = service.category === "car_rental" ? new Date(Date.parse(start) + between(1, 5) * DAY).toISOString().slice(0, 10) : null;
             const participants = service.category === "activity" ? between(1, 4) : service.category === "transfer" ? between(1, 4) : null;
-            const estimate = estimateMinor(service, { startDate: start, endDate: end, participants });
+            const snapshot = estimateSnapshot(service, { startDate: start, endDate: end, participants });
+            const estimate = snapshot.estimatedAmountMinor;
             const ageDays = (now - created) / DAY;
 
             // Outcome depends on age: recent requests are still open.
@@ -97,7 +104,7 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
               startDate: start,
               endDate: end,
               participants,
-              estimatedAmountMinor: estimate,
+              ...snapshot,
               finalAmountMinor: finalAmount,
               confirmedAt,
               completedAt,
@@ -147,7 +154,7 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
       startDate: start,
       endDate: end,
       participants,
-      estimatedAmountMinor: estimateMinor(service, { startDate: start, endDate: end, participants }),
+      ...estimateSnapshot(service, { startDate: start, endDate: end, participants }),
       confirmedAt,
       createdAt: new Date(created),
       updatedAt: new Date(confirmedAt?.getTime() ?? created),

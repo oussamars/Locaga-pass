@@ -102,7 +102,7 @@ async function main() {
       const [row] = await tx
         .insert(services)
         .values({ status: "published", ...service, organizationId: orgId })
-        .returning({ id: services.id, category: services.category, priceFromMinor: services.priceFromMinor, priceUnit: services.priceUnit, status: services.status });
+        .returning({ id: services.id, category: services.category, priceFromMinor: services.priceFromMinor, priceUnit: services.priceUnit, discountBps: services.discountBps, status: services.status });
       serviceRows.push(row!);
     }
 
