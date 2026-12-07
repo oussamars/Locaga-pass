@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LogOut } from "lucide-react";
 import { signOut } from "@/app/login/actions";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { LiveRefresh } from "@/components/admin/live-refresh";
 import { LocagaLogo } from "@/components/brand/locaga-logo";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/db/client";
@@ -23,6 +24,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <span className="rounded-full bg-secondary px-2 py-0.5 text-[0.65rem] font-bold tracking-wide text-secondary-foreground uppercase">Admin</span>
         </div>
         <AdminNav newCount={counts.new} />
+        <LiveRefresh newCount={counts.new} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-end gap-3 border-b bg-card px-6 py-3 text-sm">

@@ -7,7 +7,8 @@ import { formatMad } from "@/lib/money";
 import { requireRole } from "@/server/auth";
 import { completedSalesMinor, countRequestsByStatus, listRequestsForAdmin } from "@/server/requests";
 
-export const metadata: Metadata = { title: "Overview" };
+// Same segment as the admin layout, so its title template doesn't apply here: set it in full.
+export const metadata: Metadata = { title: { absolute: "Overview · LOCAGA Admin" } };
 
 export default async function AdminOverview() {
   const actor = await requireRole("admin");

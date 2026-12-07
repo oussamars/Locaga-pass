@@ -54,7 +54,7 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - **Rate limiting:** `src/server/rate-limit.ts`, atomic UPSERT per fixed window in `rate_limits`; IPs stored only as salted SHA-256.
 
 ## Service requests (M4)
-- **Guest submit:** `src/app/p/[slug]/services/[serviceId]/actions.ts` (Server Action). Slug/service id are identifiers only; both are reloaded (published, same org). Validation in `src/lib/request-input.ts` (shared with the form for hints). Estimate = catalogue price × people / days (`estimateMinor`), computed on the server. Honeypot + Postgres rate limit (5 / 10 min / hashed IP).
+- **Guest submit:** `src/app/p/[slug]/services/[serviceId]/actions.ts` (Server Action). Slug/service id are identifiers only; both are reloaded (published, same org). Validation in `src/lib/request-input.ts` (shared with the form for hints). Estimate = catalogue price × people / days (`estimateMinor`), computed on the server. Honeypot + Postgres rate limit (10 / 10 min / hashed IP — shared Wi-Fi shares one IP).
 - **Lifecycle:** `src/server/requests.ts` — `transitionRequest` reads the current status, checks the state machine, then `UPDATE … WHERE status = current` + history insert in one transaction (concurrent clicks → one winner). Timestamps use the database's `now()` (one clock).
 - **Admin:** `src/app/admin/layout.tsx` guards all `/admin` pages with `requireRole`; the status action re-checks with `requireRoleForAction` and scopes by organization. Final amounts typed in MAD are parsed with `madToMinor`.
 - **Privacy:** the guest status page shows no name/phone/email and only resolves a reference on its own property.
@@ -70,6 +70,12 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - **Definitions:** visitors = distinct anonymous sessions with a page view; requests/confirmed/completed = requests created in the period by current status; completed sales (gross) = final amounts of requests completed in the period.
 - **UI:** stat tiles and ranked bars are plain HTML; only the daily trend uses Recharts (via shadcn `chart`). Chart rules from the dataviz skill: one validated hue (`--chart-1: #1d6fa3`), no dual axis (metric switch instead), hairline solid grid, values at bar tips, a data table mirroring the chart.
 - **Demo history:** `scripts/seed-history.ts` — seeded PRNG, fictional guests (+44 7700 900xxx drama-reserved numbers), `REQ-D…` references (real references never contain 0/1, so they can't collide).
+
+## Polish & operations (M7)
+- **Loading boundaries:** only the guest home has `loading.tsx` (route group `(home)`). A loading boundary makes Next.js stream with HTTP 200 before the page runs, which would turn `notFound()` on service/request pages into soft 404s.
+- **Error boundaries:** `src/app/p/[slug]/error.tsx` (translated, retry + WhatsApp), `src/app/admin/error.tsx`, `src/app/global-error.tsx`.
+- **Live admin:** `LiveRefresh` (client) calls `router.refresh()` every 30 s when the tab is visible and on focus; compares the "new" count with the last value stored in `sessionStorage` (component state is lost when the component is re-created).
+- **Internal notes:** history events with `from_status = to_status` (`addRequestNote`).
 
 ## Data model (summary — authoritative schema: `src/db/schema.ts`)
 All tenant tables carry `organization_id`.

@@ -1,9 +1,10 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 /*
  * Workflow 2 end to end: guest request → admin confirm → complete → guest sees it.
  * Runs on ONE project only (see playwright.config.ts) and in order, because all test
- * traffic shares one IP and the public form is rate-limited (5 per 10 min).
+ * traffic shares one IP and the public form is rate-limited (10 per 10 min).
  */
 test.describe.configure({ mode: "serial" });
 test.use({ locale: "fr-FR" });
@@ -62,6 +63,10 @@ test("guest sends a request; an injected price is ignored by the server", async 
   await expect(page.getByText("1 140 MAD")).toBeVisible(); // server estimate, not 0,01
   await expect(page.getByText("Sara")).toHaveCount(0); // no personal data on the public page
   reference = (await page.getByTestId("request-reference").textContent())!.trim();
+
+  // Accessibility of the status page (axe, WCAG A/AA): no serious or critical violations.
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
 });
 
 test("admin confirms then completes the request with a final amount", async ({ browser }) => {
@@ -69,7 +74,8 @@ test("admin confirms then completes the request with a final amount", async ({ b
   const { page, context } = await adminPage(browser);
   await page.goto("/admin/requests?status=new");
   await page.getByRole("link", { name: reference }).click();
-  await expect(page.getByText("Sara Martin")).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/requests\/[0-9a-f-]{36}$/); // on the detail page, not the list
+  await expect(page.getByRole("heading", { name: "Guest" }).locator("..")).toContainText("Sara Martin");
   await expect(page.getByText("1 140,00 MAD")).toBeVisible(); // estimate on the admin side too
 
   const wa = page.getByRole("link", { name: "Message on WhatsApp" });
@@ -83,6 +89,11 @@ test("admin confirms then completes the request with a final amount", async ({ b
   await expect(page.getByTestId("final-amount")).toHaveText("1 200,00 MAD".replaceAll(" ", " "));
   await expect(page.getByText("Confirmed → Completed")).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirm" })).toHaveCount(0); // no actions on a closed request
+
+  await page.getByLabel("Add an internal note").fill("Paid in cash — demo");
+  await page.getByRole("button", { name: "Add note" }).click();
+  await expect(page.getByText("Internal note")).toBeVisible();
+  await expect(page.getByText("“Paid in cash — demo”")).toBeVisible();
   await context.close();
 });
 
@@ -99,10 +110,29 @@ test("a guessed reference on the wrong property is a 404", async ({ page }) => {
   expect(res?.status()).toBe(404);
 });
 
+test("an open admin tab shows newly arrived requests without a reload", async ({ browser, page }) => {
+  const { page: admin, context } = await adminPage(browser);
+  await admin.goto("/admin/requests");
+  await expect(admin.getByTestId("new-request-banner")).toHaveCount(0);
+
+  // A guest sends a request from their phone.
+  await openCamelRide(page);
+  await page.getByLabel("Votre nom").fill("Live Demo");
+  await page.getByLabel("WhatsApp").fill("+33 6 11 22 33 44");
+  await page.getByRole("button", { name: "Envoyer" }).click();
+  await expect(page.getByTestId("request-reference")).toBeVisible();
+
+  // The admin tab refreshes on focus (and every 30 s while visible).
+  await admin.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(admin.getByTestId("new-request-banner")).toContainText("new request");
+  await expect(admin).toHaveTitle(/^\(\d+\) /);
+  await context.close();
+});
+
 test("the public form is rate-limited", async ({ page }) => {
-  // One request was already accepted above; the limit is 5 per 10 minutes per IP.
+  // Two requests were already accepted above; the limit is 10 per 10 minutes per IP.
   let limited = false;
-  for (let i = 0; i < 6 && !limited; i++) {
+  for (let i = 0; i < 11 && !limited; i++) {
     await openCamelRide(page);
     await page.getByLabel("Votre nom").fill(`Rate Test ${i}`);
     await page.getByLabel("WhatsApp").fill("+33 6 00 00 00 00");

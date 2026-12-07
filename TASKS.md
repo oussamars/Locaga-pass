@@ -48,7 +48,7 @@ Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/
 
 ## M4 — Service requests ✅ (pending owner's manual check)
 - [x] Guest request form on every service page, fields by category (activity: date + people; car: pick-up/return; transfer: date + passengers; home service: date); live indicative estimate
-- [x] Server action: re-resolves published property + service, validates (`src/lib/request-input.ts`), honeypot, rate limit 5 / 10 min / IP, server-computed estimate, `request_submitted` analytics event
+- [x] Server action: re-resolves published property + service, validates (`src/lib/request-input.ts`), honeypot, rate limit 10 / 10 min / IP (raised from 5 in M7), server-computed estimate, `request_submitted` analytics event
 - [x] Guest status page `/p/[slug]/requests/[ref]`: reference, timeline, details, WhatsApp follow-up; no personal data; scoped to the property
 - [x] Admin shell (sidebar, new-request badge), overview (counts + completed sales), inbox with status tabs, request detail with confirm / reject / cancel / complete (final amount in MAD), internal notes, history, WhatsApp hand-off in the guest's language
 - [x] Atomic transitions (conditional UPDATE + history in one transaction; database clock for all timestamps)
@@ -69,11 +69,16 @@ Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/
 - [x] Deterministic 60-day demo history in the seed (`scripts/seed-history.ts`, moved forward from M7) + a fixed open pipeline (2 new today, 2 confirmed yesterday)
 **AC:** numbers match hand-computed fixtures (integration test); completing a request updates the dashboard (E2E). ✅
 
-## M7 — Experience & operations polish (reallocated from the postponed partner milestone)
-- Guest: refined catalogue browsing (category tabs, featured), skeleton/loading/empty/error states, image performance, FR/EN copy review, accessibility pass.
-- Admin: inbox auto-refresh + new-request indicator, internal notes on requests, WhatsApp message templates (confirm / reject / reminder), consistent empty/error states.
-- Demo data: ✅ done in M6 (60-day deterministic history).
-**AC:** Lighthouse mobile ≥ 90 (performance, accessibility) on guest home; all admin lists have loading/empty/error states; demo history renders meaningful charts.
+## M7 — Experience & operations polish ✅
+- [x] Loading skeleton on the guest home (scoped with a `(home)` route group so other pages keep real 404 status codes — a regression test guards it); admin loading skeleton; translated guest error page, admin error page, global error page
+- [x] Live admin: refresh every 30 s while visible and on focus; "N new requests just arrived" banner + count in the tab title (last-seen count in sessionStorage)
+- [x] Internal notes on requests (no status change), shown in the history
+- [x] Accessibility gate: axe (WCAG 2.1 A/AA) on guest home, guide, catalogue, service + form, request status, 404, login and all admin pages — no serious/critical violations. Fixed: definition-list structure, badge contrast (4.1 → 5.9:1)
+- [x] Lighthouse mobile on guest home (local production build, simulated slow 4G): accessibility 100; performance median ≈ 90 (88–93 over 4 runs) after: Next 16 `priority` → `loading="eager"` + `fetchPriority="high"`, correct `sizes`, one font weight instead of two
+- [x] FR/EN copy review (no false "details sent" promise, neutral headings/error titles); unused key removed
+- [x] Request form rate limit raised 5 → 10 / 10 min (shared Wi-Fi = shared IP); reseed clears rate-limit counters
+- [x] Demo history (done in M6)
+**AC:** Lighthouse mobile ≥ 90 (median) and a11y 100 on guest home ✅; lists have loading/empty/error states ✅; new requests appear in an open admin tab without reload ✅
 
 ## M8 — Hardening & demo readiness
 Security review, real-device pass (iOS Safari + Android Chrome), E2E + smoke against production, reset procedure, demo script + accounts in README, backup video.

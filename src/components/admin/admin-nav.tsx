@@ -29,7 +29,7 @@ export function AdminNav({ newCount }: { newCount: number }) {
           >
             <Icon className="size-4" aria-hidden /> {item.label}
             {"badge" in item && newCount > 0 && (
-              <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-bold ${active ? "bg-white text-primary" : "bg-sky-600 text-white"}`} aria-label={`${newCount} new`}>
+              <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-bold ${active ? "bg-white text-primary" : "bg-sky-700 text-white"}`} aria-label={`${newCount} new`}>
                 {newCount}
               </span>
             )}

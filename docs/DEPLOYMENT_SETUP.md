@@ -11,10 +11,10 @@
 | A | Create the Supabase cloud project | ✅ Done |
 | B | Deploy on Vercel (`https://locaga-pass.vercel.app`) | ✅ Done |
 | C | Connect Vercel to Supabase (environment variables) | ✅ Done |
-| D | Create the tables (✅ D1 done) and demo data (⏳ D2) in the cloud database | ⏳ D2 in progress |
-| E | Verify production (route checklist + smoke test) | ⏳ After D |
+| D | Create the tables and demo data in the cloud database | ✅ Done (both migrations + seed, TLS, pooler transaction mode) |
+| E | Verify production (route checklist + smoke test) | ⏳ In progress (owner). Automated read-only check passed: guest pages 200, draft/unknown 404, EN negotiation, drafts hidden, `/admin` → `/login` |
 
-> Part C is verified: `/login` loads and `/admin` redirects to it. Until Part D is done, guest pages `/p/…` return **500** because the cloud database has no tables yet.
+> Parts A–D are done and verified. Production serves guest pages from the cloud database.
 
 ---
 
@@ -120,7 +120,7 @@ Prerequisite: the code is pushed to GitHub (`git push origin main`).
 
 ---
 
-## 5. Part D — Create the tables and demo data in the cloud database ⏳ To do (after Part C)
+## 5. Part D — Create the tables and demo data in the cloud database ✅ Done
 
 **Why:** locally, `npm run db:reset` builds the database in Docker. The cloud database is a separate, empty Postgres. It needs the same tables (from `supabase/migrations/`) and the demo content (properties, services, the admin account).
 
@@ -159,7 +159,7 @@ Expected output, in order:
 **If it fails**, the seed prints the full error chain (with secrets masked) and a `→` hint. Copy that output (it contains no password) when asking for help.
 Store the admin password in your password manager — it is the one you'll use in the demo.
 
-**D3. Re-running later:** the seed is idempotent. Running it again resets the demo content (properties, services, admin account) to the initial state. It deletes and recreates the demo organization, so **every request and analytics event in production is wiped**. Do it on purpose only (e.g. the morning of the demo).
+**D3. Re-running later:** the seed is idempotent and also clears rate-limit counters (so limits left over from rehearsals don't block the live demo). Running it again resets the demo content (properties, services, admin account) to the initial state. It deletes and recreates the demo organization, so **every request and analytics event in production is wiped**. Do it on purpose only (e.g. the morning of the demo).
 
 **D4. When the schema changes in a future milestone**, run `npx supabase db push --remote` again: it only applies new migration files.
 
@@ -174,7 +174,10 @@ If you run Part D **after** merging M5, `db push --remote` applies both at once.
 
 ---
 
-## 6. Part E — Verify production ⏳ After Part D
+## 6. Part E — Verify production ⏳ In progress
+
+**Recommended first: move Vercel Functions next to the database.** Production currently runs in Frankfurt (`fra1`, seen in the `x-vercel-id` response header) while the database is in Ireland (`eu-west-1`). Every query crosses Europe; pages make several. Vercel → **Settings → Functions → Function Region → Dublin (`dub1`)** → **Redeploy**. Check afterwards: `curl -sI https://locaga-pass.vercel.app/p/k7m2q9xdpa | grep x-vercel-id` should show `::dub1::`.
+
 
 | # | Open | Expected |
 |---|---|---|
@@ -199,7 +202,7 @@ Checklist:
 - [ ] Node.js 24.x selected; function region close to the Supabase region
 - [ ] Environment variables added for Production + Preview; redeployed (Part C)
 - [x] Tables created (`db push --remote`, both migrations verified)
-- [ ] Demo data seeded (Part D2)
+- [x] Demo data seeded (Part D2)
 - [ ] Route table above checked on a real phone (Part E)
 
 ---

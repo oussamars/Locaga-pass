@@ -11,7 +11,7 @@ import { TrackEvent } from "@/components/guest/track-event";
 import { Price, Reassurance, SectionHeader } from "@/components/guest/ui";
 import { localized, type Locale } from "@/i18n/locale";
 import type { GuestService } from "@/server/guest";
-import { loadProperty, loadServices, priceText, safeWhatsappLink } from "./data";
+import { loadProperty, loadServices, priceText, safeWhatsappLink } from "../data";
 
 const HERO_GRADIENT = "linear-gradient(180deg, rgb(6 28 43 / 0.55) 0%, transparent 28%, transparent 40%, var(--hero-overlay) 78%)";
 const CARD_GRADIENT = "linear-gradient(180deg, transparent 40%, var(--hero-overlay) 80%)";
@@ -85,20 +85,19 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
               </div>
             </>
           )}
+          {/* dl > div > (dt, dd): the only structure screen readers pair correctly. */}
           <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
-            <div className="flex items-center gap-2.5">
-              <Clock className="size-4 text-accent-ink" aria-hidden />
-              <div>
-                <dt className="text-muted-foreground">{t("checkIn")}</dt>
-                <dd className="font-semibold">{t("checkInValue", { time: property.checkinTime })}</dd>
-              </div>
+            <div>
+              <dt className="flex items-center gap-1.5 text-muted-foreground">
+                <Clock className="size-4 text-accent-ink" aria-hidden /> {t("checkIn")}
+              </dt>
+              <dd className="pl-[1.375rem] font-semibold">{t("checkInValue", { time: property.checkinTime })}</dd>
             </div>
-            <div className="flex items-center gap-2.5">
-              <KeyRound className="size-4 text-accent-ink" aria-hidden />
-              <div>
-                <dt className="text-muted-foreground">{t("checkOut")}</dt>
-                <dd className="font-semibold">{t("checkOutValue", { time: property.checkoutTime })}</dd>
-              </div>
+            <div>
+              <dt className="flex items-center gap-1.5 text-muted-foreground">
+                <KeyRound className="size-4 text-accent-ink" aria-hidden /> {t("checkOut")}
+              </dt>
+              <dd className="pl-[1.375rem] font-semibold">{t("checkOutValue", { time: property.checkoutTime })}</dd>
             </div>
           </dl>
           <Link href={`${base}/guide`} className="mt-4 flex min-h-12 items-center justify-between rounded-2xl bg-surface-2 px-4 text-sm font-semibold">

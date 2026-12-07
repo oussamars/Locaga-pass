@@ -70,6 +70,14 @@ test.describe("guest portal — access rules", () => {
     }
   });
 
+  test("unknown service and request links return a real 404 status (not a soft 404)", async ({ page }) => {
+    // Guards against a loading boundary committing HTTP 200 before notFound() runs.
+    for (const path of [`${OCEAN}/services/00000000-0000-4000-8000-000000000000`, `${OCEAN}/requests/REQ-XXXXXX`]) {
+      const res = await page.goto(path);
+      expect(res?.status(), path).toBe(404);
+    }
+  });
+
   test("an English phone gets English automatically", async ({ browser }) => {
     const context = await browser.newContext({ locale: "en-GB" });
     const page = await context.newPage();

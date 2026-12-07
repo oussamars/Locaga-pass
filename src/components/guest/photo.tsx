@@ -9,7 +9,7 @@ export function Photo({
   alt,
   className = "",
   priority = false,
-  sizes = "100vw",
+  sizes = "(max-width: 448px) 100vw, 448px", // guest pages are a max-w-md (448px) column
   position = "center",
 }: {
   src: string | null | undefined;
@@ -25,7 +25,17 @@ export function Photo({
   return (
     <div className={`${positioning} overflow-hidden bg-gradient-to-br from-surface-2 to-line ${className}`}>
       {src && (
-        <Image src={src} alt={alt} fill priority={priority} sizes={sizes} className="object-cover" style={{ objectPosition: position }} />
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes={sizes}
+          // Next 16: `priority` is deprecated. For the above-the-fold (LCP) photo, load eagerly
+          // at high fetch priority (React also preloads eager images during SSR).
+          {...(priority ? { loading: "eager" as const, fetchPriority: "high" as const } : {})}
+          className="object-cover"
+          style={{ objectPosition: position }}
+        />
       )}
     </div>
   );

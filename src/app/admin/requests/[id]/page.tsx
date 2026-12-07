@@ -3,6 +3,7 @@ import { ArrowLeft, ExternalLink, Mail, MessageCircle, Phone } from "lucide-reac
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { NoteForm } from "@/components/admin/note-form";
 import { RequestActions } from "@/components/admin/request-actions";
 import { STATUS_LABEL, StatusBadge } from "@/components/admin/status-badge";
 import { getDb } from "@/db/client";
@@ -127,7 +128,9 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
                   <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-hidden />
                   <div>
                     <p>
-                      <span className="font-medium">{e.fromStatus ? `${STATUS_LABEL[e.fromStatus]} → ${STATUS_LABEL[e.toStatus]}` : "Request received from guest"}</span>
+                      <span className="font-medium">
+                        {!e.fromStatus ? "Request received from guest" : e.fromStatus === e.toStatus ? "Internal note" : `${STATUS_LABEL[e.fromStatus]} → ${STATUS_LABEL[e.toStatus]}`}
+                      </span>
                       <span className="text-muted-foreground"> · {timeFmt.format(e.createdAt)}</span>
                     </p>
                     {e.note && <p className="text-muted-foreground">“{e.note}”</p>}
@@ -135,6 +138,7 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
                 </li>
               ))}
             </ol>
+            <NoteForm requestId={r.id} />
           </section>
         </div>
 

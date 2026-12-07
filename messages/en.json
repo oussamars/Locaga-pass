@@ -82,7 +82,7 @@
     "categoryFilter": "Filter by category"
   },
   "service": {
-    "experience": "The experience",
+    "experience": "Details",
     "included": "Included",
     "provider": "By {provider}",
     "durationHours": "{count, plural, one {# hour} other {# hours}}",
@@ -161,7 +161,7 @@
     "step_confirmed": "Confirmed by LOCAGA",
     "step_completed": "Service delivered",
     "explain_new": "We're checking availability. Quick reply on WhatsApp.",
-    "explain_confirmed": "It's confirmed! Details were sent to you on WhatsApp.",
+    "explain_confirmed": "It's confirmed! Our team is sending you the details on WhatsApp.",
     "explain_completed": "Thank you for choosing LOCAGA. Enjoy your stay!",
     "explain_rejected": "This service isn't available on that date. Contact us for an alternative.",
     "explain_cancelled": "This request was cancelled.",
@@ -171,7 +171,6 @@
     "estimate": "Estimate",
     "followUp": "Follow up on WhatsApp",
     "followUpMessage": "Hello LOCAGA, I'm writing about my request {reference} ({service}).",
-    "backHome": "Back to home",
     "moreServices": "See more services"
   },
   "staffTemplates": {
@@ -181,5 +180,11 @@
     "cancelled": "Hello {name}, your request {reference} ({service}) has been cancelled. Feel free to message us for anything else. — The LOCAGA team",
     "completed": "Hello {name}, thank you for choosing LOCAGA for {service}! We hope everything went well. Enjoy your stay in Agadir!",
     "priceToConfirm": "to be confirmed"
+  },
+  "errorPage": {
+    "title": "Oops, something went wrong",
+    "body": "This page couldn't load. Check your connection and try again. If it keeps happening, message us on WhatsApp.",
+    "retry": "Try again",
+    "contact": "Contact LOCAGA"
   }
 }

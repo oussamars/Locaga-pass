@@ -19,7 +19,9 @@ export type RequestFormState = {
 };
 
 const FIELDS = ["guestName", "guestPhone", "guestEmail", "startDate", "endDate", "participants", "notes"] as const;
-const RATE_LIMIT = { limit: 5, windowSeconds: 600 }; // 5 requests / 10 min / IP
+// 10 requests / 10 min / IP. Not lower: phones on one Wi-Fi (an apartment, an office,
+// the demo room) share a single public IP.
+const RATE_LIMIT = { limit: 10, windowSeconds: 600 };
 
 /**
  * Guest request submission (public, unauthenticated).

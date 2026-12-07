@@ -4,7 +4,7 @@ import { Cormorant_Garamond, Manrope } from "next/font/google";
 // (Manrope is the site's fallback for its commercial "Metropolis" font).
 export const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["500", "600"],
+  weight: ["600"], // only 600 is used (.font-display); each extra weight is another font download
   variable: "--font-cormorant",
   display: "swap",
 });

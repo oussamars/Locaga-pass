@@ -250,3 +250,31 @@ export async function transitionRequest(
     return { ok: true as const, status: updated.status };
   });
 }
+
+/**
+ * Adds an internal staff note to a request without changing its status
+ * (stored as a history event where from = to = the current status).
+ */
+export async function addRequestNote(
+  db: Database,
+  scope: { organizationId: string; actorUserId: string },
+  requestId: string,
+  note: string,
+): Promise<{ ok: true } | { ok: false; reason: "not_found" | "empty" }> {
+  const text = note.trim();
+  if (!text) return { ok: false, reason: "empty" };
+  const [current] = await db
+    .select({ status: serviceRequests.status })
+    .from(serviceRequests)
+    .where(and(eq(serviceRequests.id, requestId), eq(serviceRequests.organizationId, scope.organizationId)))
+    .limit(1);
+  if (!current) return { ok: false, reason: "not_found" };
+  await db.insert(requestStatusEvents).values({
+    requestId,
+    fromStatus: current.status,
+    toStatus: current.status,
+    actorUserId: scope.actorUserId,
+    note: text.slice(0, 500),
+  });
+  return { ok: true };
+}

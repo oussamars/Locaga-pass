@@ -28,9 +28,9 @@ export default defineConfig({
     // Rate-limited flows run on ONE project each (all test traffic shares one IP):
     // - auth.spec (Supabase sign-in limit) → desktop-chrome
     // - requests.spec (public request form, 5 / 10 min) → mobile-safari
-    // - catalog.spec, analytics.spec (admin sign-ins) → desktop-chrome
-    { name: "mobile-safari", use: { ...devices["iPhone 15"] }, testIgnore: /(auth|catalog|analytics)\.spec\.ts/ },
-    { name: "mobile-chrome", use: { ...devices["Pixel 7"] }, testIgnore: /(auth|requests|catalog|analytics)\.spec\.ts/ },
+    // - catalog.spec, analytics.spec, a11y.spec (admin sign-ins) → desktop-chrome
+    { name: "mobile-safari", use: { ...devices["iPhone 15"] }, testIgnore: /(auth|catalog|analytics|a11y)\.spec\.ts/ },
+    { name: "mobile-chrome", use: { ...devices["Pixel 7"] }, testIgnore: /(auth|requests|catalog|analytics|a11y)\.spec\.ts/ },
     { name: "desktop-chrome", use: { ...devices["Desktop Chrome"] }, testIgnore: /requests\.spec\.ts/ },
   ],
   webServer: externalBaseURL

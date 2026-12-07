@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { madToMinor } from "@/lib/money";
 import { AuthorizationError, requireRoleForAction } from "@/server/auth";
-import { transitionRequest, type TransitionFailure } from "@/server/requests";
+import { addRequestNote, transitionRequest, type TransitionFailure } from "@/server/requests";
 
 export type TransitionState = { ok: boolean | null; message: string | null };
 
@@ -59,4 +59,23 @@ export async function changeRequestStatus(_prev: TransitionState, formData: Form
 
   revalidatePath("/admin", "layout"); // refresh counts, inbox and this page
   return result.ok ? { ok: true, message: null } : { ok: false, message: FAILURE_MESSAGE[result.reason] };
+}
+
+const noteSchema = z.object({ requestId: z.uuid(), note: z.string().max(500) });
+
+/** Staff action: add an internal note (no status change). */
+export async function addNote(_prev: TransitionState, formData: FormData): Promise<TransitionState> {
+  let actor;
+  try {
+    actor = await requireRoleForAction("admin");
+  } catch (error) {
+    if (error instanceof AuthorizationError) return { ok: false, message: FAILURE_MESSAGE.unauthorized };
+    throw error;
+  }
+  const parsed = noteSchema.safeParse({ requestId: formData.get("requestId"), note: formData.get("note") });
+  if (!parsed.success) return { ok: false, message: "Notes are limited to 500 characters." };
+  const result = await addRequestNote(getDb(), { organizationId: actor.organizationId, actorUserId: actor.userId }, parsed.data.requestId, parsed.data.note);
+  if (!result.ok) return { ok: false, message: result.reason === "empty" ? "Write a note first." : FAILURE_MESSAGE.not_found };
+  revalidatePath(`/admin/requests/${parsed.data.requestId}`);
+  return { ok: true, message: "Note added." };
 }

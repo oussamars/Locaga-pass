@@ -5,6 +5,7 @@ import type { Database } from "@/db/client";
 import { requestStatusEvents, serviceRequests, services } from "@/db/schema";
 import type { RequestInput } from "@/lib/request-input";
 import {
+  addRequestNote,
   countRequestsByStatus,
   createServiceRequest,
   getPublicRequest,
@@ -130,5 +131,15 @@ describe.skipIf(!hasDatabase)("service requests (integration)", () => {
   it("the database itself rejects a completed request without an amount", async () => {
     const { id } = await create();
     await expect(db.update(serviceRequests).set({ status: "completed" }).where(eq(serviceRequests.id, id))).rejects.toThrow();
+  });
+
+  it("adds internal notes without changing the status, scoped to the organization", async () => {
+    const { id } = await create();
+    expect(await addRequestNote(db, staffA(), id, "  Guest prefers 10 am  ")).toEqual({ ok: true });
+    expect(await addRequestNote(db, staffA(), id, "   ")).toEqual({ ok: false, reason: "empty" });
+    expect(await addRequestNote(db, { organizationId: b.org.id, actorUserId: randomUUID() }, id, "hack")).toEqual({ ok: false, reason: "not_found" });
+    const detail = await getRequestForAdmin(db, a.org.id, id);
+    expect(detail?.request.status).toBe("new");
+    expect(detail?.events.at(-1)).toMatchObject({ fromStatus: "new", toStatus: "new", note: "Guest prefers 10 am" });
   });
 });

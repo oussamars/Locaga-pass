@@ -8,7 +8,7 @@
 import { eq, sql } from "drizzle-orm";
 import { createDb } from "../src/db/client";
 import { describeDatabaseUrl, describeDbError } from "../src/db/connection";
-import { organizations, profiles, properties, services } from "../src/db/schema";
+import { organizations, profiles, properties, rateLimits, services } from "../src/db/schema";
 import { createSupabaseAdminClient } from "../src/lib/supabase/admin";
 import { DEMO_USERS, ORG, PROPERTIES, SERVICES, SUPPORT_WHATSAPP } from "./seed-data";
 import { HISTORY_DAYS, seedHistory } from "./seed-history";
@@ -71,6 +71,9 @@ async function main() {
 
   // 1) Remove previous demo data and users
   await db.delete(organizations).where(eq(organizations.slug, ORG.slug));
+  // Rate-limit counters are transient: a reseed (e.g. the morning of the demo) also
+  // clears limits left over from rehearsals.
+  await db.delete(rateLimits);
   const { data: existing, error: listError } = await supabase.auth.admin.listUsers({ perPage: 1000 });
   if (listError) throw listError;
   const demoEmails = new Set(DEMO_USERS.map((u) => u.email));
