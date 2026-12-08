@@ -36,16 +36,47 @@ function prng(seed: number) {
   };
 }
 
+/*
+ * Demo rates, tuned so the default 30-day dashboard reads ≈ 450 visitors → ≈ 62 requests
+ * → ≈ 46 completed, 35 % of requests for cars (owner's choice for the demo). They are FICTIONAL demo numbers, not
+ * a forecast. Exact values move by a few units with the time of day the seed runs.
+ */
+const VISITORS_PER_DAY: [number, number] = [6, 15]; // per property, before growth/weekend
+const VIEW_RATE = 0.45; // visitor opens a service
+const REQUEST_RATE = 0.32; // service viewer sends a request
+const COMPLETED_RATE = 0.915; // request older than a day that ends up completed
+/** Share of requests that are car rentals (LOCAGA Cars is the core business). Exact, not random. */
+const CAR_SHARE = 0.35;
+
 const NAMES = ["Emma L.", "Lucas M.", "Sofia R.", "Noah B.", "Chloé D.", "Liam K.", "Inès A.", "Hugo P.", "Mia S.", "Adam T.", "Léa V.", "Yanis O.", "Olivia G.", "Elias F.", "Jade N."];
 
 export async function seedHistory(tx: Tx, args: { organizationId: string; properties: Array<{ id: string; weight: number }>; services: SeedService[]; now?: number }) {
+  // Three independent deterministic streams, so tuning one rate moves only its own number:
+  // traffic (visitors and times), funnel (views and requests) and detail (what each request is).
   const random = prng(20261207);
-  const pick = <T>(xs: T[]) => xs[Math.floor(random() * xs.length)]!;
-  const between = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
+  const funnel = prng(7_121_062);
+  const detail = prng(42_2026);
+  const pickWith = (rand: () => number) => <T>(xs: T[]) => xs[Math.floor(rand() * xs.length)]!;
+  const betweenWith = (rand: () => number) => (min: number, max: number) => min + Math.floor(rand() * (max - min + 1));
+  const between = betweenWith(random);
+  const pick = pickWith(detail);
+  const betweenD = betweenWith(detail);
   const now = args.now ?? Date.now();
   const bookable = args.services.filter((s) => s.status === "published");
   // Popularity: activities and cars sell most.
   const weighted = bookable.flatMap((s) => Array(s.category === "activity" ? 4 : s.category === "car_rental" ? 3 : s.category === "transfer" ? 2 : 1).fill(s) as SeedService[]);
+
+  // Requests follow a fixed schedule: request n is a car whenever floor((n+1)·35 %) steps up,
+  // so exactly 35 % of requests are car rentals, spread evenly over the period.
+  const cars = weighted.filter((s) => s.category === "car_rental");
+  const others = weighted.filter((s) => s.category !== "car_rental");
+  const mix = prng(35_2026);
+  let requestCount = 0;
+  const nextRequestService = () => {
+    const n = requestCount++;
+    const isCar = cars.length > 0 && Math.floor((n + 1) * CAR_SHARE) > Math.floor(n * CAR_SHARE);
+    return pickWith(mix)(isCar ? cars : others);
+  };
 
   const events: Array<typeof analyticsEvents.$inferInsert> = [];
   const requests: Array<typeof serviceRequests.$inferInsert & { id: string }> = [];
@@ -58,37 +89,38 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
     const weekend = new Date(dayStart).getUTCDay() % 6 === 0 ? 1.25 : 1;
 
     for (const property of args.properties) {
-      const visitors = Math.round(property.weight * growth * weekend * between(3, 7));
+      const visitors = Math.round(property.weight * growth * weekend * between(...VISITORS_PER_DAY));
       for (let v = 0; v < visitors; v++) {
         const session = randomUUID();
         const t = dayStart + between(8, 22) * 3_600_000 + between(0, 59) * 60_000;
         if (t > now) continue;
         events.push({ organizationId: args.organizationId, propertyId: property.id, type: "page_view", anonSessionId: session, createdAt: new Date(t) });
-        if (random() < 0.42) {
-          const service = pick(weighted);
+        if (funnel() < VIEW_RATE) {
+          const willRequest = funnel() < REQUEST_RATE;
+          const service = willRequest ? nextRequestService() : pickWith(funnel)(weighted);
           events.push({ organizationId: args.organizationId, propertyId: property.id, type: "service_view", serviceId: service.id, anonSessionId: session, createdAt: new Date(t + 60_000) });
-          if (random() < 0.25) {
+          if (willRequest) {
             const created = t + 3 * 60_000;
-            const start = new Date(created + between(1, 4) * DAY).toISOString().slice(0, 10);
-            const end = service.category === "car_rental" ? new Date(Date.parse(start) + between(1, 5) * DAY).toISOString().slice(0, 10) : null;
-            const participants = service.category === "activity" ? between(1, 4) : service.category === "transfer" ? between(1, 4) : null;
+            const start = new Date(created + betweenD(1, 4) * DAY).toISOString().slice(0, 10);
+            const end = service.category === "car_rental" ? new Date(Date.parse(start) + betweenD(1, 5) * DAY).toISOString().slice(0, 10) : null;
+            const participants = service.category === "activity" ? betweenD(1, 4) : service.category === "transfer" ? betweenD(1, 4) : null;
             const snapshot = estimateSnapshot(service, { startDate: start, endDate: end, participants });
             const estimate = snapshot.estimatedAmountMinor;
             const ageDays = (now - created) / DAY;
 
             // Outcome depends on age: recent requests are still open.
             let status: "new" | "confirmed" | "completed" | "rejected" | "cancelled";
-            const roll = random();
+            const roll = detail();
             if (ageDays < 1) status = roll < 0.6 ? "new" : "confirmed";
-            else if (ageDays < 4) status = roll < 0.25 ? "new" : roll < 0.9 ? "confirmed" : "rejected";
-            else status = roll < 0.72 ? "completed" : roll < 0.86 ? "rejected" : "cancelled";
+            else if (ageDays < 2) status = roll < 0.1 ? "new" : roll < 0.4 ? "confirmed" : roll < 0.4 + COMPLETED_RATE * 0.6 ? "completed" : "rejected";
+            else status = roll < COMPLETED_RATE ? "completed" : roll < COMPLETED_RATE + (1 - COMPLETED_RATE) / 2 ? "rejected" : "cancelled";
 
             const id = randomUUID();
-            const confirmedAt = status === "confirmed" || status === "completed" || (status === "cancelled" && roll > 0.93) ? new Date(created + between(1, 5) * 3_600_000) : null;
+            const confirmedAt = status === "confirmed" || status === "completed" || (status === "cancelled" && roll > 0.93) ? new Date(created + betweenD(1, 5) * 3_600_000) : null;
             const completedAt = status === "completed" ? new Date(Math.min(now - 3_600_000, Date.parse(end ?? start) + 18 * 3_600_000)) : null;
-            const closedAt = status === "rejected" || status === "cancelled" ? new Date(created + between(2, 30) * 3_600_000) : null;
+            const closedAt = status === "rejected" || status === "cancelled" ? new Date(created + betweenD(2, 30) * 3_600_000) : null;
             const finalAmount =
-              status === "completed" ? (estimate !== null ? Math.round((estimate * (0.92 + random() * 0.16)) / 1000) * 1000 : between(15, 40) * 1000) : null;
+              status === "completed" ? (estimate !== null ? Math.round((estimate * (0.92 + detail() * 0.16)) / 1000) * 1000 : betweenD(15, 40) * 1000) : null;
 
             refCounter++;
             requests.push({
@@ -99,8 +131,8 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
               serviceId: service.id,
               status,
               guestName: pick(NAMES),
-              guestPhone: `+447700900${String(between(100, 999))}`,
-              locale: random() < 0.6 ? "fr" : "en",
+              guestPhone: `+447700900${String(betweenD(100, 999))}`,
+              locale: detail() < 0.6 ? "fr" : "en",
               startDate: start,
               endDate: end,
               participants,
@@ -132,7 +164,7 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
     { hoursAgo: 31, status: "confirmed" },
   ];
   for (const [i, item] of pipeline.entries()) {
-    const service = weighted[(i * 3) % weighted.length]!;
+    const service = nextRequestService();
     const property = args.properties[i % args.properties.length]!;
     const created = now - item.hoursAgo * 3_600_000;
     const start = new Date(now + (i + 1) * DAY).toISOString().slice(0, 10);
