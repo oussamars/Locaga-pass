@@ -1,5 +1,14 @@
 import type { Metadata } from "next";
-import { ArrowLeft, Check, Clock, MapPin, Settings2, Snowflake, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Clock,
+  MapPin,
+  Settings2,
+  ShieldCheck,
+  Snowflake,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -7,22 +16,45 @@ import { LanguageSwitcher } from "@/components/guest/language-switcher";
 import { Photo } from "@/components/guest/photo";
 import { TrackEvent } from "@/components/guest/track-event";
 import { RequestForm } from "@/components/guest/request-form";
-import { ServiceDiscountBadge, ServicePrice } from "@/components/guest/service-price";
+import {
+  ServiceDiscountBadge,
+  ServicePrice,
+} from "@/components/guest/service-price";
 import { localized, localizedList, type Locale } from "@/i18n/locale";
 import { todayIn } from "@/lib/request-input";
-import { listPriceText, loadProperty, loadService, percentNumber, serviceFacts } from "../../data";
+import {
+  listPriceText,
+  loadProperty,
+  loadService,
+  percentNumber,
+  serviceFacts,
+} from "../../data";
 
-const FACT_ICONS = { duration: Clock, seats: Users, gearbox: Settings2, ac: Snowflake, pickup: MapPin } as const;
+const FACT_ICONS = {
+  duration: Clock,
+  seats: Users,
+  gearbox: Settings2,
+  ac: Snowflake,
+  pickup: MapPin,
+} as const;
 
-export async function generateMetadata({ params }: PageProps<"/p/[slug]/services/[serviceId]">): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps<"/p/[slug]/services/[serviceId]">): Promise<Metadata> {
   const { slug, serviceId } = await params;
   const property = await loadProperty(slug);
-  const service = property ? await loadService(property.organizationId, serviceId) : null;
+  const service = property
+    ? await loadService(property.organizationId, serviceId)
+    : null;
   const locale = (await getLocale()) as Locale;
-  return { title: service ? `${localized(service.title, locale)} · LOCAGA` : "LOCAGA" };
+  return {
+    title: service ? `${localized(service.title, locale)} · LOCAGA` : "LOCAGA",
+  };
 }
 
-export default async function ServiceDetailPage({ params }: PageProps<"/p/[slug]/services/[serviceId]">) {
+export default async function ServiceDetailPage({
+  params,
+}: PageProps<"/p/[slug]/services/[serviceId]">) {
   const { slug, serviceId } = await params;
   const property = await loadProperty(slug);
   if (!property) notFound();
@@ -45,10 +77,25 @@ export default async function ServiceDetailPage({ params }: PageProps<"/p/[slug]
       <TrackEvent type="service_view" slug={slug} serviceId={service.id} />
 
       <header className="relative h-80 text-white">
-        <Photo src={service.image} alt="" priority className="absolute inset-0" />
-        <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgb(6 28 43 / 0.5) 0%, transparent 30%, transparent 45%, var(--hero-overlay) 85%)" }} />
+        <Photo
+          src={service.image}
+          alt=""
+          priority
+          className="absolute inset-0"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, rgb(6 28 43 / 0.5) 0%, transparent 30%, transparent 45%, var(--hero-overlay) 85%)",
+          }}
+        />
         <div className="relative flex items-center justify-between px-4 pt-4">
-          <Link href={`/p/${slug}/services?category=${service.category}`} aria-label={tc("back")} className="grid size-11 place-items-center rounded-full bg-black/35 backdrop-blur">
+          <Link
+            href={`/p/${slug}/services?category=${service.category}`}
+            aria-label={tc("back")}
+            className="grid size-11 place-items-center rounded-full bg-black/35 backdrop-blur"
+          >
             <ArrowLeft className="size-5" aria-hidden />
           </Link>
           <LanguageSwitcher current={locale} label={tc("languageLabel")} />
@@ -58,7 +105,9 @@ export default async function ServiceDetailPage({ params }: PageProps<"/p/[slug]
             {tcat(service.category)}
             {service.provider && ` · ${service.provider}`}
           </p>
-          <h1 className="font-display mt-1 text-[2.4rem] leading-[1.05]">{title}</h1>
+          <h1 className="font-display mt-1 text-[2.4rem] leading-[1.05]">
+            {title}
+          </h1>
           <ServiceDiscountBadge service={service} className="mt-3 px-3 py-1" />
         </div>
       </header>
@@ -67,10 +116,15 @@ export default async function ServiceDetailPage({ params }: PageProps<"/p/[slug]
         {facts.length > 0 && (
           <ul className="flex flex-wrap gap-2 text-sm">
             {facts.map((f) => {
-              const Icon = FACT_ICONS[f.key as keyof typeof FACT_ICONS] ?? Check;
+              const Icon =
+                FACT_ICONS[f.key as keyof typeof FACT_ICONS] ?? Check;
               return (
-                <li key={f.key} className="flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5">
-                  <Icon className="size-4 text-accent-ink" aria-hidden /> {f.text}
+                <li
+                  key={f.key}
+                  className="flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5"
+                >
+                  <Icon className="size-4 text-accent-ink" aria-hidden />{" "}
+                  {f.text}
                 </li>
               );
             })}
@@ -79,24 +133,39 @@ export default async function ServiceDetailPage({ params }: PageProps<"/p/[slug]
 
         <section aria-labelledby="about">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 id="about" className="font-display text-2xl whitespace-nowrap">{t("experience")}</h2>
+            <h2 id="about" className="font-display text-2xl whitespace-nowrap">
+              {t("experience")}
+            </h2>
             <p className="text-lg">
               <ServicePrice service={service} />
             </p>
           </div>
           {listPriceText(service) && (
-            <p className="mt-1 text-right text-sm font-semibold text-accent-ink" data-testid="discount-note">
-              {tc("discountApplied", { percent: percentNumber(service.discountBps, locale) })}
+            <p
+              className="mt-1 text-right text-sm font-semibold text-accent-ink"
+              data-testid="discount-note"
+            >
+              {tc("discountApplied", {
+                percent: percentNumber(service.discountBps, locale),
+              })}
             </p>
           )}
-          <p className="mt-2 leading-relaxed text-muted-foreground">{localized(service.description, locale)}</p>
+          <p className="mt-2 leading-relaxed text-muted-foreground">
+            {localized(service.description, locale)}
+          </p>
           {inclusions.length > 0 && (
             <>
-              <h3 className="mt-5 text-sm font-bold tracking-wide uppercase">{t("included")}</h3>
+              <h3 className="mt-5 text-sm font-bold tracking-wide uppercase">
+                {t("included")}
+              </h3>
               <ul className="mt-2 space-y-2 text-sm">
                 {inclusions.map((item) => (
                   <li key={item} className="flex items-start gap-2">
-                    <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /> {item}
+                    <Check
+                      className="mt-0.5 size-4 shrink-0 text-primary"
+                      aria-hidden
+                    />{" "}
+                    {item}
                   </li>
                 ))}
               </ul>
@@ -104,23 +173,47 @@ export default async function ServiceDetailPage({ params }: PageProps<"/p/[slug]
           )}
         </section>
 
-        <section aria-labelledby="request" className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-          <h2 id="request" className="font-display text-2xl">{tr("title")}</h2>
-          <p className="mt-1 mb-4 text-sm text-muted-foreground">{tr("intro")}</p>
-          <RequestForm
-            slug={slug}
-            serviceId={service.id}
-            category={service.category}
-            priceFromMinor={service.priceFromMinor}
-            priceUnit={service.priceUnit}
-            discountBps={service.discountBps}
-            today={todayIn()}
-          />
+        <section
+          aria-labelledby="request"
+          className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-[0_18px_40px_-24px_rgb(13_34_49/0.45)]"
+        >
+          {/* Navy header (same family as the admin sidebar) with the reassurance chip. */}
+          <div className="relative overflow-hidden bg-gradient-to-br from-primary to-deep px-5 pt-5 pb-6 text-white">
+            <div
+              aria-hidden
+              className="absolute -top-16 -right-14 size-44 rounded-full bg-[radial-gradient(circle,rgb(201_163_107/0.45),rgb(201_163_107/0)_68%)]"
+            />
+            <h2
+              id="request"
+              className="relative font-display text-[1.75rem] leading-tight"
+            >
+              {tr("title")}
+            </h2>
+            <p className="relative mt-1.5 text-sm text-rail-ink">
+              {tr("intro")}
+            </p>
+            <p className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white">
+              <ShieldCheck className="size-3.5 text-gold-2" aria-hidden />{" "}
+              {tc("noCommitment")}
+            </p>
+          </div>
+          <div className="p-4">
+            <RequestForm
+              slug={slug}
+              serviceId={service.id}
+              category={service.category}
+              priceFromMinor={service.priceFromMinor}
+              priceUnit={service.priceUnit}
+              discountBps={service.discountBps}
+              today={todayIn()}
+            />
+          </div>
         </section>
 
-        <p className="pb-6 text-center text-xs text-muted-foreground">{tc("demoFooter")}</p>
+        <p className="pb-6 text-center text-xs text-muted-foreground">
+          {tc("demoFooter")}
+        </p>
       </main>
-
     </div>
   );
 }

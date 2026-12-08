@@ -106,6 +106,8 @@
   },
   "request": {
     "title": "Demander ce service",
+    "stepWhen": "Quand et pour combien ?",
+    "stepContact": "Vos coordonnées",
     "intro": "Envoyez votre demande en 30 secondes. Notre équipe vérifie la disponibilité et vous confirme le prix final sur WhatsApp.",
     "date": "Date",
     "pickupDate": "Prise en charge",

@@ -106,6 +106,8 @@
   },
   "request": {
     "title": "Request this service",
+    "stepWhen": "When and for how many?",
+    "stepContact": "Your details",
     "intro": "Send your request in 30 seconds. Our team checks availability and confirms the final price on WhatsApp.",
     "date": "Date",
     "pickupDate": "Pick-up",
