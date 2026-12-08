@@ -93,8 +93,9 @@ Rule of thumb: **they hold the phone, you drive the laptop.** Let silence happen
   - it opens in their phone's language (FR/EN), and the switch is top right;
   - **Copier le mot de passe** copies the Wi-Fi password;
   - the **second QR** on the card joins the Wi-Fi without typing, even with no mobile data;
-  - **Guide**: house rules, checkout steps, emergency numbers that call when tapped.
-- **Say:** "This replaces the PDF guide and the repeated WhatsApp questions."
+  - **Guide**: house rules, checkout steps, emergency numbers that call when tapped;
+  - right under the essentials, **LOCAGA Cars** comes first, each with its "−X % avec LOCAGA" price.
+- **Say:** "This replaces the PDF guide and the repeated WhatsApp questions. And the first thing the guest sees after the Wi-Fi is your main business: car rental."
 
 ### Step 3: The guest asks for a service (2 min)
 - **Do, on their phone:**
