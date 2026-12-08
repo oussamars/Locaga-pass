@@ -136,6 +136,22 @@ describe("parseServiceForm", () => {
     expect(parseServiceForm(formReader({ ...service, price: "", priceUnit: "on_request", discount: "10" }), media)).toMatchObject({ ok: false, errors: { discount: /needs a price/ } });
   });
 
+  it("parses the LOCAGA margin (internal): empty = not set, 0 to 100 %, also for 'on request' services", () => {
+    const none = parseServiceForm(formReader({ ...service }), media);
+    expect(none.ok && none.data.marginBps).toBeNull();
+    const twenty = parseServiceForm(formReader({ ...service, margin: "20" }), media);
+    expect(twenty.ok && twenty.data.marginBps).toBe(2_000);
+    const own = parseServiceForm(formReader({ ...service, margin: "100" }), media);
+    expect(own.ok && own.data.marginBps).toBe(10_000);
+    const zero = parseServiceForm(formReader({ ...service, margin: "0" }), media);
+    expect(zero.ok && zero.data.marginBps).toBe(0);
+    const onRequest = parseServiceForm(formReader({ ...service, price: "", priceUnit: "on_request", margin: "15" }), media);
+    expect(onRequest.ok && onRequest.data.marginBps).toBe(1_500);
+    for (const bad of ["101", "-5", "abc"]) {
+      expect(parseServiceForm(formReader({ ...service, margin: bad }), media), bad).toMatchObject({ ok: false, errors: { margin: /0 to 100/ } });
+    }
+  });
+
   it("requires a price unless the price is on request", () => {
     expect(parseServiceForm(formReader({ ...service, price: "" }), media)).toMatchObject({ ok: false, errors: { price: /Required/ } });
     const onRequest = parseServiceForm(formReader({ ...service, price: "", priceUnit: "on_request" }), media);

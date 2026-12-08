@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { BadgeCheck, Inbox, Users, Wallet } from "lucide-react";
+import { AlertTriangle, BadgeCheck, HandCoins, Inbox, Percent, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { BarList } from "@/components/admin/analytics/bar-list";
 import { StatTile } from "@/components/admin/analytics/stat-tile";
 import { TrendChart } from "@/components/admin/analytics/trend-chart";
 import { getDb } from "@/db/client";
-import { formatMad } from "@/lib/money";
+import { formatMad, formatPercent } from "@/lib/money";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/server/auth";
 import { getDashboard, RANGES, type RangeDays } from "@/server/analytics";
 
@@ -14,6 +15,13 @@ export const metadata: Metadata = { title: "Analytics" };
 const CATEGORY: Record<string, string> = { activity: "Activities & excursions", car_rental: "Car rental", transfer: "Transfers", home_service: "Home services" };
 const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "—");
 const mad = (minor: number) => formatMad(minor, { cents: false });
+/** Effective margin = earnings ÷ the sales they were computed on (a weighted average if the margin changed). */
+const marginBpsOf = (earnings: number, base: number) => (base > 0 ? Math.round((earnings * 10_000) / base) : null);
+const marginOf = (earnings: number, base: number) => {
+  const bps = marginBpsOf(earnings, base);
+  return bps === null ? null : formatPercent(bps);
+};
+const serviceName = (label: { fr: string; en: string } | string) => (typeof label === "string" ? label : label.en || label.fr);
 
 function parseRange(value: string | string[] | undefined): RangeDays {
   const n = Number(value);
@@ -69,6 +77,100 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
 
       <TrendChart points={d.daily} />
 
+      {/* What LOCAGA actually kept: final amount paid × each service's LOCAGA margin. */}
+      <section aria-labelledby="earnings-title" className="space-y-4">
+        <div>
+          <h2 id="earnings-title" className="font-display text-3xl">LOCAGA earnings</h2>
+          <p className="text-sm text-muted-foreground">
+            For each completed request: amount paid by the guest × the service&apos;s LOCAGA margin. Set the margin on each service in{" "}
+            <Link href="/admin/services" className="font-medium text-accent-ink underline">Services</Link>.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <StatTile label="Paid by guests" value={mad(c.salesMinor)} current={c.salesMinor} previous={p.salesMinor} periodLabel={period} hint="Final amounts of completed requests" icon={Wallet} tone="money" />
+          <StatTile
+            label="LOCAGA earnings"
+            value={mad(c.earningsMinor)}
+            current={c.earningsMinor}
+            previous={p.earningsMinor}
+            periodLabel={period}
+            hint={c.unmarginedCompleted > 0 ? "Only sales with a margin set" : "What LOCAGA keeps after paying providers"}
+            icon={HandCoins}
+            tone="success"
+          />
+          <StatTile
+            label="Average margin"
+            value={marginOf(c.earningsMinor, c.salesMinor - c.unmarginedSalesMinor) ?? "—"}
+            current={marginBpsOf(c.earningsMinor, c.salesMinor - c.unmarginedSalesMinor) ?? 0}
+            previous={marginBpsOf(p.earningsMinor, p.salesMinor - p.unmarginedSalesMinor) ?? 0}
+            periodLabel={period}
+            hint="Earnings ÷ sales that have a margin"
+            icon={Percent}
+            tone="warning"
+          />
+        </div>
+
+        {c.unmarginedCompleted > 0 && (
+          <p role="status" className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning" data-testid="earnings-missing-margin">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              {c.unmarginedCompleted} completed {c.unmarginedCompleted === 1 ? "sale" : "sales"} ({mad(c.unmarginedSalesMinor)}) {c.unmarginedCompleted === 1 ? "has" : "have"} no margin set, so{" "}
+              {c.unmarginedCompleted === 1 ? "it is" : "they are"} not counted in earnings. Set the margin on the service (marked &ldquo;Not set&rdquo; below).
+            </span>
+          </p>
+        )}
+
+        <div className="admin-card overflow-hidden">
+          {d.earningsByService.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">No completed sales in this period.</p>
+          ) : (
+            <Table>
+              <caption className="sr-only">LOCAGA earnings per service</caption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Service</TableHead>
+                  <TableHead className="text-right">Completed</TableHead>
+                  <TableHead className="text-right">Paid by guests</TableHead>
+                  <TableHead className="text-right">Margin</TableHead>
+                  <TableHead className="text-right">LOCAGA earned</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {d.earningsByService.map((r) => {
+                  const margin = marginOf(r.earningsMinor, r.marginedSalesMinor);
+                  return (
+                    <TableRow key={r.key} data-testid="earnings-row">
+                      <TableCell>
+                        <Link href={`/admin/services/${r.key}`} className="font-medium hover:underline">
+                          {serviceName(r.label)}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{r.completed}</TableCell>
+                      <TableCell className="text-right tabular-nums">{mad(r.salesMinor)}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {margin ?? <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">Not set</span>}
+                        {margin && r.unmarginedSalesMinor > 0 && <span className="block text-xs text-muted-foreground">on {mad(r.marginedSalesMinor)}</span>}
+                      </TableCell>
+                      <TableCell className="text-right font-semibold tabular-nums">{margin ? mad(r.earningsMinor) : "—"}</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+              <TableFooter>
+                <TableRow>
+                  <TableCell className="font-semibold">Total</TableCell>
+                  <TableCell className="text-right tabular-nums">{d.earningsByService.reduce((n, r) => n + r.completed, 0)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{mad(c.salesMinor)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{marginOf(c.earningsMinor, c.salesMinor - c.unmarginedSalesMinor) ?? "—"}</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums" data-testid="earnings-total">{mad(c.earningsMinor)}</TableCell>
+                </TableRow>
+              </TableFooter>
+            </Table>
+          )}
+        </div>
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="admin-card p-6">
           <h2 className="font-display text-xl">Guest journey</h2>
@@ -119,6 +221,10 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
           <li><strong>Unique visitors</strong>: distinct browsers (anonymous cookie, no personal data) that opened a guest page.</li>
           <li><strong>Requests / confirmed / completed</strong>: requests created in the period and their current status.</li>
           <li><strong>Completed sales (gross)</strong>: final amounts entered by staff for requests completed in the period. This is the value of services sold, not LOCAGA&apos;s margin.</li>
+          <li>
+            <strong>LOCAGA earnings</strong>: for each completed request, the final amount × the service&apos;s LOCAGA margin, rounded to the centime. The margin is saved on the request when it is completed, so changing it later
+            does not rewrite the past (requests completed before a margin was set use the service&apos;s current margin). Sales with no margin are not counted.
+          </li>
           <li>Visitor and request counts measure different things (devices vs requests), so the journey is indicative.</li>
         </ul>
       </section>

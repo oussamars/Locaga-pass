@@ -144,6 +144,32 @@ describe.skipIf(!hasDatabase)("service requests (integration)", () => {
     expect(detail?.events.at(-1)?.note).toBe("Paid on site");
   });
 
+  it("copies the service margin onto the request at completion, so later catalogue edits don't change past earnings", async () => {
+    const setMargin = (bps: number | null) => db.update(services).set({ marginBps: bps }).where(eq(services.id, camel.id));
+    try {
+      // Not set at completion → nothing copied (earnings unknown, never guessed).
+      const before = await create();
+      await transitionRequest(db, staffA(), before.id, "confirmed");
+      await transitionRequest(db, staffA(), before.id, "completed", { finalAmountMinor: 50_000 });
+      expect((await getRequestForAdmin(db, a.org.id, before.id))?.request.marginBps).toBeNull();
+
+      await setMargin(2_000);
+      const { id } = await create();
+      // Not copied before completion.
+      await transitionRequest(db, staffA(), id, "confirmed");
+      expect((await getRequestForAdmin(db, a.org.id, id))?.request.marginBps).toBeNull();
+      await transitionRequest(db, staffA(), id, "completed", { finalAmountMinor: 120_000 });
+      expect((await getRequestForAdmin(db, a.org.id, id))?.request.marginBps).toBe(2_000);
+
+      await setMargin(3_000);
+      const detail = await getRequestForAdmin(db, a.org.id, id);
+      expect(detail?.request.marginBps).toBe(2_000); // the snapshot stays
+      expect(detail?.serviceMarginBps).toBe(3_000);
+    } finally {
+      await setMargin(null);
+    }
+  });
+
   it("refuses invalid transitions and incomplete completions", async () => {
     const { id } = await create();
     expect(await transitionRequest(db, staffA(), id, "completed", { finalAmountMinor: 1000 })).toEqual({ ok: false, reason: "invalid_transition" });

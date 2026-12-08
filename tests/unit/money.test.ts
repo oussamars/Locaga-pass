@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_DISCOUNT_BPS, MAX_TRANSACTION_MINOR, applyDiscount, assertMinorAmount, formatMad, formatPercent, madToMinor, percentToBps } from "@/lib/money";
+import { MAX_DISCOUNT_BPS, MAX_MARGIN_BPS, MAX_TRANSACTION_MINOR, applyDiscount, marginAmount, assertMinorAmount, formatMad, formatPercent, madToMinor, percentToBps } from "@/lib/money";
 
 describe("assertMinorAmount", () => {
   it("accepts positive integer centimes", () => {
@@ -64,9 +64,28 @@ describe("LOCAGA discount", () => {
     expect(percentToBps("")).toBe(0);
     for (const bad of ["50.01", "60", "-5", "abc", "10.123", "1e1"]) expect(() => percentToBps(bad), bad).toThrow(RangeError);
   });
+  it("accepts up to 100 % when the caller raises the ceiling (margins)", () => {
+    expect(percentToBps("100", MAX_MARGIN_BPS)).toBe(10_000);
+    expect(percentToBps("60", MAX_MARGIN_BPS)).toBe(6_000);
+    for (const bad of ["100.01", "150"]) expect(() => percentToBps(bad, MAX_MARGIN_BPS), bad).toThrow(RangeError);
+  });
   it("formats percentages the French way", () => {
     expect(formatPercent(1_000)).toBe("10\u00a0%");
     expect(formatPercent(1_250)).toBe("12,5\u00a0%");
     expect(formatPercent(1_205)).toBe("12,05\u00a0%");
+  });
+});
+
+describe("LOCAGA margin", () => {
+  it("is the share of the amount paid that LOCAGA keeps, rounded half-up to the centime", () => {
+    expect(marginAmount(180_000, 2_000)).toBe(36_000); // 1 800 MAD at 20 % → 360 MAD
+    expect(marginAmount(46_750, 1_500)).toBe(7_013); // 7 012,5 c → 7 013 c
+    expect(marginAmount(333, 2_000)).toBe(67); // 66,6 c → 67 c
+    expect(marginAmount(50_000, 10_000)).toBe(50_000); // LOCAGA's own service: 100 %
+    expect(marginAmount(50_000, 0)).toBe(0);
+  });
+  it("refuses margins outside 0–100 % and invalid amounts", () => {
+    for (const bad of [-1, MAX_MARGIN_BPS + 1, 12.5, Number.NaN]) expect(() => marginAmount(10_000, bad), String(bad)).toThrow(RangeError);
+    expect(() => marginAmount(-1, 1_000)).toThrow(RangeError);
   });
 });

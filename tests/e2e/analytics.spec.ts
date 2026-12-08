@@ -47,6 +47,18 @@ test("range filter and metric switch re-scope the data; the table mirrors the ch
   await expect(page.locator("details table tbody tr")).toHaveCount(7); // one row per day
 });
 
+test("earnings section: paid by guests × margin per service, with unset margins flagged", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/analytics");
+  const section = page.getByRole("region", { name: "LOCAGA earnings" });
+  for (const label of ["Paid by guests", "LOCAGA earnings", "Average margin"]) await expect(section.getByTestId(`stat-${label}`)).toBeVisible();
+  await expect(section.getByRole("table")).toBeVisible();
+  expect(await section.getByTestId("earnings-row").count()).toBeGreaterThan(0);
+  await expect(section.getByTestId("earnings-total")).toContainText("MAD");
+  await page.getByRole("radio", { name: "Earnings" }).click();
+  await expect(page.getByRole("heading", { name: "LOCAGA earnings per day (MAD, after margin)" })).toBeVisible();
+});
+
 test("completing a request increases completed sales by its final amount", async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/analytics?range=7");

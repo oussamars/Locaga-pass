@@ -215,6 +215,7 @@ export async function getRequestForAdmin(db: Database, organizationId: string, r
       serviceCategory: services.category,
       servicePriceUnit: services.priceUnit,
       servicePriceFromMinor: services.priceFromMinor,
+      serviceMarginBps: services.marginBps,
       serviceProvider: services.provider,
       propertyName: properties.name,
       propertySlug: properties.publicSlug,
@@ -270,7 +271,12 @@ export async function transitionRequest(
       to === "confirmed"
         ? { confirmedAt: dbNow }
         : to === "completed"
-          ? { completedAt: dbNow, finalAmountMinor: options.finalAmountMinor }
+          ? {
+              completedAt: dbNow,
+              finalAmountMinor: options.finalAmountMinor,
+              // Snapshot the service's current margin (null if not set yet).
+              marginBps: sql<number | null>`(select s.margin_bps from services s where s.id = ${serviceRequests.serviceId})`,
+            }
           : { closedAt: dbNow };
 
     const [updated] = await tx

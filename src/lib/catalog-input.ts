@@ -1,6 +1,6 @@
 import type { I18nList, I18nText, PropertyGuide } from "@/db/schema";
 import { isAllowedImageRef } from "./media";
-import { madToMinor, percentToBps } from "./money";
+import { madToMinor, MAX_MARGIN_BPS, percentToBps } from "./money";
 import { normalizePhone } from "./request-input";
 
 /**
@@ -202,6 +202,8 @@ export type ServiceFormData = {
   priceFromMinor: number | null;
   /** LOCAGA discount in basis points (0 = none). */
   discountBps: number;
+  /** LOCAGA margin in basis points; null = not set. */
+  marginBps: number | null;
   status: (typeof SERVICE_STATUSES)[number];
   featured: boolean;
   sortOrder: number;
@@ -244,6 +246,17 @@ export function parseServiceForm(f: FormReader, media: MediaContext): Parsed<Ser
   }
   if (discountBps > 0 && priceUnit === "on_request") c.errors.discount = "A discount needs a price (not “On request”).";
 
+  // LOCAGA margin: the share of what the guest pays that LOCAGA keeps (internal, never shown
+  // to guests). Empty = not set; 0 is a real value ("we keep nothing").
+  let marginBps: number | null = null;
+  if (f.get("margin").trim() !== "") {
+    try {
+      marginBps = percentToBps(f.get("margin"), MAX_MARGIN_BPS);
+    } catch {
+      c.errors.margin = "A percentage from 0 to 100, e.g. 20 or 12,5.";
+    }
+  }
+
   // Facts shown as chips to guests. Only meaningful ones are stored.
   const attributes: Record<string, string | number | boolean> = {};
   const duration = c.int("durationHours", { min: 1, max: 72 });
@@ -257,5 +270,5 @@ export function parseServiceForm(f: FormReader, media: MediaContext): Parsed<Ser
   }
 
   if (Object.keys(c.errors).length) return { ok: false, errors: c.errors };
-  return { ok: true, data: { category, provider, title, summary, description, inclusions, image, priceUnit, priceFromMinor, discountBps, status, featured, sortOrder, attributes } };
+  return { ok: true, data: { category, provider, title, summary, description, inclusions, image, priceUnit, priceFromMinor, discountBps, marginBps, status, featured, sortOrder, attributes } };
 }

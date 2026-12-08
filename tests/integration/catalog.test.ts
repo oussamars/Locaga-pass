@@ -43,6 +43,7 @@ const serviceData = (over: Partial<ServiceFormData> = {}): ServiceFormData => ({
   priceUnit: "per_person",
   priceFromMinor: 25_000,
   discountBps: 0,
+  marginBps: null,
   status: "draft",
   featured: false,
   sortOrder: 0,

@@ -87,6 +87,12 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - **Scope:** a price reduction on LOCAGA's own catalogue. It is **not** the postponed partner/coupon system: no partner accounts, codes, redemption or commissions.
 - **Final amount:** staff still enter what the guest actually paid; the discount only affects the displayed price and the estimate.
 
+## LOCAGA margin and earnings
+- **Storage:** `services.margin_bps` (nullable, 0–10_000 = 0–100 %). It is the share of what the guest pays that LOCAGA keeps: 100 % for LOCAGA's own services, less for activities run by an outside operator. `null` = not set. Internal: guest queries never select it.
+- **Snapshot:** when a request is **completed**, the service's current margin is copied to `service_requests.margin_bps`, in the same `UPDATE` as the final amount. Changing a margin later does not rewrite past earnings.
+- **Earnings** = final amount × margin, rounded half-up to the centime: `marginAmount` in `src/lib/money.ts`, and the same formula in SQL in `src/server/analytics.ts`. The margin used is `coalesce(request snapshot, service margin)`, so requests completed before margins existed still count once a margin is set. Sales with no margin anywhere are **not** counted. They are shown as "margin not set", never guessed.
+- **Scope:** an internal margin on LOCAGA's own catalogue, not the postponed partner/affiliate system (no partner accounts, coupons or commissions owed by third parties).
+
 ## Amounts shown to the guest (M8.2)
 One amount at a time on the status page:
 - the server **estimate** while the request is open (new, confirmed);

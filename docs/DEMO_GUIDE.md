@@ -160,7 +160,7 @@ Then stop and ask: **"What would you want to see first with real guests?"** Writ
 | *Can guests pay online?* | Not in the MVP, on purpose: request → WhatsApp confirmation → payment on site matches how LOCAGA works today. Online payment can come later. |
 | *Who pays for the discount?* | LOCAGA decides per service. It can come out of LOCAGA's margin or be negotiated with the provider. The app only shows it; it doesn't decide it. |
 | *Is "−10 %" allowed legally?* | The struck-through price must be the real normal price. Check the rules on announcing price reductions before using it with real guests (see the production checklist). |
-| *Do you see our margin?* | Not yet. The app records what the guest paid. Recording what LOCAGA pays each provider would give margins per service and apartment. That's a decision for you. |
+| *Do you see our margin?* | Yes, once you enter it. Each service has a "LOCAGA margin (%)" (internal, never shown to guests). Analytics → **LOCAGA earnings** then shows, per service, what guests paid × your margin. The demo services have no margin set ("Not set"), because we don't know your real margins. |
 | *What does it cost to run?* | Today: free plans. With real guests: the paid entry plans of Vercel and Supabase, plus a domain. Check current prices before quoting a figure. |
 | *How long to go live?* | It depends on your real content and the legal points (privacy notice, CNDP). The list is ready (PRODUCTION_CHECKLIST.md). Give an estimate only after reviewing it with them. |
 | *Can it work for other conciergeries?* | Yes: every record belongs to a company, so several companies can use the same app separately. |

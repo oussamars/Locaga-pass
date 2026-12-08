@@ -130,6 +130,11 @@ export const services = pgTable(
     currency: text("currency").notNull().default("MAD"),
     /** LOCAGA discount shown to guests, in basis points (1_000 = 10 %). 0 = none. */
     discountBps: integer("discount_bps").notNull().default(0),
+    /**
+     * LOCAGA's margin: the share of the amount the guest pays that LOCAGA keeps, in basis
+     * points (2_000 = 20 %). null = not set yet (earnings unknown, never guessed).
+     */
+    marginBps: integer("margin_bps"),
     /** Category-specific facts shown as chips, e.g. { seats: 5, gearbox: "manual" }. */
     attributes: jsonb("attributes").$type<Record<string, string | number | boolean>>().notNull().default({}),
     provider: text("provider"), // e.g. "LOCAGA Cars", "AgadirVisit"
@@ -144,6 +149,7 @@ export const services = pgTable(
     check("services_price_nonneg", sql`${t.priceFromMinor} IS NULL OR ${t.priceFromMinor} >= 0`),
     check("services_price_required", sql`${t.priceUnit} = 'on_request' OR ${t.priceFromMinor} IS NOT NULL`),
     check("services_discount_range", sql`${t.discountBps} BETWEEN 0 AND 5000`),
+    check("services_margin_range", sql`${t.marginBps} IS NULL OR ${t.marginBps} BETWEEN 0 AND 10000`),
   ],
 ).enableRLS();
 
@@ -178,6 +184,8 @@ export const serviceRequests = pgTable(
     estimatedListAmountMinor: integer("estimated_list_amount_minor"),
     /** Final sale amount entered by staff when completing the request. */
     finalAmountMinor: integer("final_amount_minor"),
+    /** Service margin copied when the request is COMPLETED, so later catalogue edits don't rewrite past earnings. */
+    marginBps: integer("margin_bps"),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     closedAt: timestamp("closed_at", { withTimezone: true }), // rejected or cancelled
@@ -191,6 +199,7 @@ export const serviceRequests = pgTable(
     check("service_requests_participants", sql`${t.participants} IS NULL OR ${t.participants} BETWEEN 1 AND 50`),
     check("service_requests_amounts_nonneg", sql`(${t.estimatedAmountMinor} IS NULL OR ${t.estimatedAmountMinor} >= 0) AND (${t.finalAmountMinor} IS NULL OR ${t.finalAmountMinor} >= 0)`),
     check("service_requests_discount_range", sql`${t.discountBps} BETWEEN 0 AND 5000`),
+    check("service_requests_margin_range", sql`${t.marginBps} IS NULL OR ${t.marginBps} BETWEEN 0 AND 10000`),
     check("service_requests_list_amount_nonneg", sql`${t.estimatedListAmountMinor} IS NULL OR ${t.estimatedListAmountMinor} >= 0`),
     check("service_requests_completed_amount", sql`${t.status} <> 'completed' OR (${t.finalAmountMinor} IS NOT NULL AND ${t.finalAmountMinor} > 0)`),
   ],

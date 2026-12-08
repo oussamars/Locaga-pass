@@ -47,17 +47,32 @@ export function applyDiscount(minor: number, bps: number): number {
   return minor - discount;
 }
 
+/** A margin is a share of the amount paid: 0 to 100 %. */
+export const MAX_MARGIN_BPS = 10_000;
+
+/**
+ * What LOCAGA keeps from a sale: `minor` × margin, rounded half-up to the centime
+ * (same rounding as discounts). 180_000 at 20 % → 36_000; 333 at 15 % → 50.
+ * Must match the SQL in src/server/analytics.ts: (amount * bps + 5000) / 10000.
+ */
+export function marginAmount(minor: number, bps: number): number {
+  assertMinorAmount(minor, { allowZero: true });
+  if (!Number.isSafeInteger(bps) || bps < 0 || bps > MAX_MARGIN_BPS) throw new RangeError(`Invalid margin in basis points: ${bps}`);
+  return Math.floor((minor * bps + 5_000) / 10_000);
+}
+
 /**
  * Parses a staff-typed percentage ("10", "12,5", "12.50 %") into basis points with
  * string arithmetic (12.5 % → 1_250). Empty means no discount (0).
+ * `max` defaults to the discount ceiling (50 %); margins pass MAX_MARGIN_BPS.
  */
-export function percentToBps(input: string): number {
+export function percentToBps(input: string, max = MAX_DISCOUNT_BPS): number {
   const normalized = input.trim().replace(/[\s\u00a0\u202f%]/g, "").replace(",", ".");
   if (normalized === "") return 0;
   const match = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(normalized);
   if (!match?.[1]) throw new RangeError(`Invalid percentage: ${JSON.stringify(input)}`);
   const bps = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
-  assertDiscountBps(bps);
+  if (bps > max) throw new RangeError(`Percentage above ${max / 100} %: ${JSON.stringify(input)}`);
   return bps;
 }
 

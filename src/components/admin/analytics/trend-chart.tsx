@@ -11,21 +11,24 @@ import { formatMad } from "@/lib/money";
  * solid grid, crosshair tooltip snapping to the day. A data table mirrors the chart.
  */
 
-type Point = { day: string; visitors: number; requests: number; salesMinor: number };
-type Metric = "visitors" | "requests" | "sales";
+type Point = { day: string; visitors: number; requests: number; salesMinor: number; earningsMinor: number };
+type Metric = "visitors" | "requests" | "sales" | "earnings";
 
 const METRICS: Record<Metric, { label: string; title: string; value: (p: Point) => number; format: (v: number) => string }> = {
   visitors: { label: "Visitors", title: "Unique visitors per day", value: (p) => p.visitors, format: (v) => String(v) },
   requests: { label: "Requests", title: "Requests received per day", value: (p) => p.requests, format: (v) => String(v) },
   sales: { label: "Sales", title: "Completed sales per day (gross, MAD)", value: (p) => p.salesMinor / 100, format: (v) => formatMad(Math.round(v * 100), { cents: false }) },
+  earnings: { label: "Earnings", title: "LOCAGA earnings per day (MAD, after margin)", value: (p) => p.earningsMinor / 100, format: (v) => formatMad(Math.round(v * 100), { cents: false }) },
 };
+
+const isMoney = (metric: Metric) => metric === "sales" || metric === "earnings";
 
 const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const fmtDay = (iso: string) => dayFmt.format(new Date(`${iso}T12:00:00Z`));
 const compact = new Intl.NumberFormat("en-GB", { notation: "compact", maximumFractionDigits: 1 });
 
 // Blue = guests & requests, gold = money (validated pair, see --chart-money in globals.css).
-const chartConfigFor = (metric: Metric) => ({ value: { label: "Value", color: metric === "sales" ? "var(--chart-money)" : "var(--chart-1)" } }) satisfies ChartConfig;
+const chartConfigFor = (metric: Metric) => ({ value: { label: "Value", color: isMoney(metric) ? "var(--chart-money)" : "var(--chart-1)" } }) satisfies ChartConfig;
 
 export function TrendChart({ points }: { points: Point[] }) {
   const [metric, setMetric] = useState<Metric>("visitors");
@@ -73,7 +76,7 @@ export function TrendChart({ points }: { points: Point[] }) {
                 <div className="rounded-lg border bg-card px-3 py-2 text-sm shadow-md">
                   <p className="font-semibold tabular-nums">{m.format(p.value)}</p>
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span className={`inline-block h-0.5 w-3 rounded ${metric === "sales" ? "bg-chart-money" : "bg-chart-1"}`} aria-hidden /> {m.label} · {p.day === lastDay ? "today, so far" : fmtDay(p.day)}
+                    <span className={`inline-block h-0.5 w-3 rounded ${isMoney(metric) ? "bg-chart-money" : "bg-chart-1"}`} aria-hidden /> {m.label} · {p.day === lastDay ? "today, so far" : fmtDay(p.day)}
                   </p>
                 </div>
               );

@@ -79,6 +79,9 @@ export default async function ServicesPage() {
                             −{formatPercent(s.discountBps)} LOCAGA discount
                           </span>
                         )}
+                        <span className="block text-xs text-muted-foreground" data-testid="admin-service-margin">
+                          {s.marginBps === null ? "Margin not set" : `${formatPercent(s.marginBps)} margin`}
+                        </span>
                       </TableCell>
                       <TableCell>
                         <PublishBadge status={s.status} />

@@ -12,7 +12,7 @@ import { ImageUpload } from "./image-upload";
 
 export type ServiceFormInitial = Record<
   | "category" | "provider" | "titleFr" | "titleEn" | "summaryFr" | "summaryEn" | "descriptionFr" | "descriptionEn"
-  | "inclusionsFr" | "inclusionsEn" | "priceUnit" | "price" | "discount" | "status" | "sortOrder" | "durationHours" | "seats" | "gearbox",
+  | "inclusionsFr" | "inclusionsEn" | "priceUnit" | "price" | "discount" | "margin" | "status" | "sortOrder" | "durationHours" | "seats" | "gearbox",
   string
 > & { image: string[]; featured: boolean; airConditioning: boolean };
 
@@ -98,6 +98,13 @@ export function ServiceForm({ serviceId, initial }: { serviceId: string | null; 
               suffix: "%",
               hint: "Optional, up to 50. Guests see the normal price struck through, the discounted price and a “−10 % avec LOCAGA” badge.",
             })}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {text("margin", "LOCAGA margin (%)", {
+            placeholder: "e.g. 20",
+            suffix: "%",
+            hint: "Internal, never shown to guests. The share of what the guest pays that LOCAGA keeps (100 for LOCAGA's own services). Used for earnings in Analytics.",
+          })}
         </div>
       </FormSection>
 

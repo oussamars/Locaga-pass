@@ -28,7 +28,7 @@ This list is everything to do **before real guests scan a real QR code**. Work t
 | ☐ | **Official logo file and real photos** (with the right to use them) | The current logo is recreated for the demo, and the photos are demo images. | LOCAGA | Blocker |
 | ☐ | Which **languages** (FR + EN today; ES/AR later?) | Adding a language is a code task plus translations. | LOCAGA | Recommended |
 | ☐ | **LOCAGA discounts**: which services, which percentage, and who funds them (LOCAGA's margin or the provider) | Each service can show "−X % avec LOCAGA" with the normal price struck through; the demo values (10 % or 15 % on every priced service) are invented. | LOCAGA | Blocker if used |
-| ☐ | Do they want **provider cost and margin** tracking? | Not built. It needs a decision on how LOCAGA tracks money with providers. | LOCAGA | Optional |
+| ☐ | **LOCAGA margin per service** (the share of what the guest pays that LOCAGA keeps) | Built: Services → "LOCAGA margin (%)", and earnings in Analytics. Every service starts as "not set"; no margin is invented. LOCAGA must enter its real margins. | LOCAGA | Recommended |
 | ☐ | Partner / affiliate programme | **Postponed** on purpose. Don't start it without an explicit decision. | LOCAGA | Later |
 
 ## 2. Legal and privacy (Morocco)

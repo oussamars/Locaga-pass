@@ -168,6 +168,7 @@ Store the admin password in your password manager — it is the one you'll use i
 | M2 | `…_init_schema.sql` | All tables + Row Level Security |
 | M5 | `…_storage_media_bucket.sql` | Public `media` bucket for admin photo uploads (5 MB, images only) |
 | M9 | `…_service_discounts.sql` | LOCAGA discount: `services.discount_bps`, and on requests the snapshot `discount_bps` + `estimated_list_amount_minor` (defaults only; existing rows stay valid) |
+| M10 | `…_service_margins.sql` | LOCAGA margin: nullable `services.margin_bps` and the completion snapshot `service_requests.margin_bps` (additive; existing rows stay valid, margins start "not set") |
 
 If you run Part D **after** merging M5, `db push --remote` applies both at once. If you ran it before, run `npx supabase db push --remote` once more after merging M5. ✅ Done by the owner: both migrations applied and verified in the dashboard.
 

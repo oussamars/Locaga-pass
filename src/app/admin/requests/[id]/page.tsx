@@ -8,7 +8,7 @@ import { RequestActions } from "@/components/admin/request-actions";
 import { STATUS_LABEL, StatusBadge } from "@/components/admin/status-badge";
 import { getDb } from "@/db/client";
 import { isLocale } from "@/i18n/locale";
-import { formatMad, formatPercent } from "@/lib/money";
+import { formatMad, formatPercent, marginAmount } from "@/lib/money";
 import { allowedTransitions } from "@/lib/request-status";
 import { whatsappLink } from "@/lib/whatsapp";
 import { requireRole } from "@/server/auth";
@@ -36,6 +36,8 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
   const tw = await getTranslations({ locale: guestLocale, namespace: "staffTemplates" });
   const serviceName = data.serviceTitle[guestLocale] || data.serviceTitle.fr;
   const amount = r.finalAmountMinor ?? r.estimatedAmountMinor;
+  // Margin copied at completion; older completed requests fall back to the service's current one (same rule as Analytics).
+  const earningBps = r.marginBps ?? data.serviceMarginBps;
   const templateKey = r.status; // "new" → acknowledgement, "confirmed" → confirmation, etc.
   const message = tw(templateKey, {
     name: r.guestName.split(" ")[0] ?? r.guestName,
@@ -108,6 +110,19 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
                 <dd className="text-lg font-semibold text-ink tabular-nums" data-testid="final-amount">
                   {r.finalAmountMinor === null ? "—" : formatMad(r.finalAmountMinor)}
                 </dd>
+                {r.finalAmountMinor !== null && (
+                  <dd className="mt-1 text-xs text-ink/80" data-testid="request-earnings">
+                    {earningBps === null ? (
+                      <>
+                        LOCAGA earnings unknown: <Link href={`/admin/services/${r.serviceId}`} className="font-medium underline">set the service margin</Link>
+                      </>
+                    ) : (
+                      <>
+                        LOCAGA earns <span className="font-semibold tabular-nums">{formatMad(marginAmount(r.finalAmountMinor, earningBps))}</span> ({formatPercent(earningBps)} margin)
+                      </>
+                    )}
+                  </dd>
+                )}
               </div>
               {r.notes && (
                 <div className="col-span-2">
