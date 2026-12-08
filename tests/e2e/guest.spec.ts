@@ -29,7 +29,7 @@ test.describe("guest portal — French phone", () => {
         name: "Jusqu'à −15\u00a0% sur une sélection d'expériences",
       })
       .click();
-    await expect(page).toHaveURL(/\/services\?category=activity$/);
+    await expect(page).toHaveURL(/\/services$/); // the whole catalogue ("Tout"), not one category
     await page.goto(OCEAN);
     await expect(page.getByText("soleil-agadir-2026").first()).toBeVisible();
     await expect(

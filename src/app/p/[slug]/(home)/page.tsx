@@ -105,10 +105,8 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
         : null;
 
   const base = `/p/${slug}`;
-  const offersHref =
-    activityBps > 0 && activityBps >= anyBps
-      ? `${base}/services?category=activity`
-      : `${base}/services`;
+  // The savings button opens the whole catalogue ("Tout"), not only activities.
+  const offersHref = `${base}/services`;
   const serviceHref = (s: GuestService) => `${base}/services/${s.id}`;
   const price = (s: GuestService) => <ServicePrice service={s} />;
   const helpHref = safeWhatsappLink(
