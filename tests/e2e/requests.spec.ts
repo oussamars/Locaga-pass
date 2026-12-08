@@ -187,7 +187,8 @@ test("guest follows their requests in 'Mes demandes' and can add one from anothe
 
 test("an open admin tab shows newly arrived requests without a reload", async ({ browser, page }) => {
   const { page: admin, context } = await adminPage(browser);
-  await admin.goto("/admin/requests");
+  // On the overview: its table sits under the banner's corner, which once covered it.
+  await admin.goto("/admin");
   await expect(admin.getByTestId("new-request-banner")).toHaveCount(0);
 
   // A guest sends a request from their phone.
@@ -205,6 +206,14 @@ test("an open admin tab shows newly arrived requests without a reload", async ({
     await expect(admin.getByTestId("new-request-banner")).toContainText("new request", { timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
   await expect(admin).toHaveTitle(/^\(\d+\) /);
+  // Visible is not enough: the banner must be the top element where it is drawn.
+  const onTop = await admin.getByTestId("new-request-banner").evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return hit !== null && el.contains(hit);
+  });
+  expect(onTop).toBe(true);
+
   await context.close();
 });
 

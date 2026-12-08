@@ -36,6 +36,9 @@
     "home_service": "Services maison"
   },
   "home": {
+    "heroAdvantage": "Jusqu'à −{percent} % sur vos expériences avec LOCAGA",
+    "heroAdvantageAny": "Jusqu'à −{percent} % avec LOCAGA",
+    "heroCta": "Voir les offres",
     "essentials": "L'essentiel",
     "wifi": "Wi-Fi",
     "copyPassword": "Copier le mot de passe",

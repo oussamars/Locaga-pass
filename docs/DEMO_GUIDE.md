@@ -89,6 +89,7 @@ Rule of thumb: **they hold the phone, you drive the laptop.** Let silence happen
 ### Step 2: The guest arrives (2 min)
 - **Do:** hand a founder a printed card and ask them to scan the QR with **their own phone**.
 - **Point out:**
+  - the first thing on screen is the guest's advantage: **"Jusqu'à −15 % sur vos expériences avec LOCAGA"**, calculated from the discounts set in the admin, with a **Voir les offres** button;
   - no app to install;
   - it opens in their phone's language (FR/EN), and the switch is top right;
   - **Copier le mot de passe** copies the Wi-Fi password;

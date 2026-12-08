@@ -36,6 +36,9 @@
     "home_service": "Home services"
   },
   "home": {
+    "heroAdvantage": "Up to {percent}% off your experiences with LOCAGA",
+    "heroAdvantageAny": "Up to {percent}% off with LOCAGA",
+    "heroCta": "See the offers",
     "essentials": "Essentials",
     "wifi": "Wi-Fi",
     "copyPassword": "Copy password",

@@ -56,7 +56,6 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <div className="hidden px-3 pb-5 lg:block">
           <SignOutButton />
         </div>
-        <LiveRefresh newCount={counts.new} arrivals={arrivals} />
       </aside>
       <div className="relative min-w-0 flex-1 overflow-hidden">
         {/* Decorative: warm sand band + a soft gold "sun" (the logo's sun disc), behind the page. */}
@@ -64,6 +63,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <div aria-hidden className="pointer-events-none absolute -top-40 -right-32 size-[30rem] rounded-full bg-[radial-gradient(circle,rgb(201_163_107/0.28),rgb(201_163_107/0)_65%)]" />
         <main className="relative mx-auto w-full max-w-6xl px-5 py-8 lg:px-10 lg:py-10">{children}</main>
       </div>
+      {/* Outside the sticky sidebar: sticky creates its own stacking context, which trapped
+          the banner's z-index under the page content (the overview table covered it). */}
+      <LiveRefresh newCount={counts.new} arrivals={arrivals} />
     </div>
   );
 }

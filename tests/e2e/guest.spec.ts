@@ -10,12 +10,31 @@ const DRAFT = "/p/f9r2c6jmub";
 test.describe("guest portal — French phone", () => {
   test.use({ locale: "fr-FR" });
 
-  test("home shows the property, Wi-Fi and catalogue in French", async ({ page }) => {
+  test("home shows the property, Wi-Fi and catalogue in French", async ({
+    page,
+  }) => {
     await page.goto(OCEAN);
-    await expect(page.getByRole("heading", { level: 1, name: "Bienvenue chez vous à Agadir" })).toBeVisible();
+    // Headline = the LOCAGA advantage (top activity discount in the seed: 15 %); the welcome moves under it.
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Jusqu'à −15\u00a0% sur vos expériences avec LOCAGA",
+      }),
+    ).toBeVisible();
+    await expect(page.getByText("Bienvenue chez vous à Agadir")).toBeVisible();
+    await expect(
+      page.getByText("Appartement Océan (démo) · Marina d'Agadir"),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /Voir les offres/ }).click();
+    await expect(page).toHaveURL(/\/services\?category=activity$/);
+    await page.goto(OCEAN);
     await expect(page.getByText("soleil-agadir-2026").first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Copier le mot de passe" })).toBeVisible();
-    await expect(page.getByText("Dromadaires au coucher du soleil")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Copier le mot de passe" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Dromadaires au coucher du soleil"),
+    ).toBeVisible();
     await expect(page.getByText("Dacia Sandero")).toBeVisible();
   });
 
@@ -23,67 +42,126 @@ test.describe("guest portal — French phone", () => {
     test(`home has no horizontal overflow at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(OCEAN);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      );
       expect(overflow).toBe(false);
     });
   }
 
-  test("language choice switches to English and persists across pages", async ({ page }) => {
+  test("language choice switches to English and persists across pages", async ({
+    page,
+  }) => {
     await page.goto(OCEAN);
     await page.getByRole("button", { name: "en", exact: true }).first().click();
-    await expect(page.getByRole("heading", { level: 1, name: "Welcome to your home in Agadir" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Up to 15% off your experiences with LOCAGA",
+      }),
+    ).toBeVisible();
     await page.goto(`${OCEAN}/guide`);
-    await expect(page.getByRole("heading", { level: 1, name: "Apartment guide" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Apartment guide" }),
+    ).toBeVisible();
   });
 
-  test("guide lists house rules and a tappable emergency number", async ({ page }) => {
+  test("guide lists house rules and a tappable emergency number", async ({
+    page,
+  }) => {
     await page.goto(`${OCEAN}/guide`);
-    await expect(page.getByRole("heading", { name: "Règles de la maison" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Règles de la maison" }),
+    ).toBeVisible();
     await expect(page.locator('a[href="tel:19"]')).toBeVisible();
   });
 
-  test("catalogue filters by category and never shows draft services", async ({ page }) => {
+  test("catalogue filters by category and never shows draft services", async ({
+    page,
+  }) => {
     await page.goto(`${OCEAN}/services`);
     await expect(page.getByText("Visite du souk")).toHaveCount(0); // draft service from the seed
-    await page.getByRole("navigation", { name: "Filtrer par catégorie" }).getByRole("link", { name: "Voitures" }).click();
+    await page
+      .getByRole("navigation", { name: "Filtrer par catégorie" })
+      .getByRole("link", { name: "Voitures" })
+      .click();
     await expect(page).toHaveURL(/category=car_rental/);
-    await expect(page.getByRole("heading", { name: "Dacia Sandero" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Quad dans les dunes" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Dacia Sandero" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Quad dans les dunes" }),
+    ).toHaveCount(0);
   });
 
-  test("cars come first: above experiences on home, first in the catalogue", async ({ page }) => {
+  test("cars come first: above experiences on home, first in the catalogue", async ({
+    page,
+  }) => {
     await page.goto(OCEAN);
-    const order = await page.locator("main > section").evaluateAll((els) => els.map((el) => el.getAttribute("aria-labelledby")));
-    expect(order).toEqual(["essentials", "cars", "how", "experiences", "stay-services", "apartment"]);
+    const order = await page
+      .locator("main > section")
+      .evaluateAll((els) =>
+        els.map((el) => el.getAttribute("aria-labelledby")),
+      );
+    expect(order).toEqual([
+      "essentials",
+      "cars",
+      "how",
+      "experiences",
+      "stay-services",
+      "apartment",
+    ]);
 
     await page.goto(`${OCEAN}/services`);
-    const chips = page.getByRole("navigation", { name: "Filtrer par catégorie" }).getByRole("link");
+    const chips = page
+      .getByRole("navigation", { name: "Filtrer par catégorie" })
+      .getByRole("link");
     await expect(chips.nth(1)).toHaveText("Voitures");
-    await expect(page.locator("main li").first().getByText("Voitures", { exact: true })).toBeVisible();
+    await expect(
+      page.locator("main li").first().getByText("Voitures", { exact: true }),
+    ).toBeVisible();
   });
 
   test("service detail shows the request form", async ({ page }) => {
     await page.goto(OCEAN);
-    await page.getByRole("link", { name: /Dromadaires au coucher du soleil/ }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Dromadaires au coucher du soleil" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Demander ce service" })).toBeVisible();
+    await page
+      .getByRole("link", { name: /Dromadaires au coucher du soleil/ })
+      .click();
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Dromadaires au coucher du soleil",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Demander ce service" }),
+    ).toBeVisible();
     await expect(page.getByLabel("Votre nom")).toBeVisible();
     await expect(page.getByRole("button", { name: "Envoyer" })).toBeVisible();
   });
 });
 
 test.describe("guest portal — access rules", () => {
-  test("a draft property returns the same 404 as an unknown link", async ({ page }) => {
+  test("a draft property returns the same 404 as an unknown link", async ({
+    page,
+  }) => {
     for (const path of [DRAFT, "/p/zzzzzzzzzz"]) {
       const res = await page.goto(path);
       expect(res?.status(), path).toBe(404);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Page (introuvable|not found)/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        /Page (introuvable|not found)/,
+      );
     }
   });
 
-  test("unknown service and request links return a real 404 status (not a soft 404)", async ({ page }) => {
+  test("unknown service and request links return a real 404 status (not a soft 404)", async ({
+    page,
+  }) => {
     // Guards against a loading boundary committing HTTP 200 before notFound() runs.
-    for (const path of [`${OCEAN}/services/00000000-0000-4000-8000-000000000000`, `${OCEAN}/requests/REQ-XXXXXX`]) {
+    for (const path of [
+      `${OCEAN}/services/00000000-0000-4000-8000-000000000000`,
+      `${OCEAN}/requests/REQ-XXXXXX`,
+    ]) {
       const res = await page.goto(path);
       expect(res?.status(), path).toBe(404);
     }
@@ -93,14 +171,27 @@ test.describe("guest portal — access rules", () => {
     const context = await browser.newContext({ locale: "en-GB" });
     const page = await context.newPage();
     await page.goto(OCEAN);
-    await expect(page.getByRole("heading", { level: 1, name: "Welcome to your home in Agadir" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Up to 15% off your experiences with LOCAGA",
+      }),
+    ).toBeVisible();
     await context.close();
   });
 
-  test("opening the home page records one page_view for this browser's anonymous session", async ({ page, context }) => {
-    test.skip(!process.env.DATABASE_URL || Boolean(process.env.E2E_BASE_URL), "needs the local database (skipped against production)");
+  test("opening the home page records one page_view for this browser's anonymous session", async ({
+    page,
+    context,
+  }) => {
+    test.skip(
+      !process.env.DATABASE_URL || Boolean(process.env.E2E_BASE_URL),
+      "needs the local database (skipped against production)",
+    );
     // Other tests visit the same page in parallel, so count only this browser's session.
-    const beacon = page.waitForResponse((r) => r.url().endsWith("/api/events") && r.request().method() === "POST");
+    const beacon = page.waitForResponse(
+      (r) => r.url().endsWith("/api/events") && r.request().method() === "POST",
+    );
     await page.goto(OCEAN);
     expect((await beacon).status()).toBe(204);
 
@@ -114,7 +205,13 @@ test.describe("guest portal — access rules", () => {
         .select({ n: count() })
         .from(analyticsEvents)
         .innerJoin(properties, eq(properties.id, analyticsEvents.propertyId))
-        .where(and(eq(analyticsEvents.anonSessionId, sid!.value), eq(analyticsEvents.type, "page_view"), eq(properties.publicSlug, OCEAN.slice(3))));
+        .where(
+          and(
+            eq(analyticsEvents.anonSessionId, sid!.value),
+            eq(analyticsEvents.type, "page_view"),
+            eq(properties.publicSlug, OCEAN.slice(3)),
+          ),
+        );
       expect(row?.n).toBe(1);
     } finally {
       await db.$client.end();
@@ -124,11 +221,33 @@ test.describe("guest portal — access rules", () => {
 
 test.describe("analytics endpoint input validation", () => {
   test("rejects malformed, unknown and draft targets", async ({ request }) => {
-    expect((await request.post("/api/events", { data: { type: "hack" } })).status()).toBe(400);
-    expect((await request.post("/api/events", { data: { type: "page_view", slug: "zzzzzzzzzz" } })).status()).toBe(404);
-    expect((await request.post("/api/events", { data: { type: "page_view", slug: DRAFT.slice(3) } })).status()).toBe(404);
     expect(
-      (await request.post("/api/events", { data: { type: "service_view", slug: OCEAN.slice(3), serviceId: "00000000-0000-4000-8000-000000000000" } })).status(),
+      (await request.post("/api/events", { data: { type: "hack" } })).status(),
+    ).toBe(400);
+    expect(
+      (
+        await request.post("/api/events", {
+          data: { type: "page_view", slug: "zzzzzzzzzz" },
+        })
+      ).status(),
+    ).toBe(404);
+    expect(
+      (
+        await request.post("/api/events", {
+          data: { type: "page_view", slug: DRAFT.slice(3) },
+        })
+      ).status(),
+    ).toBe(404);
+    expect(
+      (
+        await request.post("/api/events", {
+          data: {
+            type: "service_view",
+            slug: OCEAN.slice(3),
+            serviceId: "00000000-0000-4000-8000-000000000000",
+          },
+        })
+      ).status(),
     ).toBe(404);
   });
 });
