@@ -39,19 +39,19 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl">Analytics</h1>
+          <h1 className="font-display text-4xl">Analytics</h1>
           <p className="text-muted-foreground">
             {fmtDate(d.range.from)} – {fmtDate(d.range.to)} · Agadir time · computed live from guest activity and requests
           </p>
         </div>
         {/* Filters: one row, above everything they scope (dataviz interaction rule) */}
-        <nav aria-label="Date range" className="inline-flex rounded-lg bg-secondary p-1 text-sm">
+        <nav aria-label="Date range" className="inline-flex rounded-xl border bg-card p-1 text-sm shadow-[0_1px_2px_rgb(8_54_82/0.06)]">
           {RANGES.map((r) => (
             <Link
               key={r}
               href={`/admin/analytics?range=${r}`}
               aria-current={r === days ? "page" : undefined}
-              className={`rounded-md px-3 py-1 font-medium ${r === days ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${r === days ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
             >
               Last {r} days
             </Link>
@@ -69,14 +69,14 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
       <TrendChart points={d.daily} />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border bg-card p-5">
-          <h2 className="font-semibold">Guest journey</h2>
+        <section className="admin-card p-6">
+          <h2 className="font-display text-xl">Guest journey</h2>
           <p className="mb-4 text-sm text-muted-foreground">From opening the page to a completed service. Percentages are of visitors.</p>
           <BarList items={funnel} emptyMessage="No guest activity in this period." ariaLabel="Guest journey funnel" />
         </section>
 
-        <section className="rounded-xl border bg-card p-5">
-          <h2 className="font-semibold">Completed sales by category</h2>
+        <section className="admin-card p-6">
+          <h2 className="font-display text-xl">Completed sales by category</h2>
           <p className="mb-4 text-sm text-muted-foreground">Gross sales volume of services completed in the period.</p>
           <BarList
             items={d.byCategory.map((r) => ({ key: r.key, label: CATEGORY[r.key] ?? r.key, value: r.salesMinor, display: mad(r.salesMinor), note: `${r.completed} done` }))}
@@ -85,8 +85,8 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
           />
         </section>
 
-        <section className="rounded-xl border bg-card p-5">
-          <h2 className="font-semibold">Completed sales by property</h2>
+        <section className="admin-card p-6">
+          <h2 className="font-display text-xl">Completed sales by property</h2>
           <p className="mb-4 text-sm text-muted-foreground">Which apartments generate the most extra sales.</p>
           <BarList
             items={d.byProperty.map((r) => ({ key: r.key, label: String(r.label), value: r.salesMinor, display: mad(r.salesMinor), note: `${r.requests} req.` }))}
@@ -95,8 +95,8 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
           />
         </section>
 
-        <section className="rounded-xl border bg-card p-5">
-          <h2 className="font-semibold">Top services</h2>
+        <section className="admin-card p-6">
+          <h2 className="font-display text-xl">Top services</h2>
           <p className="mb-4 text-sm text-muted-foreground">Ranked by completed sales in the period.</p>
           <BarList
             items={d.topServices.map((r) => {
@@ -109,7 +109,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
         </section>
       </div>
 
-      <section className="rounded-xl border bg-secondary/40 p-5 text-sm text-muted-foreground">
+      <section className="rounded-2xl border border-dashed border-input bg-secondary/40 p-6 text-sm text-muted-foreground">
         <h2 className="mb-2 font-semibold text-foreground">How these numbers are calculated</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li><strong>Unique visitors</strong>: distinct browsers (anonymous cookie, no personal data) that opened a guest page.</li>

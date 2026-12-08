@@ -28,10 +28,10 @@ const fmtDate = (iso: string) => dateFmt.format(new Date(`${iso}T12:00:00Z`));
 
 export function RequestsTable({ rows, emptyMessage }: { rows: RequestRow[]; emptyMessage: string }) {
   if (rows.length === 0) {
-    return <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">{emptyMessage}</p>;
+    return <p className="rounded-2xl border border-dashed border-input bg-card p-8 text-center text-sm text-muted-foreground">{emptyMessage}</p>;
   }
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
+    <div className="admin-card overflow-hidden">
       <Table>
         <TableHeader>
           <TableRow>
@@ -50,9 +50,9 @@ export function RequestsTable({ rows, emptyMessage }: { rows: RequestRow[]; empt
             const amount = r.finalAmountMinor ?? r.estimatedAmountMinor;
             return (
               <TableRow key={r.id} className="relative">
-                <TableCell className="font-mono text-xs">
+                <TableCell>
                   {/* Stretched link: the whole row is clickable, still one link per row for screen readers. */}
-                  <Link href={`/admin/requests/${r.id}`} className="after:absolute after:inset-0 hover:underline">
+                  <Link href={`/admin/requests/${r.id}`} className="rounded-md bg-secondary px-2 py-1 font-mono text-xs font-medium text-primary after:absolute after:inset-0 hover:underline">
                     {r.reference}
                   </Link>
                 </TableCell>
@@ -60,7 +60,7 @@ export function RequestsTable({ rows, emptyMessage }: { rows: RequestRow[]; empt
                   <span className="font-medium">{r.serviceTitle.en || r.serviceTitle.fr}</span>
                   <span className="block text-xs text-muted-foreground">{CATEGORY[r.serviceCategory] ?? r.serviceCategory}</span>
                 </TableCell>
-                <TableCell className="max-w-48 truncate">{r.propertyName}</TableCell>
+                <TableCell className="max-w-60 truncate">{r.propertyName}</TableCell>
                 <TableCell>{r.guestName}</TableCell>
                 <TableCell className="whitespace-nowrap">
                   {fmtDate(r.startDate)}

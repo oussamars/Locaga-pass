@@ -43,3 +43,11 @@ Landing-page principles applied: one primary action per card with a specific lab
 - Text over photos uses the `--hero-overlay` gradient (70% deep navy), verified ≥ 4.5:1 even on a white photo.
 - No invented proof or statistics; all prices labelled as demo prices.
 - Admin: English, tables + status badges (new = blue, confirmed = amber, completed = green, rejected/cancelled = grey), money in `tabular-nums`, "Sales (gross)" is never labelled profit.
+
+## Admin look (design pass after M9)
+- Navy sidebar (`rail` → `rail-deep` gradient), white logo, gold `ADMIN` chip; inactive links `rail-ink`, the active one white on white/10 with a gold marker; user and Sign out at the bottom (top bar on small screens).
+- Every panel uses the `admin-card` utility (16 px corners, soft navy shadow). Page titles Cormorant 4xl, card titles Cormorant xl.
+- Status and publish badges use the `info` / `warning` / `success` / `neutral` tokens (soft background + same-hue ink, with a dot). No raw Tailwind palette colours in admin code.
+- Overview: KPI tiles with a tinted icon; the sales tile is the navy "hero". Tables: tinted header row with small uppercase labels, references as chips.
+- Login: split screen with a navy-tinted demo photo (desktop), form card on paper.
+- Every admin text/background pair is in `tests/unit/design-contrast.test.ts` (WCAG AA). Analytics chart colours are unchanged (validated in M6).

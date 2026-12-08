@@ -18,7 +18,7 @@ export default async function PropertiesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl">Properties</h1>
+          <h1 className="font-display text-4xl">Properties</h1>
           <p className="text-muted-foreground">Each property has its own guest page and QR code.</p>
         </div>
         <Button asChild>
@@ -29,26 +29,26 @@ export default async function PropertiesPage() {
       </div>
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">No properties yet. Create the first one.</p>
+        <p className="rounded-2xl border border-dashed border-input bg-card p-8 text-center text-sm text-muted-foreground">No properties yet. Create the first one.</p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((p) => (
-            <li key={p.id} className="overflow-hidden rounded-xl border bg-card">
+            <li key={p.id} className="admin-card overflow-hidden transition-transform hover:-translate-y-0.5">
               <Link href={`/admin/properties/${p.id}`} className="group block">
-                <div className="relative h-36 bg-secondary">
-                  {p.coverImage && <Image src={p.coverImage} alt="" fill sizes="(max-width: 640px) 100vw, 400px" className="object-cover transition-transform group-hover:scale-[1.02]" />}
-                  <span className="absolute top-2 left-2">
+                <div className="relative h-44 bg-secondary">
+                  {p.coverImage && <Image src={p.coverImage} alt="" fill sizes="(max-width: 640px) 100vw, 400px" className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />}
+                  <span className="absolute top-3 left-3">
                     <PublishBadge status={p.status} />
                   </span>
                 </div>
-                <div className="p-4">
-                  <h2 className="font-semibold group-hover:underline">{p.name}</h2>
+                <div className="p-5">
+                  <h2 className="font-display text-xl group-hover:underline">{p.name}</h2>
                   <p className="text-sm text-muted-foreground">
                     {p.neighborhood} · {p.requests} request{p.requests === 1 ? "" : "s"}
                   </p>
                 </div>
               </Link>
-              <div className="flex gap-2 border-t px-4 py-2.5 text-sm">
+              <div className="flex gap-2 border-t bg-secondary/30 px-5 py-3 text-sm">
                 <a href={`/print/properties/${p.id}/card`} target="_blank" className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground">
                   <Printer className="size-4" aria-hidden /> Welcome card
                 </a>

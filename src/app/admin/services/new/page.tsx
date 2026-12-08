@@ -15,7 +15,7 @@ export default async function NewServicePage() {
         <ArrowLeft className="size-4" aria-hidden /> Services
       </Link>
       <div>
-        <h1 className="font-display text-3xl">New service</h1>
+        <h1 className="font-display text-4xl">New service</h1>
         <p className="text-muted-foreground">Saved as a draft unless you choose “Published”.</p>
       </div>
       <ServiceForm serviceId={null} initial={toServiceFormInitial(null)} />

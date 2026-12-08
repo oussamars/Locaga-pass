@@ -61,15 +61,17 @@ export function LiveRefresh({ newCount, arrivals }: { newCount: number; arrivals
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed right-4 bottom-4 z-50">
       {arrived > 0 && (
-        <div className="pointer-events-auto flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950 shadow-lg" data-testid="new-request-banner">
-          <BellRing className="size-4 shrink-0" aria-hidden />
+        <div className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-primary px-4 py-3 text-sm text-white shadow-[0_18px_40px_-12px_rgb(6_28_43/0.55)]" data-testid="new-request-banner">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gold-2 text-deep">
+            <BellRing className="size-4" aria-hidden />
+          </span>
           <span>
             {arrived === 1 ? "1 new request just arrived." : `${arrived} new requests just arrived.`}{" "}
-            <Link href="/admin/requests?status=new" onClick={() => setArrived(0)} className="font-semibold underline">
+            <Link href="/admin/requests?status=new" onClick={() => setArrived(0)} className="font-semibold text-white underline underline-offset-2">
               Open inbox
             </Link>
           </span>
-          <button type="button" onClick={() => setArrived(0)} aria-label="Dismiss" className="rounded p-1 hover:bg-sky-100">
+          <button type="button" onClick={() => setArrived(0)} aria-label="Dismiss" className="rounded-md p-1 text-rail-ink hover:bg-white/10 hover:text-white">
             <X className="size-4" aria-hidden />
           </button>
         </div>

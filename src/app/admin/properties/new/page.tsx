@@ -15,7 +15,7 @@ export default async function NewPropertyPage() {
         <ArrowLeft className="size-4" aria-hidden /> Properties
       </Link>
       <div>
-        <h1 className="font-display text-3xl">New property</h1>
+        <h1 className="font-display text-4xl">New property</h1>
         <p className="text-muted-foreground">It starts as a draft. Publish it when the guest page is ready; the QR code is created immediately and never changes.</p>
       </div>
       <PropertyForm propertyId={null} initial={toPropertyFormInitial(null)} />

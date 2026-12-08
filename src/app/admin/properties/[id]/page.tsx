@@ -28,11 +28,11 @@ export default async function EditPropertyPage({ params, searchParams }: PagePro
         <ArrowLeft className="size-4" aria-hidden /> Properties
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-3xl">{property.name}</h1>
+        <h1 className="font-display text-4xl">{property.name}</h1>
         <PublishBadge status={property.status} />
       </div>
       {query.created === "1" && property.status === "draft" && (
-        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        <p role="status" className="rounded-lg bg-success-soft px-4 py-3 text-sm text-success">
           Property created as a draft. Its QR code is ready below — set the status to “Published” to make the guest page live.
         </p>
       )}
@@ -41,13 +41,13 @@ export default async function EditPropertyPage({ params, searchParams }: PagePro
         <PropertyForm propertyId={property.id} initial={toPropertyFormInitial(property)} />
 
         <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
-          <section className="rounded-xl border bg-card p-5">
-            <h2 className="font-semibold">QR code</h2>
+          <section className="admin-card p-6">
+            <h2 className="font-display text-xl">QR code</h2>
             <p className="mt-0.5 text-sm text-muted-foreground">Permanent link to this property&apos;s guest page.</p>
             <div className="mx-auto mt-4 w-48 [&_svg]:h-auto [&_svg]:w-full" role="img" aria-label={`QR code for ${url}`} dangerouslySetInnerHTML={{ __html: svg }} />
             <p className="mt-3 text-center font-mono text-xs break-all text-muted-foreground" data-testid="guest-url">{url}</p>
             {property.status !== "published" && (
-              <p className="mt-3 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900">Not published yet: scanning shows “page not found” until you publish.</p>
+              <p className="mt-3 rounded-lg bg-warning-soft p-2.5 text-xs text-warning">Not published yet: scanning shows “page not found” until you publish.</p>
             )}
             <div className="mt-4 grid gap-2">
               <Button asChild>

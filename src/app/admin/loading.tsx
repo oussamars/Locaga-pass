@@ -6,10 +6,10 @@ export default function AdminLoading() {
       <div className="h-9 w-64 animate-pulse rounded-lg bg-secondary" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="h-28 animate-pulse rounded-xl border bg-card" />
+          <div key={i} className="h-28 animate-pulse admin-card" />
         ))}
       </div>
-      <div className="h-72 animate-pulse rounded-xl border bg-card" />
+      <div className="h-72 animate-pulse admin-card" />
     </div>
   );
 }

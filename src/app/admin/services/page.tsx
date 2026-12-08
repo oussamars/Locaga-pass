@@ -23,7 +23,7 @@ export default async function ServicesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl">Services</h1>
+          <h1 className="font-display text-4xl">Services</h1>
           <p className="text-muted-foreground">The catalogue shown to guests on every published property.</p>
         </div>
         <Button asChild>
@@ -39,7 +39,7 @@ export default async function ServicesPage() {
         return (
           <section key={category} className="space-y-2">
             <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">{CATEGORY[category]}</h2>
-            <div className="overflow-hidden rounded-xl border bg-card">
+            <div className="admin-card overflow-hidden">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -63,7 +63,7 @@ export default async function ServicesPage() {
                           {s.title.en || s.title.fr}
                         </Link>
                         {s.featured && (
-                          <span className="ml-2 inline-flex items-center gap-1 text-xs text-amber-700">
+                          <span className="ml-2 inline-flex items-center gap-1 text-xs font-semibold text-accent-ink">
                             <Star className="size-3 fill-current" aria-hidden /> Featured
                           </span>
                         )}
@@ -88,7 +88,7 @@ export default async function ServicesPage() {
           </section>
         );
       })}
-      {rows.length === 0 && <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">No services yet.</p>}
+      {rows.length === 0 && <p className="rounded-2xl border border-dashed border-input bg-card p-8 text-center text-sm text-muted-foreground">No services yet.</p>}
     </div>
   );
 }

@@ -34,10 +34,10 @@ export function TrendChart({ points }: { points: Point[] }) {
   const lastDay = data.at(-1)?.day;
 
   return (
-    <section className="rounded-xl border bg-card p-5" aria-labelledby="trend-title">
+    <section className="admin-card p-6" aria-labelledby="trend-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="trend-title" className="font-semibold">{m.title}</h2>
+          <h2 id="trend-title" className="font-display text-xl">{m.title}</h2>
           <p className="text-sm text-muted-foreground">
             Total: <span className="font-medium text-foreground">{m.format(total)}</span> · today is still in progress
           </p>

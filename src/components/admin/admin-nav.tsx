@@ -12,7 +12,7 @@ const ITEMS = [
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
 ] as const;
 
-/** Admin sidebar navigation (horizontal on small screens). */
+/** Admin navigation on the navy sidebar (horizontal on small screens). */
 export function AdminNav({ newCount }: { newCount: number }) {
   const pathname = usePathname();
   return (
@@ -25,11 +25,15 @@ export function AdminNav({ newCount }: { newCount: number }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-10 shrink-0 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${active ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary"}`}
+            className={`relative flex min-h-11 shrink-0 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-gold-2/60 focus-visible:outline-none ${
+              active ? "bg-white/10 text-white" : "text-rail-ink hover:bg-white/5 hover:text-white"
+            }`}
           >
-            <Icon className="size-4" aria-hidden /> {item.label}
+            {/* Gold marker on the active page (decorative; aria-current carries the meaning). */}
+            {active && <span className="absolute inset-y-2 left-0 hidden w-[3px] rounded-r-full bg-gold-2 lg:block" aria-hidden />}
+            <Icon className={`size-[1.1rem] ${active ? "text-gold-2" : ""}`} aria-hidden /> {item.label}
             {"badge" in item && newCount > 0 && (
-              <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-bold ${active ? "bg-white text-primary" : "bg-sky-700 text-white"}`} aria-label={`${newCount} new`}>
+              <span className="ml-auto rounded-full bg-gold-2 px-2 py-0.5 text-xs font-bold text-deep tabular-nums" aria-label={`${newCount} new`}>
                 {newCount}
               </span>
             )}

@@ -60,7 +60,7 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-mono text-sm text-muted-foreground">{r.reference}</p>
-          <h1 className="font-display text-3xl">{data.serviceTitle.en || data.serviceTitle.fr}</h1>
+          <h1 className="font-display text-4xl">{data.serviceTitle.en || data.serviceTitle.fr}</h1>
           <p className="text-sm text-muted-foreground">
             {CATEGORY[data.serviceCategory]} {data.serviceProvider && `· ${data.serviceProvider}`} · {data.propertyName}
           </p>
@@ -71,8 +71,8 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-6">
           {/* Request details */}
-          <section className="rounded-xl border bg-card p-5">
-            <h2 className="mb-4 font-semibold">Request</h2>
+          <section className="admin-card p-6">
+            <h2 className="mb-4 font-display text-xl">Request</h2>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
               <div>
                 <dt className="text-muted-foreground">{r.endDate ? "Pick-up → return" : "Date"}</dt>
@@ -119,18 +119,18 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
           </section>
 
           {/* Actions */}
-          <section className="rounded-xl border bg-card p-5">
-            <h2 className="mb-4 font-semibold">Update status</h2>
+          <section className="admin-card p-6">
+            <h2 className="mb-4 font-display text-xl">Update status</h2>
             <RequestActions requestId={r.id} allowed={allowedTransitions(r.status)} suggestedAmount={toInputAmount(amount)} />
           </section>
 
           {/* History */}
-          <section className="rounded-xl border bg-card p-5">
-            <h2 className="mb-4 font-semibold">History</h2>
-            <ol className="space-y-3 text-sm">
+          <section className="admin-card p-6">
+            <h2 className="mb-4 font-display text-xl">History</h2>
+            <ol className="relative space-y-4 text-sm before:absolute before:top-2 before:bottom-2 before:left-[4px] before:w-px before:bg-border">
               {events.map((e) => (
                 <li key={e.id} className="flex gap-3">
-                  <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-hidden />
+                  <span className="relative mt-1.5 size-[9px] shrink-0 rounded-full bg-primary ring-4 ring-card" aria-hidden />
                   <div>
                     <p>
                       <span className="font-medium">
@@ -149,8 +149,8 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
 
         {/* Guest */}
         <aside className="space-y-4">
-          <section className="rounded-xl border bg-card p-5">
-            <h2 className="mb-3 font-semibold">Guest</h2>
+          <section className="admin-card p-6">
+            <h2 className="mb-3 font-display text-xl">Guest</h2>
             <p className="text-lg font-medium">{r.guestName}</p>
             <p className="text-xs text-muted-foreground">Prefers {guestLocale === "fr" ? "French" : "English"}</p>
             <ul className="mt-4 space-y-2 text-sm">
@@ -177,7 +177,7 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
           <Link
             href={`/p/${data.propertySlug}/requests/${r.reference}`}
             target="_blank"
-            className="flex items-center justify-center gap-2 rounded-xl border bg-card p-3 text-sm text-muted-foreground hover:text-foreground"
+            className="flex items-center justify-center gap-2 admin-card p-3 text-sm text-muted-foreground hover:text-foreground"
           >
             <ExternalLink className="size-4" aria-hidden /> Guest&apos;s status page
           </Link>

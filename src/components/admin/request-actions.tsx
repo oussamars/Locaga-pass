@@ -27,7 +27,7 @@ export function RequestActions({ requestId, allowed, suggestedAmount }: { reques
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="requestId" value={requestId} />
       {state.message && (
-        <p role="alert" className={`rounded-lg px-3 py-2 text-sm ${state.ok ? "bg-emerald-50 text-emerald-900" : "bg-destructive/10 text-destructive"}`}>
+        <p role="alert" className={`rounded-lg px-3 py-2 text-sm ${state.ok ? "bg-success-soft text-success" : "bg-destructive/10 text-destructive"}`}>
           {state.message}
         </p>
       )}

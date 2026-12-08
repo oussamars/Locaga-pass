@@ -23,10 +23,10 @@ export default async function EditServicePage({ params, searchParams }: PageProp
         <ArrowLeft className="size-4" aria-hidden /> Services
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-3xl">{service.title.en || service.title.fr}</h1>
+        <h1 className="font-display text-4xl">{service.title.en || service.title.fr}</h1>
         <PublishBadge status={service.status} />
       </div>
-      {query.created === "1" && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-900">Service created.</p>}
+      {query.created === "1" && <p role="status" className="rounded-lg bg-success-soft px-4 py-3 text-sm text-success">Service created.</p>}
       <ServiceForm serviceId={service.id} initial={toServiceFormInitial(service)} />
     </div>
   );

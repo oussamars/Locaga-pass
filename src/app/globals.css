@@ -77,6 +77,21 @@
   --whatsapp: #1f7a4d;
   --hero-overlay: rgb(6 28 43 / 0.7); /* alpha verified in design-contrast test */
   --radius-card: 20px;
+
+  /* Admin (design pass after M9). Status tones: soft background + dark ink of the same
+     hue, each pair ≥ 4.5:1 (design-contrast test). Never colour alone: badges carry text. */
+  --info: #0f4a72; /* "new": Atlantic blue, darkened for text */
+  --info-soft: #e4eff7;
+  --warning: #6e4f1f; /* "confirmed / draft": LOCAGA gold, darkened */
+  --warning-soft: #f7eedd;
+  --success: #1b6340; /* "completed / published" */
+  --success-soft: #e3f2e9;
+  --neutral: #4f5a63; /* "rejected / cancelled / archived" */
+  --neutral-soft: #efede9;
+  --rail: var(--navy); /* admin sidebar */
+  --rail-deep: var(--deep);
+  --rail-ink: #c4d0d8; /* inactive sidebar text on navy */
+  --gold-2: #c9a36b; /* lx-gold-2: decorative accents and the count pill (deep text) */
 }
 
 @theme inline {
@@ -140,6 +155,31 @@
   --color-on-sunset: var(--on-sunset);
   --color-whatsapp: var(--whatsapp);
   --radius-card: var(--radius-card);
+
+  /* Admin */
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-neutral: var(--neutral);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-rail: var(--rail);
+  --color-rail-deep: var(--rail-deep);
+  --color-rail-ink: var(--rail-ink);
+  --color-gold-2: var(--gold-2);
+  --color-deep: var(--deep);
+}
+
+/* Admin card: one look for every panel (soft navy-tinted shadow, 16px corners). */
+@utility admin-card {
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background-color: var(--card);
+  box-shadow:
+    0 1px 2px rgb(8 54 82 / 0.04),
+    0 12px 32px -20px rgb(8 54 82 / 0.22);
 }
 
 @layer base {

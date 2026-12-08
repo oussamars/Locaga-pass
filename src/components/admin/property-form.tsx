@@ -102,7 +102,7 @@ export function PropertyForm({ propertyId, initial }: { propertyId: string | nul
           {propertyId ? "Save changes" : "Create property"}
         </Button>
         {state.message && (
-          <p role="status" className={`flex items-center gap-1.5 text-sm ${state.status === "saved" ? "text-emerald-700" : "text-destructive"}`}>
+          <p role="status" className={`flex items-center gap-1.5 text-sm ${state.status === "saved" ? "text-success" : "text-destructive"}`}>
             {state.status === "saved" && <CheckCircle2 className="size-4" aria-hidden />}
             {state.message}
           </p>

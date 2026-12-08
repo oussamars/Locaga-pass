@@ -36,7 +36,7 @@ export function NoteForm({ requestId }: { requestId: string }) {
           {pending ? <Loader2 className="animate-spin" aria-hidden /> : <MessageSquarePlus aria-hidden />} Add note
         </Button>
         {state.message && (
-          <p role="status" className={`text-sm ${state.ok ? "text-emerald-700" : "text-destructive"}`}>
+          <p role="status" className={`text-sm ${state.ok ? "text-success" : "text-destructive"}`}>
             {state.message}
           </p>
         )}

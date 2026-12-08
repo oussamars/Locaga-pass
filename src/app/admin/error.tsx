@@ -11,7 +11,7 @@ export default function AdminError({ error, reset }: { error: Error & { digest?:
   }, [error]);
 
   return (
-    <div className="mx-auto max-w-lg space-y-4 rounded-xl border bg-card p-8 text-center">
+    <div className="mx-auto max-w-lg space-y-4 admin-card p-8 text-center">
       <h1 className="font-display text-2xl">Something went wrong</h1>
       <p className="text-sm text-muted-foreground">
         This page couldn&apos;t load. Your data is safe — try again. If it persists, check the database status in Supabase.

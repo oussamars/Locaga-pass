@@ -41,6 +41,20 @@ const pairs: Record<string, Array<[string, string, string]>> = {
     ["on-sunset on sunset", "#ffffff", "#b4532c"],
     ["white hero text over white photo + overlay", "#ffffff", blend("#061c2b", HERO_OVERLAY_ALPHA, "#ffffff")],
   ],
+  admin: [
+    ["info on info-soft (new)", "#0f4a72", "#e4eff7"],
+    ["warning on warning-soft (confirmed, draft)", "#6e4f1f", "#f7eedd"],
+    ["success on success-soft (completed, published)", "#1b6340", "#e3f2e9"],
+    ["neutral on neutral-soft (rejected, cancelled)", "#4f5a63", "#efede9"],
+    ["success text on white (delta up)", "#1b6340", "#ffffff"],
+    ["destructive text on white (delta down)", "#b42318", "#ffffff"],
+    ["rail-ink on rail (sidebar links)", "#c4d0d8", "#083652"],
+    ["rail-ink on rail-deep (sidebar bottom)", "#c4d0d8", "#061c2b"],
+    ["white on rail-active (white 10% over navy)", "#ffffff", blend("#ffffff", 0.1, "#083652")],
+    ["deep on gold-2 (count pill)", "#061c2b", "#c9a36b"],
+    ["muted on table header (sand-2 60% on white)", "#5b6872", blend("#f3eee6", 0.6, "#ffffff")],
+    ["rail-ink on primary-hover gradient end", "#c4d0d8", "#0b4a70"],
+  ],
 };
 
 describe.each(Object.entries(pairs))("theme %s meets WCAG AA", (_theme, list) => {

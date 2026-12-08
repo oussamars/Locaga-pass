@@ -32,8 +32,8 @@ export function a11y(name: string, error?: string, hint?: string) {
 
 export function FormSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border bg-card p-5">
-      <h2 className="font-semibold">{title}</h2>
+    <section className="admin-card p-6">
+      <h2 className="font-display text-xl">{title}</h2>
       {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
       <div className="mt-4 space-y-4">{children}</div>
     </section>
@@ -41,4 +41,4 @@ export function FormSection({ title, description, children }: { title: string; d
 }
 
 export const selectClass =
-  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
+  "h-10 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";

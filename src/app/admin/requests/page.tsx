@@ -28,9 +28,9 @@ export default async function RequestsInbox({ searchParams }: PageProps<"/admin/
   const tabCount = (key: StatusFilter) => (key === "all" ? Object.values(counts).reduce((a, b) => a + b, 0) : STATUS_FILTERS[key].reduce((n, s) => n + counts[s], 0));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="font-display text-3xl">Service requests</h1>
+        <h1 className="font-display text-4xl">Service requests</h1>
         <p className="text-muted-foreground">Requests sent by guests from their apartment page. Nothing is booked until you confirm.</p>
       </div>
 
@@ -42,10 +42,10 @@ export default async function RequestsInbox({ searchParams }: PageProps<"/admin/
               key={tab.key}
               href={`/admin/requests?status=${tab.key}`}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium ${active ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-secondary/70"}`}
+              className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium ${active ? "bg-primary text-primary-foreground shadow-[0_6px_16px_-8px_rgb(8_54_82/0.6)]" : "border bg-card text-foreground hover:border-primary/30"}`}
             >
               {tab.label}
-              <span className={`rounded-full px-1.5 text-xs tabular-nums ${active ? "bg-white/20" : "bg-background"}`}>{tabCount(tab.key)}</span>
+              <span className={`rounded-full px-1.5 text-xs font-semibold tabular-nums ${active ? "bg-gold-2 text-deep" : "bg-secondary text-muted-foreground"}`}>{tabCount(tab.key)}</span>
             </Link>
           );
         })}
