@@ -53,4 +53,11 @@ Landing-page principles applied: one primary action per card with a specific lab
 - Content area: warm sand band across the top with a soft gold "sun" (the logo's sun disc). Overview opens with a navy welcome banner; KPI tiles are tinted in their status hue (blue / gold / green) and the sales tile is sand-gold.
 - Tables have a navy header row (like the sidebar) and light zebra rows. Request detail: the guest card is navy; estimate (sand) and final amount (green) sit in tinted panels. Services: gold category headings.
 - Analytics colour rule: **blue = guests and requests, gold = money (MAD)**. `--chart-money` `#b07a2a` is LOCAGA gold darkened until it passes the dataviz checks next to `--chart-1` (`validate_palette.js`, light mode, white surface). Each chart still uses one hue.
+- Forms (`src/components/admin/form-field.tsx`):
+  - each `FormSection` has a sand header strip with a navy icon badge;
+  - labels ending in "(FR)" / "(EN)" show a blue FR or gold EN tag, with the parentheses kept for screen readers, so the accessible name is unchanged;
+  - fields have a warm background, a gold hover and turn white on focus;
+  - `SelectField` adds the brand arrow, `CheckCard` turns checkboxes into option cards, and `WithSuffix` shows units (MAD, %);
+  - `SaveBar` is a floating navy bar with a gold Save button.
+- The property page's QR panel has a navy header, with the QR on a white tile so it always scans.
 - Every admin text/background pair is in `tests/unit/design-contrast.test.ts` (WCAG AA).

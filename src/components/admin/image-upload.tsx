@@ -62,16 +62,16 @@ export function ImageUpload({ name, label, initial, multiple = false, max = 6 }:
 
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">{label}</p>
+      <p className="text-sm font-semibold text-ink">{label}</p>
       <div className="flex flex-wrap gap-3">
         {urls.map((url, i) => (
-          <div key={url} className="relative size-28 overflow-hidden rounded-lg border bg-secondary">
+          <div key={url} className="relative size-32 overflow-hidden rounded-xl bg-secondary shadow-[0_8px_20px_-12px_rgb(8_54_82/0.5)] ring-1 ring-black/5">
             <Image src={url} alt="" fill sizes="112px" className="object-cover" />
             <input type="hidden" name={name} value={url} />
             <button
               type="button"
               onClick={() => setUrls((prev) => prev.filter((_, j) => j !== i))}
-              className="absolute top-1 right-1 grid size-7 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
+              className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-deep/70 text-white backdrop-blur hover:bg-deep"
               aria-label="Remove photo"
             >
               <X className="size-4" aria-hidden />
@@ -83,7 +83,7 @@ export function ImageUpload({ name, label, initial, multiple = false, max = 6 }:
             type="button"
             onClick={() => input.current?.click()}
             disabled={busy}
-            className="grid size-28 place-items-center rounded-lg border-2 border-dashed text-sm text-muted-foreground hover:border-primary/50 hover:text-foreground disabled:opacity-60"
+            className="grid size-32 place-items-center rounded-xl border-2 border-dashed border-gold/50 bg-surface-2/50 text-sm font-medium text-accent-ink transition-colors hover:border-gold hover:bg-surface-2 disabled:opacity-60"
           >
             <span className="flex flex-col items-center gap-1">
               {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <ImagePlus className="size-5" aria-hidden />}
