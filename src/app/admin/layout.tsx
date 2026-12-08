@@ -58,7 +58,12 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         </div>
         <LiveRefresh newCount={counts.new} arrivals={arrivals} />
       </aside>
-      <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-5 py-8 lg:px-10 lg:py-10">{children}</main>
+      <div className="relative min-w-0 flex-1 overflow-hidden">
+        {/* Decorative: warm sand band + a soft gold "sun" (the logo's sun disc), behind the page. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-surface-2 via-surface-2/60 to-transparent" />
+        <div aria-hidden className="pointer-events-none absolute -top-40 -right-32 size-[30rem] rounded-full bg-[radial-gradient(circle,rgb(201_163_107/0.28),rgb(201_163_107/0)_65%)]" />
+        <main className="relative mx-auto w-full max-w-6xl px-5 py-8 lg:px-10 lg:py-10">{children}</main>
+      </div>
     </div>
   );
 }

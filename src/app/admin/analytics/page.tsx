@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BadgeCheck, Inbox, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { BarList } from "@/components/admin/analytics/bar-list";
 import { StatTile } from "@/components/admin/analytics/stat-tile";
@@ -60,10 +61,10 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile label="Unique visitors" value={c.visitors.toLocaleString("en-GB")} current={c.visitors} previous={p.visitors} periodLabel={period} hint="Guest devices that opened a property page" />
-        <StatTile label="Requests" value={String(c.requests)} current={c.requests} previous={p.requests} periodLabel={period} hint={`${pct(c.requests, c.visitors)} of visitors sent a request`} />
-        <StatTile label="Completed" value={String(c.completed)} current={c.completed} previous={p.completed} periodLabel={period} hint={`${pct(c.completed, c.requests)} of requests completed`} />
-        <StatTile label="Completed sales (gross)" value={mad(c.salesMinor)} current={c.salesMinor} previous={p.salesMinor} periodLabel={period} hint="Sales volume — not revenue or profit" />
+        <StatTile label="Unique visitors" value={c.visitors.toLocaleString("en-GB")} current={c.visitors} previous={p.visitors} periodLabel={period} hint="Guest devices that opened a property page" icon={Users} tone="info" />
+        <StatTile label="Requests" value={String(c.requests)} current={c.requests} previous={p.requests} periodLabel={period} hint={`${pct(c.requests, c.visitors)} of visitors sent a request`} icon={Inbox} tone="warning" />
+        <StatTile label="Completed" value={String(c.completed)} current={c.completed} previous={p.completed} periodLabel={period} hint={`${pct(c.completed, c.requests)} of requests completed`} icon={BadgeCheck} tone="success" />
+        <StatTile label="Completed sales (gross)" value={mad(c.salesMinor)} current={c.salesMinor} previous={p.salesMinor} periodLabel={period} hint="Sales volume — not revenue or profit" icon={Wallet} tone="money" />
       </div>
 
       <TrendChart points={d.daily} />
@@ -82,6 +83,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
             items={d.byCategory.map((r) => ({ key: r.key, label: CATEGORY[r.key] ?? r.key, value: r.salesMinor, display: mad(r.salesMinor), note: `${r.completed} done` }))}
             emptyMessage="No completed sales in this period."
             ariaLabel="Completed sales by category"
+            tone="money"
           />
         </section>
 
@@ -92,6 +94,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
             items={d.byProperty.map((r) => ({ key: r.key, label: String(r.label), value: r.salesMinor, display: mad(r.salesMinor), note: `${r.requests} req.` }))}
             emptyMessage="No completed sales in this period."
             ariaLabel="Completed sales by property"
+            tone="money"
           />
         </section>
 
@@ -105,6 +108,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
             })}
             emptyMessage="No completed sales in this period."
             ariaLabel="Top services by completed sales"
+            tone="money"
           />
         </section>
       </div>

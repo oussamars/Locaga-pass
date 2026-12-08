@@ -87,7 +87,7 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
                   <dd className="font-medium">{r.participants}</dd>
                 </div>
               )}
-              <div>
+              <div className="rounded-xl bg-surface-2 p-4">
                 <dt className="text-muted-foreground">Estimate (server-computed)</dt>
                 <dd className="font-medium tabular-nums">
                   {r.estimatedAmountMinor === null ? "On request" : formatMad(r.estimatedAmountMinor)}
@@ -103,9 +103,9 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
                   )}
                 </dd>
               </div>
-              <div>
-                <dt className="text-muted-foreground">Final sale amount</dt>
-                <dd className="font-medium tabular-nums" data-testid="final-amount">
+              <div className="rounded-xl bg-success-soft p-4">
+                <dt className="text-success">Final sale amount</dt>
+                <dd className="text-lg font-semibold text-ink tabular-nums" data-testid="final-amount">
                   {r.finalAmountMinor === null ? "—" : formatMad(r.finalAmountMinor)}
                 </dd>
               </div>
@@ -149,11 +149,12 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
 
         {/* Guest */}
         <aside className="space-y-4">
-          <section className="admin-card p-6">
-            <h2 className="mb-3 font-display text-xl">Guest</h2>
-            <p className="text-lg font-medium">{r.guestName}</p>
-            <p className="text-xs text-muted-foreground">Prefers {guestLocale === "fr" ? "French" : "English"}</p>
-            <ul className="mt-4 space-y-2 text-sm">
+          <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-rail to-rail-deep p-6 text-white shadow-[0_24px_50px_-28px_rgb(6_28_43/0.8)]">
+            <div aria-hidden className="absolute -top-16 -right-16 size-44 rounded-full bg-[radial-gradient(circle,rgb(201_163_107/0.4),rgb(201_163_107/0)_68%)]" />
+            <h2 className="relative mb-3 font-display text-xl">Guest</h2>
+            <p className="relative text-lg font-medium">{r.guestName}</p>
+            <p className="text-xs text-rail-ink">Prefers {guestLocale === "fr" ? "French" : "English"}</p>
+            <ul className="relative mt-4 space-y-2 text-sm text-rail-ink">
               <li>
                 <a href={`tel:${r.guestPhone}`} className="inline-flex items-center gap-2 hover:underline">
                   <Phone className="size-4" aria-hidden /> {r.guestPhone}
@@ -168,16 +169,16 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
               )}
             </ul>
             {waHref && (
-              <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-4 flex min-h-10 items-center justify-center gap-2 rounded-lg bg-whatsapp px-4 text-sm font-semibold text-white">
+              <a href={waHref} target="_blank" rel="noopener noreferrer" className="relative mt-5 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-whatsapp px-4 text-sm font-semibold text-white shadow-[0_8px_20px_-10px_rgb(31_122_77/0.9)] hover:brightness-110">
                 <MessageCircle className="size-4" aria-hidden /> Message on WhatsApp
               </a>
             )}
-            <p className="mt-2 text-xs text-muted-foreground">Opens WhatsApp with a ready-to-send message in the guest&apos;s language.</p>
+            <p className="mt-2 text-xs text-rail-ink">Opens WhatsApp with a ready-to-send message in the guest&apos;s language.</p>
           </section>
           <Link
             href={`/p/${data.propertySlug}/requests/${r.reference}`}
             target="_blank"
-            className="flex items-center justify-center gap-2 admin-card p-3 text-sm text-muted-foreground hover:text-foreground"
+            className="admin-card flex items-center justify-center gap-2 p-3 text-sm font-medium text-primary hover:border-primary/30"
           >
             <ExternalLink className="size-4" aria-hidden /> Guest&apos;s status page
           </Link>

@@ -37,8 +37,11 @@ export default async function ServicesPage() {
         const items = rows.filter((r) => r.category === category);
         if (items.length === 0) return null;
         return (
-          <section key={category} className="space-y-2">
-            <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">{CATEGORY[category]}</h2>
+          <section key={category} className="space-y-3">
+            <h2 className="flex items-center gap-3 text-xs font-bold tracking-[0.14em] text-accent-ink uppercase">
+              <span className="h-px w-6 bg-gold" aria-hidden />
+              {CATEGORY[category]}
+            </h2>
             <div className="admin-card overflow-hidden">
               <Table>
                 <TableHeader>

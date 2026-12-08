@@ -92,6 +92,11 @@
   --rail-deep: var(--deep);
   --rail-ink: #c4d0d8; /* inactive sidebar text on navy */
   --gold-2: #c9a36b; /* lx-gold-2: decorative accents and the count pill (deep text) */
+  /* Money in analytics: LOCAGA gold darkened until it passes the dataviz checks next to
+     chart-1 (validate_palette.js, light, on white: lightness, chroma ≥ 0.10, CVD ΔE 20,
+     contrast ≥ 3:1). Rule: blue = guests & requests, gold = MAD. */
+  --chart-money: #b07a2a;
+  --sand-tile: #efe1c4; /* warm tile gradient start (deep text 13:1) */
 }
 
 @theme inline {
@@ -170,6 +175,9 @@
   --color-rail-ink: var(--rail-ink);
   --color-gold-2: var(--gold-2);
   --color-deep: var(--deep);
+  --color-sand: var(--sand);
+  --color-sand-tile: var(--sand-tile);
+  --color-chart-money: var(--chart-money);
 }
 
 /* Admin card: one look for every panel (soft navy-tinted shadow, 16px corners). */

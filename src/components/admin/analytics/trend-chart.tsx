@@ -24,7 +24,8 @@ const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short"
 const fmtDay = (iso: string) => dayFmt.format(new Date(`${iso}T12:00:00Z`));
 const compact = new Intl.NumberFormat("en-GB", { notation: "compact", maximumFractionDigits: 1 });
 
-const chartConfig = { value: { label: "Value", color: "var(--chart-1)" } } satisfies ChartConfig;
+// Blue = guests & requests, gold = money (validated pair, see --chart-money in globals.css).
+const chartConfigFor = (metric: Metric) => ({ value: { label: "Value", color: metric === "sales" ? "var(--chart-money)" : "var(--chart-1)" } }) satisfies ChartConfig;
 
 export function TrendChart({ points }: { points: Point[] }) {
   const [metric, setMetric] = useState<Metric>("visitors");
@@ -42,7 +43,7 @@ export function TrendChart({ points }: { points: Point[] }) {
             Total: <span className="font-medium text-foreground">{m.format(total)}</span> · today is still in progress
           </p>
         </div>
-        <div role="radiogroup" aria-label="Metric" className="inline-flex rounded-lg bg-secondary p-1 text-sm">
+        <div role="radiogroup" aria-label="Metric" className="inline-flex rounded-xl border bg-card p-1 text-sm shadow-[0_1px_2px_rgb(8_54_82/0.06)]">
           {(Object.keys(METRICS) as Metric[]).map((key) => (
             <button
               key={key}
@@ -50,7 +51,7 @@ export function TrendChart({ points }: { points: Point[] }) {
               role="radio"
               aria-checked={metric === key}
               onClick={() => setMetric(key)}
-              className={`rounded-md px-3 py-1 font-medium ${metric === key ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${metric === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
             >
               {METRICS[key].label}
             </button>
@@ -58,7 +59,7 @@ export function TrendChart({ points }: { points: Point[] }) {
         </div>
       </div>
 
-      <ChartContainer config={chartConfig} className="mt-4 h-64 w-full">
+      <ChartContainer config={chartConfigFor(metric)} className="mt-4 h-64 w-full">
         <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} accessibilityLayer>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="0" />
           <XAxis dataKey="day" tickFormatter={fmtDay} tickLine={false} axisLine={false} minTickGap={24} tickMargin={8} />
@@ -72,7 +73,7 @@ export function TrendChart({ points }: { points: Point[] }) {
                 <div className="rounded-lg border bg-card px-3 py-2 text-sm shadow-md">
                   <p className="font-semibold tabular-nums">{m.format(p.value)}</p>
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span className="inline-block h-0.5 w-3 rounded bg-chart-1" aria-hidden /> {m.label} · {p.day === lastDay ? "today, so far" : fmtDay(p.day)}
+                    <span className={`inline-block h-0.5 w-3 rounded ${metric === "sales" ? "bg-chart-money" : "bg-chart-1"}`} aria-hidden /> {m.label} · {p.day === lastDay ? "today, so far" : fmtDay(p.day)}
                   </p>
                 </div>
               );
@@ -84,7 +85,7 @@ export function TrendChart({ points }: { points: Point[] }) {
             stroke="var(--color-value)"
             strokeWidth={2}
             fill="var(--color-value)"
-            fillOpacity={0.1}
+            fillOpacity={0.12}
             activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--card)" }}
             isAnimationActive={false}
           />
@@ -96,7 +97,7 @@ export function TrendChart({ points }: { points: Point[] }) {
         <div className="mt-2 max-h-64 overflow-auto rounded-lg border">
           <table className="w-full text-left">
             <caption className="sr-only">{m.title}</caption>
-            <thead className="sticky top-0 bg-secondary text-xs text-muted-foreground">
+            <thead className="sticky top-0 bg-rail text-xs text-rail-ink">
               <tr>
                 <th scope="col" className="px-3 py-1.5 font-medium">Day</th>
                 <th scope="col" className="px-3 py-1.5 text-right font-medium">{m.label}</th>

@@ -6,7 +6,8 @@
  */
 export type BarItem = { key: string; label: string; value: number; display: string; note?: string };
 
-export function BarList({ items, emptyMessage, ariaLabel }: { items: BarItem[]; emptyMessage: string; ariaLabel: string }) {
+/** tone: "count" (Atlantic blue: guests, requests) or "money" (gold: MAD). One hue per chart. */
+export function BarList({ items, emptyMessage, ariaLabel, tone = "count" }: { items: BarItem[]; emptyMessage: string; ariaLabel: string; tone?: "count" | "money" }) {
   const max = Math.max(0, ...items.map((i) => i.value));
   if (items.length === 0 || max === 0) {
     return <p className="py-6 text-center text-sm text-muted-foreground">{emptyMessage}</p>;
@@ -22,8 +23,8 @@ export function BarList({ items, emptyMessage, ariaLabel }: { items: BarItem[]; 
               {item.note && <span className="ml-1.5 font-normal text-muted-foreground">{item.note}</span>}
             </span>
           </div>
-          <div className="h-3 w-full" aria-hidden title={`${item.label}: ${item.display}`}>
-            <div className="h-full rounded-r-[4px] bg-chart-1" style={{ width: item.value > 0 ? `${Math.max(1, (item.value / max) * 100)}%` : 0 }} />
+          <div className="h-3 w-full rounded-r-[4px] bg-secondary/70" aria-hidden title={`${item.label}: ${item.display}`}>
+            <div className={`h-full rounded-r-[4px] ${tone === "money" ? "bg-chart-money" : "bg-chart-1"}`} style={{ width: item.value > 0 ? `${Math.max(1, (item.value / max) * 100)}%` : 0 }} />
           </div>
         </li>
       ))}
