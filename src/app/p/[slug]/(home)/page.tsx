@@ -43,6 +43,10 @@ import {
 
 const HERO_GRADIENT =
   "linear-gradient(180deg, rgb(6 28 43 / 0.55) 0%, transparent 28%, transparent 40%, var(--hero-overlay) 78%)";
+/** With the advantage text the block starts higher on the photo: reach the full overlay
+ *  (70 %, the contrast-tested value) by 42 % of the hero height. */
+const HERO_GRADIENT_ADVANTAGE =
+  "linear-gradient(180deg, rgb(6 28 43 / 0.55) 0%, transparent 18%, var(--hero-overlay) 42%, var(--hero-overlay) 100%)";
 const CARD_GRADIENT =
   "linear-gradient(180deg, transparent 40%, var(--hero-overlay) 80%)";
 
@@ -120,7 +124,7 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
       <TrackEvent type="page_view" slug={slug} />
 
       {/* ─── Hero ─── */}
-      <header className="relative flex min-h-[26rem] flex-col text-white">
+      <header className="relative flex min-h-[25rem] flex-col text-white">
         <Photo
           src={property.coverImage}
           alt=""
@@ -131,121 +135,125 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
         <div
           className="absolute inset-0"
           style={{
-            background: HERO_GRADIENT,
+            background: saveLine ? HERO_GRADIENT_ADVANTAGE : HERO_GRADIENT,
           }}
         />
         <div className="relative flex items-center justify-between px-5 pt-5">
           <LocagaLogo />
           <LanguageSwitcher current={locale} label={tc("languageLabel")} />
         </div>
-        {/* Hero card: frosted deep navy (85 %), so the text reads on any photo (contrast-tested). */}
-        <div className="relative mt-auto px-4 pt-6 pb-10">
-          <div className="rounded-3xl border border-white/15 bg-deep/85 p-5 shadow-[0_24px_50px_-20px_rgb(0_0_0/0.7)] backdrop-blur-md">
-            {saveLine ? (
-              <>
-                <p className="flex items-center gap-2 text-[0.7rem] font-bold tracking-[0.16em] text-gold-2 uppercase">
-                  <Sparkles className="size-3.5" aria-hidden />{" "}
-                  {t("heroEyebrow")}
-                </p>
-                <h1
-                  className="mt-2 font-display text-[2.15rem] leading-[1.05]"
-                  data-testid="hero-title"
-                >
-                  {t("heroTitle")}
-                </h1>
-                <p className="mt-2 text-[0.92rem] leading-snug text-white/85">
-                  {t("heroSubtitle")}
-                </p>
-                <Link
-                  href={offersHref}
-                  className="mt-4 flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-sunset px-4 text-sm font-bold text-on-sunset shadow-[0_10px_24px_-10px_rgb(0_0_0/0.6)] hover:brightness-110"
-                  data-testid="hero-save"
-                >
-                  <span>{saveLine}</span>
-                  <ChevronRight className="size-5 shrink-0" aria-hidden />
-                </Link>
-              </>
-            ) : (
-              <h1 className="font-display text-[2.4rem] leading-[1.02]">
-                {welcome}
+        {/* Advantage text straight on the photo (the photo stays visible); the savings button sits under the photo. */}
+        <div className="relative mt-auto px-5 pt-6 pb-10">
+          {saveLine ? (
+            <>
+              <p className="flex items-center gap-2 text-[0.7rem] font-bold tracking-[0.16em] text-white uppercase">
+                <Sparkles className="size-3.5 text-gold-2" aria-hidden />{" "}
+                {t("heroEyebrow")}
+              </p>
+              <h1
+                className="mt-2 font-display text-[2.4rem] leading-[1.02]"
+                data-testid="hero-title"
+              >
+                {t("heroTitle")}
               </h1>
-            )}
-            <p className="mt-4 flex items-center gap-1.5 border-t border-white/10 pt-3 text-sm text-rail-ink">
-              <MapPin className="size-4 shrink-0" aria-hidden /> {property.name}{" "}
-              · {property.neighborhood}
-            </p>
-          </div>
+              <p className="mt-2 text-[0.95rem] leading-snug text-white/90">
+                {t("heroSubtitle")}
+              </p>
+            </>
+          ) : (
+            <h1 className="font-display text-[2.75rem] leading-[1]">
+              {welcome}
+            </h1>
+          )}
+          <p className="mt-3 flex items-center gap-1.5 text-sm text-white/90">
+            <MapPin className="size-4 shrink-0" aria-hidden /> {property.name} ·{" "}
+            {property.neighborhood}
+          </p>
         </div>
       </header>
 
       <main className="space-y-10 px-4">
-        {/* ─── Essentials ─── */}
-        <section
-          aria-labelledby="essentials"
-          className="relative -mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[0_18px_40px_-20px_rgb(13_34_49/0.45)]"
-        >
-          <h2 id="essentials" className="sr-only">
-            {t("essentials")}
-          </h2>
-          {property.wifiSsid && property.wifiPassword && (
-            <>
-              <div className="flex items-center gap-3">
-                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-surface-2 text-primary">
-                  <Wifi className="size-5" aria-hidden />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    {t("wifi")} · {property.wifiSsid}
-                  </p>
-                  <p className="mt-0.5 truncate font-mono text-[1.05rem] font-medium">
-                    {property.wifiPassword}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-4">
-                <CopyButton
-                  value={property.wifiPassword}
-                  label={t("copyPassword")}
-                  copiedLabel={t("copied")}
-                />
-              </div>
-            </>
+        <div className="relative -mt-6 space-y-4">
+          {saveLine && (
+            <Link
+              href={offersHref}
+              className="flex min-h-14 items-center justify-between gap-3 rounded-[var(--radius-card)] bg-sunset px-5 font-bold text-on-sunset shadow-[0_18px_36px_-18px_rgb(13_34_49/0.6)] hover:brightness-110"
+              data-testid="hero-save"
+            >
+              <span className="flex items-center gap-2.5">
+                <Sparkles className="size-5 shrink-0" aria-hidden /> {saveLine}
+              </span>
+              <ChevronRight className="size-5 shrink-0" aria-hidden />
+            </Link>
           )}
-          {/* dl > div > (dt, dd): the only structure screen readers pair correctly. */}
-          <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
-            <div>
-              <dt className="flex items-center gap-1.5 text-muted-foreground">
-                <Clock className="size-4 text-accent-ink" aria-hidden />{" "}
-                {t("checkIn")}
-              </dt>
-              <dd className="pl-[1.375rem] font-semibold">
-                {t("checkInValue", { time: property.checkinTime })}
-              </dd>
-            </div>
-            <div>
-              <dt className="flex items-center gap-1.5 text-muted-foreground">
-                <KeyRound className="size-4 text-accent-ink" aria-hidden />{" "}
-                {t("checkOut")}
-              </dt>
-              <dd className="pl-[1.375rem] font-semibold">
-                {t("checkOutValue", { time: property.checkoutTime })}
-              </dd>
-            </div>
-          </dl>
-          <Link
-            href={`${base}/guide`}
-            className="mt-4 flex min-h-12 items-center justify-between rounded-2xl bg-surface-2 px-4 text-sm font-semibold"
+          {/* ─── Essentials ─── */}
+          <section
+            aria-labelledby="essentials"
+            className="relative rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[0_18px_40px_-20px_rgb(13_34_49/0.45)]"
           >
-            <span className="flex items-center gap-2.5">
-              <BookOpen className="size-4 text-primary" aria-hidden />{" "}
-              {t("guideLink")}
-            </span>
-            <ChevronRight
-              className="size-4 text-muted-foreground"
-              aria-hidden
-            />
-          </Link>
-        </section>
+            <h2 id="essentials" className="sr-only">
+              {t("essentials")}
+            </h2>
+            {property.wifiSsid && property.wifiPassword && (
+              <>
+                <div className="flex items-center gap-3">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-surface-2 text-primary">
+                    <Wifi className="size-5" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                      {t("wifi")} · {property.wifiSsid}
+                    </p>
+                    <p className="mt-0.5 truncate font-mono text-[1.05rem] font-medium">
+                      {property.wifiPassword}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <CopyButton
+                    value={property.wifiPassword}
+                    label={t("copyPassword")}
+                    copiedLabel={t("copied")}
+                  />
+                </div>
+              </>
+            )}
+            {/* dl > div > (dt, dd): the only structure screen readers pair correctly. */}
+            <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
+              <div>
+                <dt className="flex items-center gap-1.5 text-muted-foreground">
+                  <Clock className="size-4 text-accent-ink" aria-hidden />{" "}
+                  {t("checkIn")}
+                </dt>
+                <dd className="pl-[1.375rem] font-semibold">
+                  {t("checkInValue", { time: property.checkinTime })}
+                </dd>
+              </div>
+              <div>
+                <dt className="flex items-center gap-1.5 text-muted-foreground">
+                  <KeyRound className="size-4 text-accent-ink" aria-hidden />{" "}
+                  {t("checkOut")}
+                </dt>
+                <dd className="pl-[1.375rem] font-semibold">
+                  {t("checkOutValue", { time: property.checkoutTime })}
+                </dd>
+              </div>
+            </dl>
+            <Link
+              href={`${base}/guide`}
+              className="mt-4 flex min-h-12 items-center justify-between rounded-2xl bg-surface-2 px-4 text-sm font-semibold"
+            >
+              <span className="flex items-center gap-2.5">
+                <BookOpen className="size-4 text-primary" aria-hidden />{" "}
+                {t("guideLink")}
+              </span>
+              <ChevronRight
+                className="size-4 text-muted-foreground"
+                aria-hidden
+              />
+            </Link>
+          </section>
+        </div>
 
         {/* ─── My requests (only once this phone has sent one) ─── */}
         {latest && (

@@ -105,7 +105,7 @@ test.describe("guest portal — French phone", () => {
   }) => {
     await page.goto(OCEAN);
     const order = await page
-      .locator("main > section")
+      .locator("main section[aria-labelledby]")
       .evaluateAll((els) =>
         els.map((el) => el.getAttribute("aria-labelledby")),
       );
