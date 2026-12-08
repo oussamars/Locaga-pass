@@ -205,7 +205,7 @@
     "findTitle": "Find a request",
     "findHint": "Sent from another phone? Enter its reference to add it here.",
     "findLabel": "Reference",
-    "findSubmit": "Add",
+    "findSubmit": "Find",
     "find_invalid": "Expected format: REQ- followed by 6 characters (e.g. REQ-7K2P9X).",
     "find_not_found": "No request with this reference for this apartment.",
     "find_rate_limited": "Too many attempts. Please try again in a few minutes.",

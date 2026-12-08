@@ -205,7 +205,7 @@
     "findTitle": "Retrouver une demande",
     "findHint": "Envoyée depuis un autre téléphone ? Saisissez sa référence pour l'ajouter ici.",
     "findLabel": "Référence",
-    "findSubmit": "Ajouter",
+    "findSubmit": "Rechercher",
     "find_invalid": "Format attendu : REQ- suivi de 6 caractères (ex. REQ-7K2P9X).",
     "find_not_found": "Aucune demande avec cette référence pour cet appartement.",
     "find_rate_limited": "Trop d'essais. Réessayez dans quelques minutes.",
