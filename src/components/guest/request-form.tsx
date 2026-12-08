@@ -10,7 +10,7 @@ import {
   Plus,
   Send,
   ShieldCheck,
-  Sparkles,
+  Tag,
   User,
   type LucideIcon,
 } from "lucide-react";
@@ -369,7 +369,7 @@ export function RequestForm({
             className="grid size-8 shrink-0 place-items-center rounded-full bg-sunset text-on-sunset"
             aria-hidden
           >
-            <Sparkles className="size-4" />
+            <Tag className="size-4" />
           </span>
           <span className="pt-1">
             {t("saving", {

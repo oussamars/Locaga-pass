@@ -36,9 +36,6 @@
     "home_service": "Home services"
   },
   "home": {
-    "heroEyebrow": "Exclusively for LOCAGA guests",
-    "heroTitle": "Your stay comes with more.",
-    "heroSubtitle": "Discover Agadir with exclusive guest prices on car rentals, activities and experiences.",
     "heroSave": "Save up to {percent}% on selected experiences",
     "heroSaveAny": "Save up to {percent}% with LOCAGA",
     "essentials": "Essentials",

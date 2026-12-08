@@ -9,7 +9,8 @@ import {
   Plane,
   Settings2,
   Snowflake,
-  Sparkles,
+  SprayCan,
+  Tag,
   Timer,
   Users,
   Wifi,
@@ -43,10 +44,6 @@ import {
 
 const HERO_GRADIENT =
   "linear-gradient(180deg, rgb(6 28 43 / 0.55) 0%, transparent 28%, transparent 40%, var(--hero-overlay) 78%)";
-/** With the advantage text the block starts higher on the photo: reach the full overlay
- *  (70 %, the contrast-tested value) by 42 % of the hero height. */
-const HERO_GRADIENT_ADVANTAGE =
-  "linear-gradient(180deg, rgb(6 28 43 / 0.55) 0%, transparent 18%, var(--hero-overlay) 42%, var(--hero-overlay) 100%)";
 const CARD_GRADIENT =
   "linear-gradient(180deg, transparent 40%, var(--hero-overlay) 80%)";
 
@@ -124,7 +121,7 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
       <TrackEvent type="page_view" slug={slug} />
 
       {/* ─── Hero ─── */}
-      <header className="relative flex min-h-[25rem] flex-col text-white">
+      <header className="relative flex h-[24rem] flex-col text-white">
         <Photo
           src={property.coverImage}
           alt=""
@@ -135,37 +132,17 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
         <div
           className="absolute inset-0"
           style={{
-            background: saveLine ? HERO_GRADIENT_ADVANTAGE : HERO_GRADIENT,
+            background: HERO_GRADIENT,
           }}
         />
         <div className="relative flex items-center justify-between px-5 pt-5">
           <LocagaLogo />
           <LanguageSwitcher current={locale} label={tc("languageLabel")} />
         </div>
-        {/* Advantage text straight on the photo (the photo stays visible); the savings button sits under the photo. */}
-        <div className="relative mt-auto px-5 pt-6 pb-10">
-          {saveLine ? (
-            <>
-              <p className="flex items-center gap-2 text-[0.7rem] font-bold tracking-[0.16em] text-white uppercase">
-                <Sparkles className="size-3.5 text-gold-2" aria-hidden />{" "}
-                {t("heroEyebrow")}
-              </p>
-              <h1
-                className="mt-2 font-display text-[2.4rem] leading-[1.02]"
-                data-testid="hero-title"
-              >
-                {t("heroTitle")}
-              </h1>
-              <p className="mt-2 text-[0.95rem] leading-snug text-white/90">
-                {t("heroSubtitle")}
-              </p>
-            </>
-          ) : (
-            <h1 className="font-display text-[2.75rem] leading-[1]">
-              {welcome}
-            </h1>
-          )}
-          <p className="mt-3 flex items-center gap-1.5 text-sm text-white/90">
+        {/* Original hero: the property's welcome title on the photo; the savings button sits under it. */}
+        <div className="relative mt-auto px-5 pb-10">
+          <h1 className="font-display text-[2.75rem] leading-[1]">{welcome}</h1>
+          <p className="mt-2 flex items-center gap-1.5 text-white/90">
             <MapPin className="size-4 shrink-0" aria-hidden /> {property.name} ·{" "}
             {property.neighborhood}
           </p>
@@ -181,7 +158,7 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
               data-testid="hero-save"
             >
               <span className="flex items-center gap-2.5">
-                <Sparkles className="size-5 shrink-0" aria-hidden /> {saveLine}
+                <Tag className="size-5 shrink-0" aria-hidden /> {saveLine}
               </span>
               <ChevronRight className="size-5 shrink-0" aria-hidden />
             </Link>
@@ -500,7 +477,7 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
                     ? Plane
                     : s.priceUnit === "on_request"
                       ? Timer
-                      : Sparkles;
+                      : SprayCan;
                 return (
                   <li key={s.id}>
                     <Link

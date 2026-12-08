@@ -14,14 +14,11 @@ test.describe("guest portal — French phone", () => {
     page,
   }) => {
     await page.goto(OCEAN);
-    // Hero card: the guest's advantage first; the savings figure is computed (top activity discount in the seed: 15 %).
-    await expect(
-      page.getByText("Exclusivement pour les hôtes LOCAGA"),
-    ).toBeVisible();
+    // Photo: the property's welcome title; just under it, the computed savings button (top activity discount in the seed: 15 %).
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Votre séjour vous offre plus.",
+        name: "Bienvenue chez vous à Agadir",
       }),
     ).toBeVisible();
     await expect(
@@ -63,7 +60,7 @@ test.describe("guest portal — French phone", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Your stay comes with more.",
+        name: "Welcome to your home in Agadir",
       }),
     ).toBeVisible();
     await page.goto(`${OCEAN}/guide`);
@@ -180,7 +177,7 @@ test.describe("guest portal — access rules", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Your stay comes with more.",
+        name: "Welcome to your home in Agadir",
       }),
     ).toBeVisible();
     await context.close();
