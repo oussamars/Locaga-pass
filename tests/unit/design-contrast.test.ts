@@ -68,6 +68,9 @@ const pairs: Record<string, Array<[string, string, string]>> = {
     ["rail-ink on navy table header", "#c4d0d8", "#083652"],
     ["destructive on destructive/10 (delta down pill)", "#b42318", blend("#b42318", 0.1, "#ffffff")],
     ["deep on sand-tile (money icon chip)", "#061c2b", "#efe1c4"],
+    ["white on guest hero card (deep 85 % over a white photo)", "#ffffff", blend("#061c2b", 0.85, "#ffffff")],
+    ["gold-2 eyebrow on guest hero card", "#c9a36b", blend("#061c2b", 0.85, "#ffffff")],
+    ["rail-ink on guest hero card", "#c4d0d8", blend("#061c2b", 0.85, "#ffffff")],
   ],
 };
 

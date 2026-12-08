@@ -36,9 +36,11 @@
     "home_service": "Services maison"
   },
   "home": {
-    "heroAdvantage": "Jusqu'à −{percent} % sur vos expériences avec LOCAGA",
-    "heroAdvantageAny": "Jusqu'à −{percent} % avec LOCAGA",
-    "heroCta": "Voir les offres",
+    "heroEyebrow": "Exclusivement pour les hôtes LOCAGA",
+    "heroTitle": "Votre séjour vous offre plus.",
+    "heroSubtitle": "Découvrez Agadir avec des tarifs exclusifs sur la location de voitures, les activités et les expériences.",
+    "heroSave": "Jusqu'à −{percent} % sur une sélection d'expériences",
+    "heroSaveAny": "Jusqu'à −{percent} % avec LOCAGA",
     "essentials": "L'essentiel",
     "wifi": "Wi-Fi",
     "copyPassword": "Copier le mot de passe",

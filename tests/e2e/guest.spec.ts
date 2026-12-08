@@ -14,18 +14,24 @@ test.describe("guest portal — French phone", () => {
     page,
   }) => {
     await page.goto(OCEAN);
-    // Headline = the LOCAGA advantage (top activity discount in the seed: 15 %); the welcome moves under it.
+    // Hero card: the guest's advantage first; the savings figure is computed (top activity discount in the seed: 15 %).
+    await expect(
+      page.getByText("Exclusivement pour les hôtes LOCAGA"),
+    ).toBeVisible();
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Jusqu'à −15\u00a0% sur vos expériences avec LOCAGA",
+        name: "Votre séjour vous offre plus.",
       }),
     ).toBeVisible();
-    await expect(page.getByText("Bienvenue chez vous à Agadir")).toBeVisible();
     await expect(
       page.getByText("Appartement Océan (démo) · Marina d'Agadir"),
     ).toBeVisible();
-    await page.getByRole("link", { name: /Voir les offres/ }).click();
+    await page
+      .getByRole("link", {
+        name: "Jusqu'à −15\u00a0% sur une sélection d'expériences",
+      })
+      .click();
     await expect(page).toHaveURL(/\/services\?category=activity$/);
     await page.goto(OCEAN);
     await expect(page.getByText("soleil-agadir-2026").first()).toBeVisible();
@@ -57,7 +63,7 @@ test.describe("guest portal — French phone", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Up to 15% off your experiences with LOCAGA",
+        name: "Your stay comes with more.",
       }),
     ).toBeVisible();
     await page.goto(`${OCEAN}/guide`);
@@ -174,7 +180,7 @@ test.describe("guest portal — access rules", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Up to 15% off your experiences with LOCAGA",
+        name: "Your stay comes with more.",
       }),
     ).toBeVisible();
     await context.close();

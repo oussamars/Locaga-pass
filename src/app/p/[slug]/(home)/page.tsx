@@ -43,10 +43,6 @@ import {
 
 const HERO_GRADIENT =
   "linear-gradient(180deg, rgb(6 28 43 / 0.55) 0%, transparent 28%, transparent 40%, var(--hero-overlay) 78%)";
-/** Taller advantage headline starts higher on the photo: reach the full overlay (70 %, the
- *  contrast-tested value) by 45 % of the hero height, where its first line sits. */
-const HERO_GRADIENT_ADVANTAGE =
-  "linear-gradient(180deg, rgb(6 28 43 / 0.55) 0%, transparent 20%, var(--hero-overlay) 45%, var(--hero-overlay) 100%)";
 const CARD_GRADIENT =
   "linear-gradient(180deg, transparent 40%, var(--hero-overlay) 80%)";
 
@@ -99,11 +95,12 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
   const activityBps = maxBps(activities);
   const anyBps = maxBps(services);
   const welcome = localized(property.welcome, locale);
-  const headline =
+  // The savings line (the hero's button) — null when nothing is discounted.
+  const saveLine =
     activityBps > 0 && activityBps >= anyBps
-      ? t("heroAdvantage", { percent: percentNumber(activityBps, locale) })
+      ? t("heroSave", { percent: percentNumber(activityBps, locale) })
       : anyBps > 0
-        ? t("heroAdvantageAny", { percent: percentNumber(anyBps, locale) })
+        ? t("heroSaveAny", { percent: percentNumber(anyBps, locale) })
         : null;
 
   const base = `/p/${slug}`;
@@ -123,7 +120,7 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
       <TrackEvent type="page_view" slug={slug} />
 
       {/* ─── Hero ─── */}
-      <header className="relative h-[24rem] text-white">
+      <header className="relative flex min-h-[26rem] flex-col text-white">
         <Photo
           src={property.coverImage}
           alt=""
@@ -134,48 +131,50 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
         <div
           className="absolute inset-0"
           style={{
-            background: headline ? HERO_GRADIENT_ADVANTAGE : HERO_GRADIENT,
+            background: HERO_GRADIENT,
           }}
         />
         <div className="relative flex items-center justify-between px-5 pt-5">
           <LocagaLogo />
           <LanguageSwitcher current={locale} label={tc("languageLabel")} />
         </div>
-        <div className="absolute inset-x-0 bottom-0 px-5 pb-10">
-          {headline ? (
-            <>
-              <p className="mb-2.5 inline-flex rounded-full bg-deep/65 px-3 py-1 text-sm font-semibold text-white backdrop-blur-sm">
+        {/* Hero card: frosted deep navy (85 %), so the text reads on any photo (contrast-tested). */}
+        <div className="relative mt-auto px-4 pt-6 pb-10">
+          <div className="rounded-3xl border border-white/15 bg-deep/85 p-5 shadow-[0_24px_50px_-20px_rgb(0_0_0/0.7)] backdrop-blur-md">
+            {saveLine ? (
+              <>
+                <p className="flex items-center gap-2 text-[0.7rem] font-bold tracking-[0.16em] text-gold-2 uppercase">
+                  <Sparkles className="size-3.5" aria-hidden />{" "}
+                  {t("heroEyebrow")}
+                </p>
+                <h1
+                  className="mt-2 font-display text-[2.15rem] leading-[1.05]"
+                  data-testid="hero-title"
+                >
+                  {t("heroTitle")}
+                </h1>
+                <p className="mt-2 text-[0.92rem] leading-snug text-white/85">
+                  {t("heroSubtitle")}
+                </p>
+                <Link
+                  href={offersHref}
+                  className="mt-4 flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-sunset px-4 text-sm font-bold text-on-sunset shadow-[0_10px_24px_-10px_rgb(0_0_0/0.6)] hover:brightness-110"
+                  data-testid="hero-save"
+                >
+                  <span>{saveLine}</span>
+                  <ChevronRight className="size-5 shrink-0" aria-hidden />
+                </Link>
+              </>
+            ) : (
+              <h1 className="font-display text-[2.4rem] leading-[1.02]">
                 {welcome}
-              </p>
-              <h1
-                className="font-display text-[2.35rem] leading-[1.02]"
-                data-testid="hero-advantage"
-              >
-                {headline}
               </h1>
-              <p className="mt-2 flex items-center gap-1.5 text-white/90">
-                <MapPin className="size-4 shrink-0" aria-hidden />{" "}
-                {property.name} · {property.neighborhood}
-              </p>
-              <Link
-                href={offersHref}
-                className="mt-3.5 inline-flex min-h-11 items-center gap-2 rounded-full bg-sunset px-5 text-sm font-bold text-on-sunset shadow-[0_10px_24px_-10px_rgb(0_0_0/0.6)] hover:brightness-110"
-              >
-                <Sparkles className="size-4" aria-hidden /> {t("heroCta")}{" "}
-                <ChevronRight className="size-4" aria-hidden />
-              </Link>
-            </>
-          ) : (
-            <>
-              <h1 className="font-display text-[2.75rem] leading-[1]">
-                {welcome}
-              </h1>
-              <p className="mt-2 flex items-center gap-1.5 text-white/90">
-                <MapPin className="size-4" aria-hidden /> {property.name} ·{" "}
-                {property.neighborhood}
-              </p>
-            </>
-          )}
+            )}
+            <p className="mt-4 flex items-center gap-1.5 border-t border-white/10 pt-3 text-sm text-rail-ink">
+              <MapPin className="size-4 shrink-0" aria-hidden /> {property.name}{" "}
+              · {property.neighborhood}
+            </p>
+          </div>
         </div>
       </header>
 
