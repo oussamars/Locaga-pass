@@ -91,6 +91,13 @@ export const PROPERTIES = [
   },
 ];
 
+/**
+ * LOCAGA margin per category (owner's figures, 2026-12-08): the share of what the guest pays
+ * that LOCAGA keeps. LOCAGA's own services (cars, home services) 100 %, transfers 20 %,
+ * activities run by outside operators 10 %. Staff can still change it per service in the admin.
+ */
+export const MARGIN_BPS_BY_CATEGORY = { car_rental: 10_000, home_service: 10_000, transfer: 2_000, activity: 1_000 } as const;
+
 export const SERVICES: SeedService[] = [
   {
     key: "camel",

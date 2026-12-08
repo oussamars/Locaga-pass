@@ -13,7 +13,7 @@ import { analyticsEvents, requestStatusEvents, serviceRequests } from "../src/db
 import { estimateBreakdown } from "../src/lib/request-input";
 
 type Tx = Parameters<Parameters<ReturnType<typeof createDb>["transaction"]>[0]>[0];
-type SeedService = { id: string; category: "activity" | "car_rental" | "transfer" | "home_service"; priceFromMinor: number | null; priceUnit: "per_day" | "per_person" | "per_trip" | "flat" | "on_request"; discountBps: number; status: string };
+type SeedService = { id: string; category: "activity" | "car_rental" | "transfer" | "home_service"; priceFromMinor: number | null; priceUnit: "per_day" | "per_person" | "per_trip" | "flat" | "on_request"; discountBps: number; marginBps: number | null; status: string };
 
 /** Same snapshot as a real request: the discounted estimate, the discount and the normal price. */
 function estimateSnapshot(service: SeedService, input: { startDate: string; endDate: string | null; participants: number | null }) {
@@ -138,6 +138,7 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
               participants,
               ...snapshot,
               finalAmountMinor: finalAmount,
+              marginBps: status === "completed" ? service.marginBps : null, // copied at completion, like the app does
               confirmedAt,
               completedAt,
               closedAt,

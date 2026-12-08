@@ -10,7 +10,7 @@ import { createDb } from "../src/db/client";
 import { describeDatabaseUrl, describeDbError } from "../src/db/connection";
 import { organizations, profiles, properties, rateLimits, services } from "../src/db/schema";
 import { createSupabaseAdminClient } from "../src/lib/supabase/admin";
-import { DEMO_USERS, ORG, PROPERTIES, SERVICES, SUPPORT_WHATSAPP } from "./seed-data";
+import { DEMO_USERS, MARGIN_BPS_BY_CATEGORY, ORG, PROPERTIES, SERVICES, SUPPORT_WHATSAPP } from "./seed-data";
 import { HISTORY_DAYS, seedHistory } from "./seed-history";
 
 const LOCAL_DEFAULT_PASSWORD = "LocagaDemo-2026";
@@ -101,8 +101,16 @@ async function main() {
       void key; // fixture key is only used inside seed-data
       const [row] = await tx
         .insert(services)
-        .values({ status: "published", ...service, organizationId: orgId })
-        .returning({ id: services.id, category: services.category, priceFromMinor: services.priceFromMinor, priceUnit: services.priceUnit, discountBps: services.discountBps, status: services.status });
+        .values({ status: "published", marginBps: MARGIN_BPS_BY_CATEGORY[service.category], ...service, organizationId: orgId })
+        .returning({
+          id: services.id,
+          category: services.category,
+          priceFromMinor: services.priceFromMinor,
+          priceUnit: services.priceUnit,
+          discountBps: services.discountBps,
+          marginBps: services.marginBps,
+          status: services.status,
+        });
       serviceRows.push(row!);
     }
 
