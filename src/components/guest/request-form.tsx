@@ -35,7 +35,9 @@ const inputClass =
   "block min-h-12 w-full rounded-2xl border border-line bg-surface pr-4 pl-11 text-base text-ink shadow-[0_1px_2px_rgb(8_54_82/0.05)] transition-colors placeholder:text-muted-foreground hover:border-gold/60 focus:border-primary focus:outline-3 focus:outline-primary/15 aria-invalid:border-destructive";
 
 /** Dates have no left icon (the phone's picker shows its own) and need every pixel in a half-width column. */
-const dateClass = `${inputClass.replace("pr-4 pl-11", "px-3")} mt-1.5`;
+// iOS Safari gives date inputs an intrinsic minimum width and centres the value; without
+// min-w-0 / appearance-none the field overflows its column (it overlapped the next field).
+const dateClass = `${inputClass.replace("pr-4 pl-11", "px-4")} mt-1.5 h-12 min-w-0 appearance-none py-0 text-left leading-[3rem] [&::-webkit-date-and-time-value]:text-left`;
 
 /** Field icon at the left edge of the input (decorative: the label names the field). */
 function WithIcon({
@@ -182,11 +184,7 @@ export function RequestForm({
       )}
 
       <Step n={1} title={t("stepWhen")}>
-        <div
-          className={
-            rules.endDate || rules.participants ? "grid grid-cols-2 gap-3" : ""
-          }
-        >
+        <div className={"grid gap-4"}>
           <label className="block text-sm font-semibold">
             {rules.endDate ? t("pickupDate") : t("date")}
             <input
