@@ -7,6 +7,7 @@ import {
   Settings2,
   ShieldCheck,
   Snowflake,
+  Tag,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -113,64 +114,83 @@ export default async function ServiceDetailPage({
       </header>
 
       <main className="space-y-7 px-4 pt-5">
-        {facts.length > 0 && (
-          <ul className="flex flex-wrap gap-2 text-sm">
-            {facts.map((f) => {
-              const Icon =
-                FACT_ICONS[f.key as keyof typeof FACT_ICONS] ?? Check;
-              return (
-                <li
-                  key={f.key}
-                  className="flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5"
+        {/* "En détail" card: price header, facts, description and inclusions in one box. */}
+        <section
+          aria-labelledby="about"
+          className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-[0_18px_40px_-24px_rgb(13_34_49/0.35)]"
+        >
+          <div className="border-b border-line bg-gradient-to-br from-surface-2 to-surface px-5 pt-5 pb-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h2
+                id="about"
+                className="flex items-center gap-2.5 font-display text-2xl whitespace-nowrap"
+              >
+                <span className="h-px w-5 bg-gold" aria-hidden />
+                {t("experience")}
+              </h2>
+              <p className="text-lg">
+                <ServicePrice service={service} />
+              </p>
+            </div>
+            {listPriceText(service) && (
+              <p className="mt-2.5 flex justify-end">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full bg-sunset/10 px-3 py-1 text-sm font-semibold text-accent-ink"
+                  data-testid="discount-note"
                 >
-                  <Icon className="size-4 text-accent-ink" aria-hidden />{" "}
-                  {f.text}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <section aria-labelledby="about">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 id="about" className="font-display text-2xl whitespace-nowrap">
-              {t("experience")}
-            </h2>
-            <p className="text-lg">
-              <ServicePrice service={service} />
-            </p>
+                  <Tag className="size-3.5 shrink-0 text-sunset" aria-hidden />
+                  {tc("discountApplied", {
+                    percent: percentNumber(service.discountBps, locale),
+                  })}
+                </span>
+              </p>
+            )}
           </div>
-          {listPriceText(service) && (
-            <p
-              className="mt-1 text-right text-sm font-semibold text-accent-ink"
-              data-testid="discount-note"
-            >
-              {tc("discountApplied", {
-                percent: percentNumber(service.discountBps, locale),
-              })}
-            </p>
-          )}
-          <p className="mt-2 leading-relaxed text-muted-foreground">
-            {localized(service.description, locale)}
-          </p>
-          {inclusions.length > 0 && (
-            <>
-              <h3 className="mt-5 text-sm font-bold tracking-wide uppercase">
-                {t("included")}
-              </h3>
-              <ul className="mt-2 space-y-2 text-sm">
-                {inclusions.map((item) => (
-                  <li key={item} className="flex items-start gap-2">
-                    <Check
-                      className="mt-0.5 size-4 shrink-0 text-primary"
-                      aria-hidden
-                    />{" "}
-                    {item}
-                  </li>
-                ))}
+
+          <div className="space-y-5 p-5">
+            {facts.length > 0 && (
+              <ul className="flex flex-wrap gap-2 text-sm">
+                {facts.map((f) => {
+                  const Icon =
+                    FACT_ICONS[f.key as keyof typeof FACT_ICONS] ?? Check;
+                  return (
+                    <li
+                      key={f.key}
+                      className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2/60 px-3 py-1.5 font-medium"
+                    >
+                      <Icon className="size-4 text-accent-ink" aria-hidden />{" "}
+                      {f.text}
+                    </li>
+                  );
+                })}
               </ul>
-            </>
-          )}
+            )}
+
+            <p className="text-[0.95rem] leading-relaxed text-ink/80">
+              {localized(service.description, locale)}
+            </p>
+
+            {inclusions.length > 0 && (
+              <div className="rounded-2xl bg-surface-2/70 p-4">
+                <h3 className="text-xs font-bold tracking-[0.14em] text-accent-ink uppercase">
+                  {t("included")}
+                </h3>
+                <ul className="mt-3 space-y-2.5 text-sm">
+                  {inclusions.map((item) => (
+                    <li key={item} className="flex items-center gap-2.5">
+                      <span
+                        className="grid size-5 shrink-0 place-items-center rounded-full bg-success text-white"
+                        aria-hidden
+                      >
+                        <Check className="size-3" strokeWidth={3} />
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         </section>
 
         <section
