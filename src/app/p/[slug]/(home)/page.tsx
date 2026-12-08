@@ -278,7 +278,8 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
               {cars.map((c) => (
                 <li
                   key={c.id}
-                  className="relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface"
+                  className="relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface transition-shadow has-[a:hover]:shadow-md"
+                  data-testid="car-card"
                 >
                   <Photo
                     src={c.image}
@@ -317,9 +318,12 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
                       )}
                     </p>
                     <p className="mt-3 text-sm">{price(c)}</p>
+                    {/* Stretched link: its ::after covers the whole card, so a tap on the photo,
+                        name, details or price opens the car's page (one link for screen readers). */}
                     <Link
                       href={serviceHref(c)}
-                      className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-3 text-sm font-bold text-on-primary hover:bg-primary-hover"
+                      aria-label={`${t("request")} · ${localized(c.title, locale)}`}
+                      className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-3 text-sm font-bold text-on-primary after:absolute after:inset-0 after:rounded-[var(--radius-card)] hover:bg-primary-hover"
                     >
                       {t("request")}
                     </Link>

@@ -125,6 +125,17 @@ test.describe("guest portal — French phone", () => {
     ).toBeVisible();
   });
 
+  test("tapping anywhere on a car card (photo, not only the button) opens that car's page", async ({ page }) => {
+    await page.goto(OCEAN);
+    const card = page.getByTestId("car-card").first();
+    const name = (await card.getByRole("heading", { level: 3 }).textContent())!;
+    await card.scrollIntoViewIfNeeded();
+    const box = (await card.locator("img").first().boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); // the photo
+    await expect(page).toHaveURL(/\/services\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  });
+
   test("service detail shows the request form", async ({ page }) => {
     await page.goto(OCEAN);
     await page
