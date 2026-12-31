@@ -132,6 +132,11 @@ test.describe("guest portal — French phone", () => {
     await expect(
       page.locator("main li").first().getByText("Voitures", { exact: true }),
     ).toBeVisible();
+    // The rest is mixed: healthcare and beauty show up early, not at the end.
+    const titles = await page.locator("main li h2").allTextContents();
+    expect(titles).toContain("Médecin généraliste");
+    expect(titles).toContain("Cours de surf à Tamraght");
+    expect(titles.indexOf("Médecin généraliste")).toBeLessThan(titles.indexOf("Cours de surf à Tamraght"));
   });
 
   test("tapping anywhere on a car card (photo, not only the button) opens that car's page", async ({ page }) => {
@@ -150,6 +155,7 @@ test.describe("guest portal — French phone", () => {
     await muteAnalytics(page);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(OCEAN);
+    await expect(page.getByTestId("home-beauty").locator("img")).toHaveAttribute("src", /beauty-cover/);
     await expect(page.getByTestId("home-healthcare").locator("img")).toHaveAttribute("src", /health-beauty-cover/);
     await page.getByTestId("home-healthcare").click();
     await expect(page).toHaveURL(/category=healthcare$/);

@@ -10,9 +10,11 @@ import {
   isConsultation,
   isHealthcare,
   matchesFilter,
+  mixedOrder,
   parseCategoryFilter,
 } from "@/lib/categories";
 import { REQUEST_FIELDS } from "@/lib/request-input";
+import { SERVICES } from "../../scripts/seed-data";
 import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
 
@@ -51,6 +53,18 @@ describe("service categories", () => {
     expect(SERVICE_CATEGORIES.filter((c) => matchesFilter(c, "healthcare"))).toEqual([...HEALTHCARE_CATEGORIES]);
     expect(SERVICE_CATEGORIES.filter((c) => matchesFilter(c, "beauty"))).toEqual(["beauty"]);
     expect(SERVICE_CATEGORIES.every((c) => matchesFilter(c, null))).toBe(true);
+  });
+
+  it("mixes the whole catalogue: cars first, then no two neighbours of the same type", () => {
+    const published = SERVICES.filter((s) => !("status" in s && s.status === "draft"));
+    const mixed = mixedOrder(published);
+    expect(new Set(mixed)).toEqual(new Set(published));
+    expect(mixed).toHaveLength(published.length);
+    expect(mixed.map((s) => s.category === "car_rental")).toEqual(mixed.map((_, i) => i < 2));
+    const type = (c: (typeof SERVICE_CATEGORIES)[number]) => (isHealthcare(c) ? "healthcare" : c === "transfer" || c === "home_service" ? "stay" : c);
+    const rest = mixed.slice(2).map((s) => type(s.category));
+    rest.slice(1).forEach((t, i) => expect(t).not.toBe(rest[i]));
+    expect(mixedOrder(published)).toEqual(mixed); // fixed, not random
   });
 
   it("every category has a message placeholder in the request form", () => {

@@ -25,7 +25,7 @@ export const HEALTHCARE_CATEGORIES = ["health", "dental", "medical_aesthetics"] 
 
 /** Photos of the two home cards. */
 export const HEALTHCARE_COVER = "/demo/health-beauty-cover.jpg";
-export const BEAUTY_COVER = "/demo/beauty-hair-makeup.jpg";
+export const BEAUTY_COVER = "/demo/beauty-cover.jpg";
 
 export function isHealthcare(category: ServiceCategory): boolean {
   return (HEALTHCARE_CATEGORIES as readonly string[]).includes(category);
@@ -43,6 +43,26 @@ export function parseCategoryFilter(value: string | string[] | undefined): Categ
 export function matchesFilter(category: ServiceCategory, filter: CategoryFilter | null): boolean {
   if (filter === null) return true;
   return filter === HEALTHCARE ? isHealthcare(category) : category === filter;
+}
+
+/**
+ * Order of the whole catalogue ("Tout"): cars first, then the other services mixed, so no
+ * type is left at the end. Each group (activities, healthcare, beauty, transfers + home
+ * services) is spread evenly over the list. The mix is fixed, not random: the list doesn't
+ * move when a guest comes back from a service page.
+ */
+export function mixedOrder<T extends { category: ServiceCategory }>(services: readonly T[]): T[] {
+  const cars = services.filter((s) => s.category === "car_rental");
+  const groups = [
+    services.filter((s) => s.category === "activity"),
+    services.filter((s) => isHealthcare(s.category)),
+    services.filter((s) => s.category === "beauty"),
+    services.filter((s) => s.category === "transfer" || s.category === "home_service"),
+  ];
+  const mixed = groups
+    .flatMap((group) => group.map((service, i) => ({ service, position: (i + 0.5) / group.length })))
+    .toSorted((a, b) => a.position - b.position);
+  return [...cars, ...mixed.map((m) => m.service)];
 }
 
 /**

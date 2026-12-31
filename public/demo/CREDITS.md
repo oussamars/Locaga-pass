@@ -23,4 +23,5 @@ Added for the demo, source not tracked (verify or replace before public use): `P
 | `beauty-hair-makeup.jpg` | glowupbeautysalon.com |
 | `beauty-nails.jpg` | thi-spa.com |
 | `beauty-at-home.jpg` | ChatGPT image search, original site not recorded |
+| `beauty-cover.jpg` | Pinterest (i.pinimg.com), original owner unknown |
 | `health-beauty-cover.jpg` | ChatGPT image search, original site not recorded |

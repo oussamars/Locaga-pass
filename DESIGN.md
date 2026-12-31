@@ -35,7 +35,7 @@ Home:
 
 Service detail: hero photo + back, fact chips, description + inclusions, request form (date, people stepper, name, WhatsApp, message), "request ≠ reservation" note, fixed bottom bar with live estimate + "Envoyer".
 
-Catalogue: one row of category chips. "Santé" opens a second row of outlined chips for its three categories. "Beauté" has no second row.
+Catalogue: one row of category chips. "Santé" opens a second row of outlined chips for its three categories. "Beauté" has no second row. "Tout" lists the cars first, then a fixed mix of all other services.
 
 Medical consultation page: blue `info-soft` notice (indicative price, the practitioner decides), "Demander un rendez-vous", three selects instead of the message field.
 

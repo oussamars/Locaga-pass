@@ -8,7 +8,7 @@ import { Photo } from "@/components/guest/photo";
 import { TrackEvent } from "@/components/guest/track-event";
 import { ServiceDiscountBadge, ServicePrice } from "@/components/guest/service-price";
 import { localized, type Locale } from "@/i18n/locale";
-import { HEALTHCARE, SERVICE_CATEGORIES, isHealthcare, matchesFilter, parseCategoryFilter, type CategoryFilter } from "@/lib/categories";
+import { HEALTHCARE, SERVICE_CATEGORIES, isHealthcare, matchesFilter, mixedOrder, parseCategoryFilter, type CategoryFilter } from "@/lib/categories";
 import { loadProperty, loadServices, safeWhatsappLink } from "../data";
 
 /** One filter chip (a link, so filters work without JavaScript and can be shared). */
@@ -43,10 +43,11 @@ export default async function ServicesPage({ params, searchParams }: PageProps<"
     getTranslations("common"),
     getTranslations("help"),
   ]);
-  // Display order = SERVICE_CATEGORIES (cars first: LOCAGA's main service).
-  const visible = all
+  // One filter open: by category. Everything ("Tout"): cars first, then a mix of the rest.
+  const sorted = all
     .filter((s) => matchesFilter(s.category, filter))
     .toSorted((a, b) => SERVICE_CATEGORIES.indexOf(a.category) - SERVICE_CATEGORIES.indexOf(b.category));
+  const visible = filter === null ? mixedOrder(sorted) : sorted;
   const available = SERVICE_CATEGORIES.filter((c) => all.some((s) => s.category === c));
   // Healthcare is one chip in the first row; its categories appear in a second row once open.
   const healthcare = available.filter(isHealthcare);
