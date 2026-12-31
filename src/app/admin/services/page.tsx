@@ -9,10 +9,12 @@ import { getDb } from "@/db/client";
 import { formatMad, formatPercent } from "@/lib/money";
 import { requireRole } from "@/server/auth";
 import { listServicesForAdmin } from "@/server/catalog";
+import { CATEGORY_HEADING, HEALTH_BEAUTY_CATEGORIES } from "@/lib/categories";
 
 export const metadata: Metadata = { title: "Services" };
 
-const CATEGORY = { activity: "Activities & excursions", car_rental: "Car rental", transfer: "Transfers", home_service: "Home services" } as const;
+// Admin order (unchanged): activities first, then cars, transfers, home; Health & Beauty last.
+const ORDER = ["activity", "car_rental", "transfer", "home_service", ...HEALTH_BEAUTY_CATEGORIES] as const;
 const UNIT: Record<string, string> = { per_day: "/ day", per_person: "/ person", per_trip: "/ trip", flat: "", on_request: "" };
 
 export default async function ServicesPage() {
@@ -33,14 +35,14 @@ export default async function ServicesPage() {
         </Button>
       </div>
 
-      {(Object.keys(CATEGORY) as Array<keyof typeof CATEGORY>).map((category) => {
+      {ORDER.map((category) => {
         const items = rows.filter((r) => r.category === category);
         if (items.length === 0) return null;
         return (
           <section key={category} className="space-y-3">
             <h2 className="flex items-center gap-3 text-xs font-bold tracking-[0.14em] text-accent-ink uppercase">
               <span className="h-px w-6 bg-gold" aria-hidden />
-              {CATEGORY[category]}
+              {CATEGORY_HEADING[category]}
             </h2>
             <div className="admin-card overflow-hidden">
               <Table>

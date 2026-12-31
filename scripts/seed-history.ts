@@ -10,10 +10,12 @@
 import { randomUUID } from "node:crypto";
 import type { createDb } from "../src/db/client";
 import { analyticsEvents, requestStatusEvents, serviceRequests } from "../src/db/schema";
-import { estimateBreakdown } from "../src/lib/request-input";
+import { PREFERRED_TIMES, SPOKEN_LANGUAGES, appointmentSummary, appointmentTypesFor } from "../src/lib/appointment";
+import { isConsultation, isHealthBeauty, type ServiceCategory } from "../src/lib/categories";
+import { REQUEST_FIELDS, estimateBreakdown } from "../src/lib/request-input";
 
 type Tx = Parameters<Parameters<ReturnType<typeof createDb>["transaction"]>[0]>[0];
-type SeedService = { id: string; category: "activity" | "car_rental" | "transfer" | "home_service"; priceFromMinor: number | null; priceUnit: "per_day" | "per_person" | "per_trip" | "flat" | "on_request"; discountBps: number; marginBps: number | null; status: string };
+type SeedService = { id: string; category: ServiceCategory; priceFromMinor: number | null; priceUnit: "per_day" | "per_person" | "per_trip" | "flat" | "on_request"; discountBps: number; marginBps: number | null; status: string; attributes: Record<string, unknown> };
 
 /** Same snapshot as a real request: the discounted estimate, the discount and the normal price. */
 function estimateSnapshot(service: SeedService, input: { startDate: string; endDate: string | null; participants: number | null }) {
@@ -37,16 +39,25 @@ function prng(seed: number) {
 }
 
 /*
- * Demo rates, tuned so the default 30-day dashboard reads ≈ 450 visitors → ≈ 62 requests
- * → ≈ 46 completed, 35 % of requests for cars (owner's choice for the demo). They are FICTIONAL demo numbers, not
+ * Demo rates, tuned so the default 30-day dashboard reads ≈ 430 visitors → ≈ 73 requests
+ * → ≈ 54 completed, 35 % of requests for cars and 15 % for Health & Beauty (owner's choice
+ * for the demo). They are FICTIONAL demo numbers, not
  * a forecast. Exact values move by a few units with the time of day the seed runs.
  */
 const VISITORS_PER_DAY: [number, number] = [6, 15]; // per property, before growth/weekend
 const VIEW_RATE = 0.45; // visitor opens a service
-const REQUEST_RATE = 0.32; // service viewer sends a request
-const COMPLETED_RATE = 0.915; // request older than a day that ends up completed
+const REQUEST_RATE = 0.38; // service viewer sends a request
+const COMPLETED_RATE = 0.86; // request older than a day that ends up completed
 /** Share of requests that are car rentals (LOCAGA Cars is the core business). Exact, not random. */
 const CAR_SHARE = 0.35;
+/** Share of requests for Health & Beauty. Exact too. */
+const HEALTH_BEAUTY_SHARE = 0.15;
+/**
+ * Expensive procedures (veneers, implants…) are 1 in 8 Health & Beauty requests, cheapest
+ * first, so one 25 000 MAD operation can't dominate the demo's sales figures.
+ */
+const PROCEDURE_MIN_MINOR = 250_000;
+const PROCEDURE_EVERY = 8;
 
 const NAMES = ["Emma L.", "Lucas M.", "Sofia R.", "Noah B.", "Chloé D.", "Liam K.", "Inès A.", "Hugo P.", "Mia S.", "Adam T.", "Léa V.", "Yanis O.", "Olivia G.", "Elias F.", "Jade N."];
 
@@ -69,14 +80,32 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
   // Requests follow a fixed schedule: request n is a car whenever floor((n+1)·35 %) steps up,
   // so exactly 35 % of requests are car rentals, spread evenly over the period.
   const cars = weighted.filter((s) => s.category === "car_rental");
-  const others = weighted.filter((s) => s.category !== "car_rental");
+  const others = weighted.filter((s) => s.category !== "car_rental" && !isHealthBeauty(s.category));
+  // Health & Beauty takes its share of the requests that aren't cars, on the same kind of schedule.
+  const healthBeauty = weighted.filter((s) => isHealthBeauty(s.category));
+  const isProcedure = (s: SeedService) => (s.priceFromMinor ?? 0) >= PROCEDURE_MIN_MINOR;
+  const treatments = healthBeauty.filter((s) => !isProcedure(s));
+  const procedures = healthBeauty.filter(isProcedure).sort((a, b) => a.priceFromMinor! - b.priceFromMinor!);
+  const shareOfOthers = HEALTH_BEAUTY_SHARE / (1 - CAR_SHARE);
   const mix = prng(35_2026);
   let requestCount = 0;
+  let otherCount = 0;
+  let healthBeautyCount = 0;
   const nextRequestService = () => {
     const n = requestCount++;
     const isCar = cars.length > 0 && Math.floor((n + 1) * CAR_SHARE) > Math.floor(n * CAR_SHARE);
-    return pickWith(mix)(isCar ? cars : others);
+    if (isCar) return pickWith(mix)(cars);
+    const o = otherCount++;
+    if (healthBeauty.length === 0 || Math.floor((o + 1) * shareOfOthers) === Math.floor(o * shareOfOthers)) return pickWith(mix)(others);
+    const h = healthBeautyCount++;
+    if (h % PROCEDURE_EVERY === PROCEDURE_EVERY - 1) return procedures[Math.floor(h / PROCEDURE_EVERY) % procedures.length]!;
+    return pickWith(mix)(treatments);
   };
+  /** Medical consultations carry the receptionist's line, like a request sent from the app. */
+  const appointmentNotes = (service: SeedService) =>
+    isConsultation(service.attributes)
+      ? appointmentSummary({ appointmentType: pick([...appointmentTypesFor(service.category)]), preferredTime: pick([...PREFERRED_TIMES]), language: pick([...SPOKEN_LANGUAGES]) })
+      : null;
 
   const events: Array<typeof analyticsEvents.$inferInsert> = [];
   const requests: Array<typeof serviceRequests.$inferInsert & { id: string }> = [];
@@ -103,7 +132,7 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
             const created = t + 3 * 60_000;
             const start = new Date(created + betweenD(1, 4) * DAY).toISOString().slice(0, 10);
             const end = service.category === "car_rental" ? new Date(Date.parse(start) + betweenD(1, 5) * DAY).toISOString().slice(0, 10) : null;
-            const participants = service.category === "activity" ? betweenD(1, 4) : service.category === "transfer" ? betweenD(1, 4) : null;
+            const participants = REQUEST_FIELDS[service.category].participants ? betweenD(1, service.category === "beauty" ? 2 : 4) : null;
             const snapshot = estimateSnapshot(service, { startDate: start, endDate: end, participants });
             const estimate = snapshot.estimatedAmountMinor;
             const ageDays = (now - created) / DAY;
@@ -136,6 +165,7 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
               startDate: start,
               endDate: end,
               participants,
+              notes: appointmentNotes(service),
               ...snapshot,
               finalAmountMinor: finalAmount,
               marginBps: status === "completed" ? service.marginBps : null, // copied at completion, like the app does
@@ -170,7 +200,7 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
     const created = now - item.hoursAgo * 3_600_000;
     const start = new Date(now + (i + 1) * DAY).toISOString().slice(0, 10);
     const end = service.category === "car_rental" ? new Date(Date.parse(start) + 3 * DAY).toISOString().slice(0, 10) : null;
-    const participants = service.category === "activity" || service.category === "transfer" ? 2 : null;
+    const participants = REQUEST_FIELDS[service.category].participants ? 2 : null;
     const id = randomUUID();
     const confirmedAt = item.status === "confirmed" ? new Date(created + 2 * 3_600_000) : null;
     refCounter++;
@@ -187,6 +217,7 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
       startDate: start,
       endDate: end,
       participants,
+      notes: appointmentNotes(service),
       ...estimateSnapshot(service, { startDate: start, endDate: end, participants }),
       confirmedAt,
       createdAt: new Date(created),

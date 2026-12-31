@@ -133,5 +133,14 @@ Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/
   - E2E (guest sees struck-through prices and savings; admin sets/removes a discount; out-of-range refused).
   - Visual check at 375 px in Chrome, FR and EN.
 
+## M11: Health & Beauty (owner request, 2026-12-31)
+- [x] T1: four categories (additive migration), one shared category list, admin form and labels, 10 demo services
+- [x] T2: home card, catalogue filter with sub-filters, consultation notice on medical pages
+- [x] T3: appointment request without free text, admin label and receptionist line, WhatsApp wording, staff messages in the guest's language
+- [x] T4: demo history (15 % of requests, 35 % cars), docs
+- [x] 11 photos in `public/demo/` (10 services and the home card), sources listed in `public/demo/CREDITS.md`
+- [ ] Replace those photos with licensed or own images before real guests
+- [ ] Production, by the owner: push the migration, deploy, reseed (in this order)
+
 ## Postponed (not scheduled)
 External partner / affiliate system — see PRD. Do not implement without explicit owner approval.

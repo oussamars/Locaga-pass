@@ -29,6 +29,13 @@
       "when": 1796751722927,
       "tag": "20261208174202_service_margins",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798739649233,
+      "tag": "20261231175409_health_beauty_categories",
+      "breakpoints": true
     }
   ]
 }

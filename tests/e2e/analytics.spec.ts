@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /*
- * M6 acceptance: the dashboard reflects real data, and completing a request updates it.
+ * M6 acceptance: the dashboard reflects real data. (Completing a request updates it: tested in
+ * requests.spec.ts, the only file that completes requests, so exact totals can't be disturbed.)
  * Desktop project only (staff sign-in is rate-limited). Uses the seeded demo history.
  */
 test.describe.configure({ mode: "serial" });
@@ -14,12 +15,6 @@ async function signIn(page: Page) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/admin$/);
-}
-
-/** "22 150 MAD" (with non-breaking spaces) → 22150 */
-async function salesValue(page: Page): Promise<number> {
-  const text = await page.getByTestId("stat-Completed sales (gross)").locator("p").nth(1).textContent();
-  return Number(text!.replace(/[^\d]/g, ""));
 }
 
 test("dashboard shows KPIs, trend, journey and breakdowns from the seeded history", async ({ page }) => {
@@ -57,24 +52,6 @@ test("earnings section: paid by guests × margin per service, with unset margins
   await expect(section.getByTestId("earnings-total")).toContainText("MAD");
   await page.getByRole("radio", { name: "Earnings" }).click();
   await expect(page.getByRole("heading", { name: "LOCAGA earnings per day (MAD, after margin)" })).toBeVisible();
-});
-
-test("completing a request increases completed sales by its final amount", async ({ page }) => {
-  await signIn(page);
-  await page.goto("/admin/analytics?range=7");
-  const before = await salesValue(page);
-
-  // Use a "new" request and walk it through, so the test doesn't depend on seed outcomes.
-  await page.goto("/admin/requests?status=new");
-  await page.locator("tbody tr a").first().click();
-  await page.getByRole("button", { name: "Confirm" }).click();
-  await page.getByRole("button", { name: "Complete…" }).click();
-  await page.getByLabel("Final sale amount (MAD)").fill("1000");
-  await page.getByRole("button", { name: "Mark as completed" }).click();
-  await expect(page.getByText("Confirmed → Completed")).toBeVisible();
-
-  await page.goto("/admin/analytics?range=7");
-  expect(await salesValue(page)).toBe(before + 1000);
 });
 
 test("analytics is admin-only", async ({ browser }) => {

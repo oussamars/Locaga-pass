@@ -8,14 +8,25 @@ import { Photo } from "@/components/guest/photo";
 import { TrackEvent } from "@/components/guest/track-event";
 import { ServiceDiscountBadge, ServicePrice } from "@/components/guest/service-price";
 import { localized, type Locale } from "@/i18n/locale";
+import { HEALTH_BEAUTY, SERVICE_CATEGORIES, isHealthBeauty, matchesFilter, parseCategoryFilter, type CategoryFilter } from "@/lib/categories";
 import { loadProperty, loadServices, safeWhatsappLink } from "../data";
 
-// Car rental first: it is LOCAGA's main service (chips and the "All" list follow this order).
-const CATEGORIES = ["car_rental", "activity", "transfer", "home_service"] as const;
-type Category = (typeof CATEGORIES)[number];
-
-function parseCategory(value: string | string[] | undefined): Category | null {
-  return typeof value === "string" && (CATEGORIES as readonly string[]).includes(value) ? (value as Category) : null;
+/** One filter chip (a link, so filters work without JavaScript and can be shared). */
+function Chip({ href, current, highlighted = false, label, tone }: { href: string; current: boolean; highlighted?: boolean; label: string; tone: "main" | "sub" }) {
+  const on = tone === "main" ? "bg-primary text-on-primary" : "border border-primary bg-surface text-primary";
+  const off = tone === "main" ? "bg-surface-2 text-ink" : "border border-line bg-surface text-muted-foreground";
+  return (
+    <li className="shrink-0">
+      <Link
+        href={href}
+        aria-current={current ? "page" : undefined}
+        scroll={false}
+        className={`inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold ${current || highlighted ? on : off}`}
+      >
+        {label}
+      </Link>
+    </li>
+  );
 }
 
 export default async function ServicesPage({ params, searchParams }: PageProps<"/p/[slug]/services">) {
@@ -23,7 +34,7 @@ export default async function ServicesPage({ params, searchParams }: PageProps<"
   const property = await loadProperty(slug);
   if (!property) notFound();
 
-  const category = parseCategory(query.category);
+  const filter = parseCategoryFilter(query.category);
   const [all, locale, t, tcat, tc, th] = await Promise.all([
     loadServices(property.organizationId),
     getLocale() as Promise<Locale>,
@@ -32,36 +43,39 @@ export default async function ServicesPage({ params, searchParams }: PageProps<"
     getTranslations("common"),
     getTranslations("help"),
   ]);
-  const visible = category
-    ? all.filter((s) => s.category === category)
-    : all.toSorted((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category));
-  const available = CATEGORIES.filter((c) => all.some((s) => s.category === c));
+  // Display order = SERVICE_CATEGORIES (cars first: LOCAGA's main service).
+  const visible = all
+    .filter((s) => matchesFilter(s.category, filter))
+    .toSorted((a, b) => SERVICE_CATEGORIES.indexOf(a.category) - SERVICE_CATEGORIES.indexOf(b.category));
+  const available = SERVICE_CATEGORIES.filter((c) => all.some((s) => s.category === c));
+  // Health & Beauty is one chip in the first row; its categories appear in a second row once open.
+  const healthBeauty = available.filter(isHealthBeauty);
+  const mainChips: CategoryFilter[] = [...available.filter((c) => !isHealthBeauty(c)), ...(healthBeauty.length > 0 ? [HEALTH_BEAUTY] : [])];
+  const inHealthBeauty = filter !== null && (filter === HEALTH_BEAUTY || isHealthBeauty(filter));
+  const filterHref = (c: CategoryFilter) => `/p/${slug}/services?category=${c}`;
   const base = `/p/${slug}`;
   const helpHref = safeWhatsappLink(property.supportWhatsapp, th("whatsappMessage", { property: property.name }));
 
   return (
     <div className="mx-auto min-h-dvh max-w-md bg-bg pb-24 text-ink">
       <TrackEvent type="page_view" slug={slug} />
-      <PageHeader backHref={base} backLabel={tc("back")} title={t("title")} subtitle={t("subtitle")} locale={locale} languageLabel={tc("languageLabel")} />
+      <PageHeader backHref={base} backLabel={tc("back")} title={inHealthBeauty ? tcat(HEALTH_BEAUTY) : t("title")} subtitle={inHealthBeauty ? t("healthBeautySubtitle") : t("subtitle")} locale={locale} languageLabel={tc("languageLabel")} />
 
       <nav aria-label={t("categoryFilter")} className="sticky top-0 z-10 border-b border-line bg-bg/95 backdrop-blur">
-        <ul className="rail flex gap-2 overflow-x-auto px-4 py-3">
-          {[null, ...available].map((c) => {
-            const active = c === category;
-            return (
-              <li key={c ?? "all"} className="shrink-0">
-                <Link
-                  href={c ? `${base}/services?category=${c}` : `${base}/services`}
-                  aria-current={active ? "page" : undefined}
-                  scroll={false}
-                  className={`inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold ${active ? "bg-primary text-on-primary" : "bg-surface-2 text-ink"}`}
-                >
-                  {tcat(c ?? "all")}
-                </Link>
-              </li>
-            );
-          })}
+        <ul className="rail flex scroll-px-4 gap-2 overflow-x-auto px-4 py-3">
+          <Chip href={`${base}/services`} current={filter === null} label={tcat("all")} tone="main" />
+          {mainChips.map((c) => (
+            <Chip key={c} href={filterHref(c)} current={filter === c} highlighted={c === HEALTH_BEAUTY && inHealthBeauty} label={tcat(c)} tone="main" />
+          ))}
         </ul>
+        {inHealthBeauty && (
+          <ul aria-label={t("healthBeautyFilter")} className="rail flex scroll-px-4 gap-2 overflow-x-auto px-4 pb-3" data-testid="health-beauty-filter">
+            <Chip href={filterHref(HEALTH_BEAUTY)} current={filter === HEALTH_BEAUTY} label={t("healthBeautyAll")} tone="sub" />
+            {healthBeauty.map((c) => (
+              <Chip key={c} href={filterHref(c)} current={filter === c} label={tcat(c)} tone="sub" />
+            ))}
+          </ul>
+        )}
       </nav>
 
       <main className="px-4 pt-4">

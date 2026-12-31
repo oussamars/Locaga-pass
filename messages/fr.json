@@ -33,7 +33,12 @@
     "activity": "Activités",
     "car_rental": "Voitures",
     "transfer": "Transferts",
-    "home_service": "Services maison"
+    "home_service": "Services maison",
+    "health": "Santé",
+    "dental": "Esthétique dentaire",
+    "medical_aesthetics": "Médecine esthétique",
+    "beauty": "Beauté et soins",
+    "health_beauty": "Santé & Beauté"
   },
   "home": {
     "heroSave": "Jusqu'à −{percent} % sur une sélection d'expériences",
@@ -68,7 +73,11 @@
     "apartmentEyebrow": "Votre appartement",
     "apartmentTitle": "Comme à la maison",
     "bedrooms": "{count, plural, one {# chambre} other {# chambres}}",
-    "guests": "{count, plural, one {# voyageur} other {# voyageurs}}"
+    "guests": "{count, plural, one {# voyageur} other {# voyageurs}}",
+    "healthEyebrow": "Prenez soin de vous",
+    "healthTitle": "Santé & Beauté",
+    "healthText": "Médecin, dentiste, esthétique et beauté : nous organisons votre rendez-vous.",
+    "healthCta": "Voir les soins"
   },
   "guide": {
     "title": "Guide de l'appartement",
@@ -85,7 +94,10 @@
     "title": "Services & expériences",
     "subtitle": "Tout ce que LOCAGA peut organiser pour votre séjour.",
     "empty": "Aucun service dans cette catégorie pour le moment.",
-    "categoryFilter": "Filtrer par catégorie"
+    "categoryFilter": "Filtrer par catégorie",
+    "healthBeautySubtitle": "Rendez-vous organisés par LOCAGA avec des professionnels à Agadir.",
+    "healthBeautyAll": "Tous les soins",
+    "healthBeautyFilter": "Filtrer les soins"
   },
   "service": {
     "experience": "En détail",
@@ -96,7 +108,11 @@
     "gearbox_manual": "Manuelle",
     "gearbox_automatic": "Automatique",
     "airConditioning": "Climatisation",
-    "pickup": "Prise en charge à l'appartement"
+    "pickup": "Prise en charge à l'appartement",
+    "consultationTitle": "Consultation nécessaire",
+    "consultationBody": "Prix indicatif. Le praticien confirme après consultation si le soin vous convient, son déroulement et le prix final. LOCAGA organise le rendez-vous et ne donne pas d'avis médical.",
+    "emergency": "En cas d'urgence, n'attendez pas de rendez-vous : appelez directement les secours.",
+    "emergencyLink": "Numéros utiles dans le guide"
   },
   "help": {
     "whatsappMessage": "Bonjour LOCAGA, je séjourne à {property} et j'ai une question."
@@ -154,7 +170,36 @@
       "notesTooLong": "500 caractères maximum."
     },
     "saving": "Avec la réduction LOCAGA de {percent} %, vous économisez {amount} sur cette estimation.",
-    "normalPrice": "Prix normal"
+    "normalPrice": "Prix normal",
+    "consultationTitle": "Demander un rendez-vous",
+    "consultationIntro": "Envoyez votre demande en 30 secondes. Nous contactons le praticien et vous confirmons la disponibilité sur WhatsApp.",
+    "consultationSubmit": "Demander",
+    "consultationNote": "Ceci est une demande, pas un rendez-vous confirmé. Disponibilité, soin et prix final confirmés par le praticien.",
+    "notesPlaceholder_health": "Heure souhaitée…",
+    "notesPlaceholder_dental": "Heure souhaitée…",
+    "notesPlaceholder_medical_aesthetics": "Heure souhaitée…",
+    "notesPlaceholder_beauty": "Heure souhaitée, occasion, questions…",
+    "stepAppointment": "Votre rendez-vous",
+    "appointmentType": "Type de rendez-vous",
+    "preferredTime": "Moment souhaité",
+    "language": "Langue parlée",
+    "choose": "Choisir…",
+    "type_first_consultation": "Première consultation",
+    "type_quote": "Demande de devis",
+    "type_treatment": "Rendez-vous pour le soin",
+    "type_follow_up": "Suivi",
+    "type_practice": "Consultation au cabinet",
+    "type_home_visit": "Visite à l'appartement",
+    "time_morning": "Matin",
+    "time_afternoon": "Après-midi",
+    "time_evening": "Soir",
+    "language_fr": "Français",
+    "language_en": "Anglais",
+    "language_ar": "Arabe",
+    "language_es": "Espagnol",
+    "language_de": "Allemand",
+    "language_other": "Autre",
+    "noMedicalDetails": "Nous ne demandons aucune information médicale. Vous en parlerez directement avec le praticien."
   },
   "requestStatus": {
     "sentTitle": "Demande envoyée",
@@ -184,7 +229,12 @@
     "moreServices": "Voir d'autres services",
     "allMyRequests": "Toutes mes demandes",
     "amountPaid": "Montant réglé",
-    "estimateHint": "Prix final confirmé sur WhatsApp"
+    "estimateHint": "Prix final confirmé sur WhatsApp",
+    "explain_new_appointment": "Nous contactons le praticien. Réponse rapide sur WhatsApp.",
+    "explain_confirmed_appointment": "Votre rendez-vous est confirmé ! Notre équipe vous envoie les détails sur WhatsApp.",
+    "step_confirmed_appointment": "Rendez-vous confirmé",
+    "estimateHint_appointment": "Prix indicatif, confirmé par le praticien",
+    "notConfirmed_appointment": "Votre rendez-vous n'est pas encore confirmé. Le praticien confirme la disponibilité, le soin et le prix final ; notre équipe vous tient au courant sur WhatsApp."
   },
   "staffTemplates": {
     "new": "Bonjour {name}, ici l'équipe LOCAGA. Nous avons bien reçu votre demande {reference} ({service}). Nous vérifions la disponibilité et revenons vers vous très vite.",
@@ -192,7 +242,9 @@
     "rejected": "Bonjour {name}, malheureusement votre demande {reference} ({service}) n'est pas disponible à cette date. Souhaitez-vous une autre date ou une alternative ? — L'équipe LOCAGA",
     "cancelled": "Bonjour {name}, votre demande {reference} ({service}) a bien été annulée. N'hésitez pas à nous écrire pour toute autre demande. — L'équipe LOCAGA",
     "completed": "Bonjour {name}, merci d'avoir choisi LOCAGA pour {service} ! Nous espérons que tout s'est bien passé. Bon séjour à Agadir !",
-    "priceToConfirm": "à confirmer"
+    "priceToConfirm": "à confirmer",
+    "new_appointment": "Bonjour {name}, ici l'équipe LOCAGA. Nous avons bien reçu votre demande de rendez-vous {reference} ({service}). Nous contactons le praticien et revenons vers vous très vite.",
+    "confirmed_appointment": "Bonjour {name}, votre rendez-vous {reference} ({service}) du {date} est confirmé. Prix indicatif : {price} ; le praticien vous confirmera le prix final après la consultation. À bientôt ! — L'équipe LOCAGA"
   },
   "errorPage": {
     "title": "Oups, un petit souci",

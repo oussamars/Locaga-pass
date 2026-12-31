@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowLeft, ExternalLink, Mail, MessageCircle, Phone } from "lucide-react";
+import { ArrowLeft, ExternalLink, Mail, MessageCircle, Phone, Stethoscope } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -13,10 +13,11 @@ import { allowedTransitions } from "@/lib/request-status";
 import { whatsappLink } from "@/lib/whatsapp";
 import { requireRole } from "@/server/auth";
 import { getRequestForAdmin } from "@/server/requests";
+import { isAppointmentSummary } from "@/lib/appointment";
+import { categoryLabel } from "@/lib/categories";
 
 export const metadata: Metadata = { title: "Request" };
 
-const CATEGORY: Record<string, string> = { activity: "Activity", car_rental: "Car rental", transfer: "Transfer", home_service: "Home service" };
 const UNIT: Record<string, string> = { per_day: "per day", per_person: "per person", per_trip: "per trip", flat: "flat", on_request: "on request" };
 const dateFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const timeFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
@@ -38,7 +39,10 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
   const amount = r.finalAmountMinor ?? r.estimatedAmountMinor;
   // Margin copied at completion; older completed requests fall back to the service's current one (same rule as Analytics).
   const earningBps = r.marginBps ?? data.serviceMarginBps;
-  const templateKey = r.status; // "new" → acknowledgement, "confirmed" → confirmation, etc.
+  const appointment = isAppointmentSummary(r.notes);
+  // "new" → acknowledgement, "confirmed" → confirmation, etc. Appointments have their own
+  // wording for these two: the practitioner, not LOCAGA, sets the final price.
+  const templateKey = appointment && (r.status === "new" || r.status === "confirmed") ? (`${r.status}_appointment` as const) : r.status;
   const message = tw(templateKey, {
     name: r.guestName.split(" ")[0] ?? r.guestName,
     reference: r.reference,
@@ -64,10 +68,17 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
           <p className="font-mono text-sm text-muted-foreground">{r.reference}</p>
           <h1 className="font-display text-4xl">{data.serviceTitle.en || data.serviceTitle.fr}</h1>
           <p className="text-sm text-muted-foreground">
-            {CATEGORY[data.serviceCategory]} {data.serviceProvider && `· ${data.serviceProvider}`} · {data.propertyName}
+            {categoryLabel(data.serviceCategory)} {data.serviceProvider && `· ${data.serviceProvider}`} · {data.propertyName}
           </p>
         </div>
-        <StatusBadge status={r.status} />
+        <div className="flex flex-wrap items-center gap-2">
+          {appointment && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-info-soft px-3 py-1 text-xs font-semibold text-info" data-testid="appointment-chip">
+              <Stethoscope className="size-3.5" aria-hidden /> Appointment request
+            </span>
+          )}
+          <StatusBadge status={r.status} />
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
@@ -126,8 +137,8 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
               </div>
               {r.notes && (
                 <div className="col-span-2">
-                  <dt className="text-muted-foreground">Guest message</dt>
-                  <dd className="mt-1 rounded-lg bg-secondary/50 p-3 whitespace-pre-wrap">{r.notes}</dd>
+                  <dt className="text-muted-foreground">{appointment ? "For the receptionist" : "Guest message"}</dt>
+                  <dd data-testid="request-notes" className="mt-1 rounded-lg bg-secondary/50 p-3 whitespace-pre-wrap">{r.notes}</dd>
                 </div>
               )}
             </dl>

@@ -19,11 +19,14 @@ async function expectNoSeriousViolations(page: Page, label: string) {
 
 test.describe("guest pages (phone)", () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: "fr-FR" });
+  // Accessibility scans don't check analytics: don't use up the visit endpoint's rate limit.
+  test.beforeEach(({ page }) => page.route("**/api/events", (route) => route.fulfill({ status: 204 })));
 
   for (const [label, path] of [
     ["home", "/p/k7m2q9xdpa"],
     ["guide", "/p/k7m2q9xdpa/guide"],
     ["catalogue", "/p/k7m2q9xdpa/services"],
+    ["Health & Beauty catalogue", "/p/k7m2q9xdpa/services?category=dental"],
     ["my requests (empty)", "/p/k7m2q9xdpa/requests"],
     ["404", "/p/zzzzzzzzzz"],
   ] as const) {
@@ -38,6 +41,13 @@ test.describe("guest pages (phone)", () => {
     await page.getByRole("heading", { name: "Dromadaires au coucher du soleil" }).click();
     await expect(page.getByLabel("Votre nom")).toBeVisible();
     await expectNoSeriousViolations(page, "service detail");
+  });
+
+  test("consultation page has no serious violations", async ({ page }) => {
+    await page.goto("/p/k7m2q9xdpa/services?category=health");
+    await page.getByRole("heading", { name: "Médecin généraliste" }).click();
+    await expect(page.getByTestId("consultation-notice")).toBeVisible();
+    await expectNoSeriousViolations(page, "consultation page");
   });
 });
 

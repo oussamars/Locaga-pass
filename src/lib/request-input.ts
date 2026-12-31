@@ -8,7 +8,10 @@ import { applyDiscount } from "./money";
  * The client never sends a price or a status. The service category comes from the
  * DATABASE, not from the form, and decides which fields are required.
  */
-export type ServiceCategory = "activity" | "car_rental" | "transfer" | "home_service";
+import { PREFERRED_TIMES, SPOKEN_LANGUAGES, appointmentSummary, appointmentTypesFor } from "./appointment";
+import type { ServiceCategory } from "./categories";
+
+export type { ServiceCategory };
 export type PriceUnit = "per_day" | "per_person" | "per_trip" | "flat" | "on_request";
 
 export const REQUEST_FIELDS: Record<ServiceCategory, { endDate: boolean; participants: boolean; maxParticipants: number }> = {
@@ -16,6 +19,11 @@ export const REQUEST_FIELDS: Record<ServiceCategory, { endDate: boolean; partici
   car_rental: { endDate: true, participants: false, maxParticipants: 0 },
   transfer: { endDate: false, participants: true, maxParticipants: 8 },
   home_service: { endDate: false, participants: false, maxParticipants: 0 },
+  // Medical requests are for one patient (the guest); beauty can be booked for a small group.
+  health: { endDate: false, participants: false, maxParticipants: 0 },
+  dental: { endDate: false, participants: false, maxParticipants: 0 },
+  medical_aesthetics: { endDate: false, participants: false, maxParticipants: 0 },
+  beauty: { endDate: false, participants: true, maxParticipants: 6 },
 };
 
 export const MAX_DAYS_AHEAD = 365;
@@ -73,9 +81,11 @@ export type RequestInput = {
   notes: string | null;
 };
 
-export type ValidationResult =
-  | { ok: true; data: RequestInput }
-  | { ok: false; errors: Partial<Record<keyof RequestInput, RequestFieldError>> };
+/** Form fields that can carry an error (the last three exist on medical consultations only). */
+export type RequestField = keyof RequestInput | "appointmentType" | "preferredTime" | "language";
+export type RequestErrors = Partial<Record<RequestField, RequestFieldError>>;
+
+export type ValidationResult = { ok: true; data: RequestInput } | { ok: false; errors: RequestErrors };
 
 const raw = z.object({
   guestName: z.string().default(""),
@@ -85,13 +95,20 @@ const raw = z.object({
   endDate: z.string().default(""),
   participants: z.string().default(""),
   notes: z.string().default(""),
+  appointmentType: z.string().default(""),
+  preferredTime: z.string().default(""),
+  language: z.string().default(""),
 });
 
-/** Validates raw form values (strings) for a service category. */
-export function validateRequestInput(values: Record<string, unknown>, category: ServiceCategory, today: string): ValidationResult {
+/**
+ * Validates raw form values (strings) for a service category.
+ * `consultation` comes from the DATABASE (the service), never from the form: any free-text
+ * message is then dropped, and the notes are built from the validated choices only.
+ */
+export function validateRequestInput(values: Record<string, unknown>, category: ServiceCategory, today: string, consultation = false): ValidationResult {
   const v = raw.parse(Object.fromEntries(Object.entries(values).map(([k, x]) => [k, typeof x === "string" ? x : undefined])));
   const rules = REQUEST_FIELDS[category];
-  const errors: Partial<Record<keyof RequestInput, RequestFieldError>> = {};
+  const errors: RequestErrors = {};
 
   const guestName = v.guestName.trim().replace(/\s+/g, " ");
   if (!guestName) errors.guestName = "required";
@@ -128,9 +145,19 @@ export function validateRequestInput(values: Record<string, unknown>, category: 
     else participants = n;
   }
 
-  const notesTrimmed = v.notes.trim();
-  if (notesTrimmed.length > 500) errors.notes = "notesTooLong";
-  const notes = notesTrimmed || null;
+  let notes: string | null = null;
+  if (consultation) {
+    const appointmentType = appointmentTypesFor(category).find((x) => x === v.appointmentType);
+    const preferredTime = PREFERRED_TIMES.find((x) => x === v.preferredTime);
+    const language = SPOKEN_LANGUAGES.find((x) => x === v.language);
+    if (!appointmentType) errors.appointmentType = "required";
+    if (!preferredTime) errors.preferredTime = "required";
+    if (!language) errors.language = "required";
+    if (appointmentType && preferredTime && language) notes = appointmentSummary({ appointmentType, preferredTime, language });
+  } else {
+    notes = v.notes.trim() || null;
+    if (notes && notes.length > 500) errors.notes = "notesTooLong";
+  }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, data: { guestName, guestPhone, guestEmail, startDate, endDate, participants, notes } };

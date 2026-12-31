@@ -1,4 +1,5 @@
 import type { I18nList, I18nText, PropertyGuide } from "@/db/schema";
+import { SERVICE_CATEGORIES, type ServiceCategory } from "./categories";
 import { isAllowedImageRef } from "./media";
 import { madToMinor, MAX_MARGIN_BPS, percentToBps } from "./money";
 import { normalizePhone } from "./request-input";
@@ -186,12 +187,11 @@ export function parsePropertyForm(f: FormReader, media: MediaContext): Parsed<Pr
   };
 }
 
-export const SERVICE_CATEGORIES = ["activity", "car_rental", "transfer", "home_service"] as const;
 export const PRICE_UNITS = ["per_person", "per_day", "per_trip", "flat", "on_request"] as const;
 export const SERVICE_STATUSES = ["draft", "published"] as const;
 
 export type ServiceFormData = {
-  category: (typeof SERVICE_CATEGORIES)[number];
+  category: ServiceCategory;
   provider: string | null;
   title: I18nText;
   summary: I18nText;
@@ -268,6 +268,9 @@ export function parseServiceForm(f: FormReader, media: MediaContext): Parsed<Ser
     if (gearbox === "manual" || gearbox === "automatic") attributes.gearbox = gearbox;
     if (c.checkbox("airConditioning")) attributes.airConditioning = true;
   }
+  // Medical consultation request: the guest form has no free-text message (no health details)
+  // and the practitioner confirms suitability and price. Chosen per service by staff.
+  if (c.checkbox("consultation")) attributes.consultation = true;
 
   if (Object.keys(c.errors).length) return { ok: false, errors: c.errors };
   return { ok: true, data: { category, provider, title, summary, description, inclusions, image, priceUnit, priceFromMinor, discountBps, marginBps, status, featured, sortOrder, attributes } };

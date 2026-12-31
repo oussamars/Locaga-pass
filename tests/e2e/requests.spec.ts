@@ -29,6 +29,12 @@ async function adminPage(browser: Browser) {
   return { page, context };
 }
 
+/** "22 150 MAD" (with non-breaking spaces) → 22150 */
+async function salesValue(page: Page): Promise<number> {
+  const text = await page.getByTestId("stat-Completed sales (gross)").locator("p").nth(1).textContent();
+  return Number(text!.replace(/[^\d]/g, ""));
+}
+
 let reference = "";
 
 test("invalid input is rejected with field messages, nothing is sent", async ({ page }) => {
@@ -88,6 +94,8 @@ test("admin confirms then completes the request with a final amount", async ({ b
 
   const wa = page.getByRole("link", { name: "Message on WhatsApp" });
   await expect(wa).toHaveAttribute("href", new RegExp(`^https://wa\\.me/33612345678\\?text=.*${reference}`));
+
+  await expect(wa).toHaveAttribute("href", /text=Bonjour%20Sara/); // the guest's language, though the staff browser is in English
 
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page.getByRole("button", { name: "Complete…" })).toBeVisible();
@@ -217,8 +225,80 @@ test("an open admin tab shows newly arrived requests without a reload", async ({
   await context.close();
 });
 
+test("medical appointment: fixed choices, no free text, admin confirms and completes", async ({ page, browser }) => {
+  await page.goto(`${OCEAN}/services?category=dental`);
+  await page.getByRole("heading", { name: "Blanchiment dentaire" }).click();
+  await expect(page.getByTestId("no-medical-details")).toBeVisible();
+  await expect(page.locator('[name="notes"]')).toHaveCount(0);
+  await expect(page.getByLabel("Langue parlée")).toHaveValue("fr"); // the guest's language
+
+  // A missing choice is reported, and the choices already made are kept.
+  await page.getByLabel("Type de rendez-vous").selectOption("quote");
+  await page.getByLabel("Langue parlée").selectOption("en");
+  await page.getByLabel("Votre nom").fill("Nora Test");
+  await page.getByLabel("WhatsApp").fill("+33 6 12 34 56 78");
+  await page.getByRole("button", { name: "Demander", exact: true }).click();
+  await expect(page.locator("#preferredTime-error")).toHaveText("Champ obligatoire.");
+  await expect(page.getByLabel("Type de rendez-vous")).toHaveValue("quote");
+  await expect(page.getByLabel("Langue parlée")).toHaveValue("en");
+
+  // Even a message forced into the form must never be stored.
+  await page.getByLabel("Moment souhaité").selectOption("afternoon");
+  await page.locator("form").filter({ has: page.getByLabel("Votre nom") }).evaluate((form) => {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = "notes";
+    input.value = "SECRET-HEALTH-DETAIL";
+    form.appendChild(input);
+  });
+  await page.getByRole("button", { name: "Demander", exact: true }).click();
+  await expect(page).toHaveURL(/\/requests\/REQ-[2-9A-HJKMNP-Z]{6}\?sent=1$/);
+  await expect(page.getByText("Prix indicatif, confirmé par le praticien")).toBeVisible();
+  const ref = (await page.getByTestId("request-reference").textContent())!.trim();
+
+  const { page: admin, context } = await adminPage(browser);
+  await admin.goto("/admin/requests?status=new");
+  await admin.getByRole("link", { name: ref }).click();
+  await expect(admin.getByTestId("appointment-chip")).toBeVisible();
+  await expect(admin.getByTestId("request-notes")).toHaveText("Appointment: Quote / estimate · Preferred time: Afternoon · Language: English");
+  await expect(admin.getByText("SECRET-HEALTH-DETAIL")).toHaveCount(0);
+  await admin.getByRole("button", { name: "Confirm" }).click();
+  await expect(admin.getByRole("button", { name: "Complete…" })).toBeVisible();
+  // The staff message must not present the price as final.
+  await expect(admin.getByRole("link", { name: "Message on WhatsApp" })).toHaveAttribute("href", /Prix%20indicatif/);
+  await admin.getByRole("button", { name: "Complete…" }).click();
+  await admin.getByLabel("Final sale amount (MAD)").fill("1 900");
+  await admin.getByRole("button", { name: "Mark as completed" }).click();
+  await expect(admin.getByTestId("request-earnings")).toContainText("285,00"); // 15 % of 1 900
+  await context.close();
+
+  await page.goto(`${OCEAN}/requests/${ref}`);
+  await expect(page.getByTestId("request-status")).toHaveText("Terminée");
+  await expect(page.getByText("Rendez-vous confirmé")).toBeVisible();
+});
+
+test("completing a request increases completed sales by its final amount", async ({ browser }) => {
+  const { page, context } = await adminPage(browser);
+  await page.goto("/admin/analytics?range=7");
+  const before = await salesValue(page);
+
+  // Use a "new" request and walk it through, so the test doesn't depend on seed outcomes.
+  // The oldest one comes from the seed.
+  await page.goto("/admin/requests?status=new");
+  await page.locator("tbody tr a").last().click();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await page.getByRole("button", { name: "Complete…" }).click();
+  await page.getByLabel("Final sale amount (MAD)").fill("1000");
+  await page.getByRole("button", { name: "Mark as completed" }).click();
+  await expect(page.getByText("Confirmed → Completed")).toBeVisible();
+
+  await page.goto("/admin/analytics?range=7");
+  expect(await salesValue(page)).toBe(before + 1000);
+  await context.close();
+});
+
 test("the public form is rate-limited", async ({ page }) => {
-  // Three requests were already accepted above; the limit is 10 per 10 minutes per IP.
+  // A few requests were already accepted above; the limit is 10 per 10 minutes per IP.
   let limited = false;
   for (let i = 0; i < 11 && !limited; i++) {
     await openCamelRide(page);

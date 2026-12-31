@@ -2,6 +2,9 @@
 
 import {
   AlertCircle,
+  CalendarClock,
+  ChevronDown,
+  Languages,
   Loader2,
   Mail,
   MessageCircle,
@@ -10,6 +13,7 @@ import {
   Plus,
   Send,
   ShieldCheck,
+  Stethoscope,
   Tag,
   User,
   type LucideIcon,
@@ -21,6 +25,11 @@ import {
   submitServiceRequest,
   type RequestFormState,
 } from "@/app/p/[slug]/services/[serviceId]/actions";
+import {
+  PREFERRED_TIMES,
+  SPOKEN_LANGUAGES,
+  appointmentTypesFor,
+} from "@/lib/appointment";
 import { formatMad } from "@/lib/money";
 import {
   REQUEST_FIELDS,
@@ -102,6 +111,7 @@ export function RequestForm({
   slug,
   serviceId,
   category,
+  consultation = false,
   priceFromMinor,
   priceUnit,
   discountBps = 0,
@@ -110,6 +120,8 @@ export function RequestForm({
   slug: string;
   serviceId: string;
   category: ServiceCategory;
+  /** Medical consultation request: fixed choices instead of a free-text message. */
+  consultation?: boolean;
   priceFromMinor: number | null;
   priceUnit: PriceUnit;
   discountBps?: number;
@@ -160,6 +172,47 @@ export function RequestForm({
       ? { "aria-invalid": true as const, "aria-describedby": `${field}-error` }
       : {};
 
+  /** Native select from a fixed list (medical consultations). */
+  const choice = (
+    name: "appointmentType" | "preferredTime" | "language",
+    icon: LucideIcon,
+    options: Array<{ value: string; label: string }>,
+    fallback = "",
+  ) => {
+    const value = state.values[name] || fallback;
+    return (
+      <label className="block text-sm font-semibold">
+        {t(name)}
+        <WithIcon icon={icon}>
+          {/* key: React 19 resets the form after submit and a <select> would lose its
+              choice; remounting makes the submitted value the new default. */}
+          <select
+            key={value}
+            name={name}
+            required
+            defaultValue={value}
+            className={`${inputClass} appearance-none pr-10`}
+            {...invalid(name)}
+          >
+            <option value="" disabled>
+              {t("choose")}
+            </option>
+            {options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute top-[1.5rem] right-4 size-4 -translate-y-1/2 text-accent-ink"
+            aria-hidden
+          />
+        </WithIcon>
+        {err(name)}
+      </label>
+    );
+  };
+
   const banner =
     state.status === "invalid"
       ? t("fixErrors")
@@ -183,8 +236,17 @@ export function RequestForm({
         </p>
       )}
 
-      <Step n={1} title={t("stepWhen")}>
+      <Step n={1} title={t(consultation ? "stepAppointment" : "stepWhen")}>
         <div className={"grid gap-4"}>
+          {consultation &&
+            choice(
+              "appointmentType",
+              Stethoscope,
+              appointmentTypesFor(category).map((v) => ({
+                value: v,
+                label: t(`type_${v}`),
+              })),
+            )}
           <label className="block text-sm font-semibold">
             {rules.endDate ? t("pickupDate") : t("date")}
             <input
@@ -258,6 +320,33 @@ export function RequestForm({
               {err("participants")}
             </div>
           )}
+          {consultation && (
+            <>
+              {choice(
+                "preferredTime",
+                CalendarClock,
+                PREFERRED_TIMES.map((v) => ({
+                  value: v,
+                  label: t(`time_${v}`),
+                })),
+              )}
+              {choice(
+                "language",
+                Languages,
+                SPOKEN_LANGUAGES.map((v) => ({
+                  value: v,
+                  label: t(`language_${v}`),
+                })),
+                locale === "en" ? "en" : "fr",
+              )}
+              <p
+                className="text-xs leading-relaxed text-muted-foreground"
+                data-testid="no-medical-details"
+              >
+                {t("noMedicalDetails")}
+              </p>
+            </>
+          )}
         </div>
       </Step>
 
@@ -322,24 +411,26 @@ export function RequestForm({
           {err("guestEmail")}
         </label>
 
-        <label className="block text-sm font-semibold">
-          {t("notes")}{" "}
-          <span className="font-normal text-muted-foreground">
-            {t("optional")}
-          </span>
-          <WithIcon icon={MessageSquareText}>
-            <textarea
-              name="notes"
-              rows={2}
-              maxLength={500}
-              placeholder={t(`notesPlaceholder_${category}`)}
-              defaultValue={state.values.notes}
-              className={`${inputClass} py-3`}
-              {...invalid("notes")}
-            />
-          </WithIcon>
-          {err("notes")}
-        </label>
+        {!consultation && (
+          <label className="block text-sm font-semibold">
+            {t("notes")}{" "}
+            <span className="font-normal text-muted-foreground">
+              {t("optional")}
+            </span>
+            <WithIcon icon={MessageSquareText}>
+              <textarea
+                name="notes"
+                rows={2}
+                maxLength={500}
+                placeholder={t(`notesPlaceholder_${category}`)}
+                defaultValue={state.values.notes}
+                className={`${inputClass} py-3`}
+                {...invalid("notes")}
+              />
+            </WithIcon>
+            {err("notes")}
+          </label>
+        )}
       </Step>
 
       {/* Honeypot: hidden from people and assistive tech, tempting for bots. */}
@@ -388,7 +479,7 @@ export function RequestForm({
           className="mt-0.5 size-4 shrink-0 text-success"
           aria-hidden
         />
-        {t("note")}
+        {t(consultation ? "consultationNote" : "note")}
       </p>
 
       {/* Fixed, thumb-reachable summary + submit */}
@@ -433,7 +524,7 @@ export function RequestForm({
             ) : (
               <Send className="size-4" aria-hidden />
             )}
-            {pending ? t("submitting") : t("submit")}
+            {pending ? t("submitting") : t(consultation ? "consultationSubmit" : "submit")}
           </button>
         </div>
       </div>

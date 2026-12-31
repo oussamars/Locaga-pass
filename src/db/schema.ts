@@ -27,6 +27,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { authUsers } from "drizzle-orm/supabase";
+// Relative path: drizzle-kit and the seed scripts load this file outside Next.js.
+import { SERVICE_CATEGORIES } from "../lib/categories";
 
 export type I18nText = { fr: string; en: string };
 export type I18nList = { fr: string[]; en: string[] };
@@ -54,7 +56,8 @@ const orgId = () =>
 // Single role for the MVP; a "staff" role can be added later without data migration.
 export const userRole = pgEnum("user_role", ["admin"]);
 export const propertyStatus = pgEnum("property_status", ["draft", "published", "archived"]);
-export const serviceCategory = pgEnum("service_category", ["car_rental", "activity", "transfer", "home_service"]);
+// New categories are APPENDED (ALTER TYPE … ADD VALUE): never reorder or remove a value.
+export const serviceCategory = pgEnum("service_category", SERVICE_CATEGORIES);
 export const priceUnit = pgEnum("price_unit", ["per_day", "per_person", "per_trip", "flat", "on_request"]);
 export const publishStatus = pgEnum("publish_status", ["draft", "published"]);
 export const requestStatus = pgEnum("request_status", ["new", "confirmed", "rejected", "cancelled", "completed"]);

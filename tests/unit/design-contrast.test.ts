@@ -39,6 +39,12 @@ const pairs: Record<string, Array<[string, string, string]>> = {
     ["on-feature-cta on feature-cta", "#083652", "#dfcdae"],
     ["white on WhatsApp green", "#ffffff", "#1f7a4d"],
     ["on-sunset on sunset", "#ffffff", "#b4532c"],
+    ["gold-2 eyebrow on navy card (Health & Beauty)", "#c9a36b", "#083652"],
+    ["rail-ink on navy card (Health & Beauty)", "#c4d0d8", "#083652"],
+    ["ink on info-soft (consultation notice)", "#0d2231", "#e4eff7"],
+    ["info on info-soft (consultation notice)", "#0f4a72", "#e4eff7"],
+    ["primary on white (active sub-filter)", "#083652", "#ffffff"],
+    ["muted on white (sub-filter)", "#5b6872", "#ffffff"],
     ["white hero text over white photo + overlay", "#ffffff", blend("#061c2b", HERO_OVERLAY_ALPHA, "#ffffff")],
   ],
   admin: [

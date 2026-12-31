@@ -37,6 +37,9 @@ export default async function RequestStatusPage({ params, searchParams }: PagePr
   const justSent = query.sent === "1";
   const title = localized(request.serviceTitle, locale);
   const closed = request.status === "rejected" || request.status === "cancelled";
+  // Medical appointments: the practitioner confirms availability and price, not LOCAGA.
+  const appt = request.isAppointment;
+  const explain = appt && (request.status === "new" || request.status === "confirmed") ? t(`explain_${request.status}_appointment`) : t(`explain_${request.status}`);
   const reached = (step: (typeof STEPS)[number]) => request.events.find((e) => e.toStatus === step)?.createdAt;
   const formatDate = (iso: string) => format.dateTime(new Date(`${iso}T12:00:00Z`), { day: "numeric", month: "long", timeZone: "UTC" });
   const followUpHref = safeWhatsappLink(property.supportWhatsapp, t("followUpMessage", { reference: request.reference, service: title }));
@@ -62,7 +65,7 @@ export default async function RequestStatusPage({ params, searchParams }: PagePr
           <p className="mt-3 inline-flex items-center rounded-full bg-surface-2 px-3 py-1 text-sm font-semibold" data-testid="request-status">
             {t(`status_${request.status}`)}
           </p>
-          <p className="mt-3 text-sm text-muted-foreground">{t(`explain_${request.status}`)}</p>
+          <p className="mt-3 text-sm text-muted-foreground">{explain}</p>
           {justSent && <p className="mt-3 text-xs text-muted-foreground">{t("keepReference")}</p>}
         </section>
 
@@ -78,7 +81,7 @@ export default async function RequestStatusPage({ params, searchParams }: PagePr
                     {at ? <Check className="size-4" aria-hidden /> : <Clock className="size-4" aria-hidden />}
                   </span>
                   <div className="pt-1">
-                    <p className={`font-semibold ${at ? "" : "text-muted-foreground"}`}>{t(`step_${step}`)}</p>
+                    <p className={`font-semibold ${at ? "" : "text-muted-foreground"}`}>{t(appt && step === "confirmed" ? "step_confirmed_appointment" : `step_${step}`)}</p>
                     {at && <p className="text-xs text-muted-foreground">{format.dateTime(at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>}
                   </div>
                 </li>
@@ -127,7 +130,7 @@ export default async function RequestStatusPage({ params, searchParams }: PagePr
               <div className="flex items-center justify-between gap-3 px-4 py-3">
                 <dt className="text-muted-foreground">
                   {t("estimate")}
-                  <span className="block text-xs">{t("estimateHint")}</span>
+                  <span className="block text-xs">{t(appt ? "estimateHint_appointment" : "estimateHint")}</span>
                 </dt>
                 <dd className="text-right font-semibold tabular-nums">
                   {request.estimatedListAmountMinor !== null && request.discountBps > 0 && (
@@ -148,7 +151,7 @@ export default async function RequestStatusPage({ params, searchParams }: PagePr
           </dl>
         </section>
 
-        {request.status === "new" && <p className="text-sm text-muted-foreground">{t("notConfirmed")}</p>}
+        {request.status === "new" && <p className="text-sm text-muted-foreground">{t(appt ? "notConfirmed_appointment" : "notConfirmed")}</p>}
 
         <a href={followUpHref} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-center gap-2 rounded-full bg-whatsapp px-5 font-bold text-white">
           <MessageCircle className="size-5" aria-hidden /> {t("followUp")}

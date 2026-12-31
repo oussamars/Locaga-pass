@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { properties, requestStatusEvents, serviceRequests, services } from "@/db/schema";
+import { isAppointmentSummary } from "@/lib/appointment";
 import { newRequestReference, normalizeCode } from "@/lib/codes";
 import { assertMinorAmount } from "@/lib/money";
 import { isRequestReference, MY_REQUESTS_MAX } from "@/lib/my-requests";
@@ -101,7 +102,7 @@ export async function getPublicRequest(db: Database, propertyId: string, referen
   const ref = normalizeCode(reference);
   if (!isRequestReference(ref)) return null;
   const [row] = await db
-    .select({ id: serviceRequests.id, finalAmountMinor: serviceRequests.finalAmountMinor, ...publicRequestColumns })
+    .select({ id: serviceRequests.id, finalAmountMinor: serviceRequests.finalAmountMinor, notes: serviceRequests.notes, ...publicRequestColumns })
     .from(serviceRequests)
     .innerJoin(services, eq(services.id, serviceRequests.serviceId))
     .where(and(eq(serviceRequests.reference, ref), eq(serviceRequests.propertyId, propertyId)))
@@ -112,12 +113,13 @@ export async function getPublicRequest(db: Database, propertyId: string, referen
     .from(requestStatusEvents)
     .where(eq(requestStatusEvents.requestId, row.id))
     .orderBy(asc(requestStatusEvents.createdAt));
-  const { id: _id, finalAmountMinor, ...publicFields } = row;
+  const { id: _id, finalAmountMinor, notes, ...publicFields } = row;
   void _id;
   // The amount the guest actually paid, shown in place of the estimate once the request
   // is completed. Decided here (server side), so it never leaves the server for other statuses.
   const paidAmountMinor = row.status === "completed" ? finalAmountMinor : null;
-  return { ...publicFields, paidAmountMinor, events };
+  // Only "is it an appointment?" leaves the server, never the notes themselves.
+  return { ...publicFields, paidAmountMinor, isAppointment: isAppointmentSummary(notes), events };
 }
 
 /**

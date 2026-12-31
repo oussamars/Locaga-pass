@@ -169,6 +169,9 @@ Store the admin password in your password manager — it is the one you'll use i
 | M5 | `…_storage_media_bucket.sql` | Public `media` bucket for admin photo uploads (5 MB, images only) |
 | M9 | `…_service_discounts.sql` | LOCAGA discount: `services.discount_bps`, and on requests the snapshot `discount_bps` + `estimated_list_amount_minor` (defaults only; existing rows stay valid) |
 | M10 | `…_service_margins.sql` | LOCAGA margin: nullable `services.margin_bps` and the completion snapshot `service_requests.margin_bps` (additive; existing rows stay valid, margins start "not set") |
+| M11 | `…_health_beauty_categories.sql` | Four new service categories (additive; existing rows don't change) |
+
+**M11 order: push the migration, deploy the code, then reseed.** The version deployed before M11 has no texts for the new categories, so reseeding before the deploy would show guests broken labels.
 
 If you run Part D **after** merging M5, `db push --remote` applies both at once. If you ran it before, run `npx supabase db push --remote` once more after merging M5. ✅ Done by the owner: both migrations applied and verified in the dashboard.
 
@@ -255,6 +258,7 @@ Checklist:
 | Page works locally but env var is `undefined` on Vercel | Variable missing for that environment, or no redeploy after adding it | Add it for Production **and** Preview, then Redeploy |
 | `password authentication failed` | Wrong DB password in `DATABASE_URL` (or `[YOUR-PASSWORD]` left in) | Supabase → Database → reset password → update `DATABASE_URL` → redeploy |
 | `too many connections` / timeouts | Using direct connection (port 5432) instead of pooler | Use the **Transaction pooler** string (port **6543**) |
+| Seed stops with `CONNECT_TIMEOUT` on port 6543, from your laptop | Port 6543 doesn't answer from your network | For the seed command only, use the same URL with port **5432** (session pooler). Keep 6543 in Vercel |
 | `prepared statement … does not exist` | Transaction pooler doesn't support prepared statements | Already handled in our code (`prepare: false` in the DB client, M2); tell Claude if it appears |
 | Site suddenly errors after days unused | Free Supabase project paused | Supabase dashboard → **Restore project**; wait ~1 min |
 | `/p/…`, `/login`, `/admin` return 500 | Part C or D not done (missing env vars, or empty cloud database) | Check the Vercel env vars, redeploy, then run Part D |

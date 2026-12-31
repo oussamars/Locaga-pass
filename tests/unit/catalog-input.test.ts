@@ -120,6 +120,15 @@ describe("parseServiceForm", () => {
     expect(r.ok && r.data.attributes).toEqual({ durationHours: 2 });
   });
 
+  it("accepts the Health & Beauty categories and stores the consultation flag only when ticked", () => {
+    const base = { ...service, priceUnit: "flat", price: "2000" };
+    const dental = parseServiceForm(formReader({ ...base, category: "dental", consultation: "on" }), media);
+    expect(dental.ok && dental.data).toMatchObject({ category: "dental", attributes: { consultation: true } });
+    const beauty = parseServiceForm(formReader({ ...base, category: "beauty" }), media);
+    expect(beauty.ok && beauty.data.attributes).toEqual({});
+    expect(parseServiceForm(formReader({ ...base, category: "surgery" }), media).ok).toBe(false);
+  });
+
   it("parses the LOCAGA discount percentage into basis points (empty = none)", () => {
     const ten = parseServiceForm(formReader({ ...service, discount: "10" }), media);
     expect(ten.ok && ten.data.discountBps).toBe(1_000);

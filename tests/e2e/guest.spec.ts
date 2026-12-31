@@ -1,11 +1,18 @@
 import { and, count, eq } from "drizzle-orm";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { createDb } from "@/db/client";
 import { analyticsEvents, properties } from "@/db/schema";
 
 // Requires the local stack + seed (`npm run db:reset`). Slugs are fixed in scripts/seed-data.ts.
 const OCEAN = "/p/k7m2q9xdpa";
 const DRAFT = "/p/f9r2c6jmub";
+
+/**
+ * For tests that don't check analytics: answer the visit beacon in the browser instead of
+ * sending it. One run would otherwise exceed the real limit (120 events / 10 min / IP),
+ * and runs against production would count as visitors.
+ */
+const muteAnalytics = (page: Page) => page.route("**/api/events", (route) => route.fulfill({ status: 204 }));
 
 test.describe("guest portal — French phone", () => {
   test.use({ locale: "fr-FR" });
@@ -112,6 +119,7 @@ test.describe("guest portal — French phone", () => {
       "how",
       "experiences",
       "stay-services",
+      "health-beauty",
       "apartment",
     ]);
 
@@ -127,13 +135,56 @@ test.describe("guest portal — French phone", () => {
 
   test("tapping anywhere on a car card (photo, not only the button) opens that car's page", async ({ page }) => {
     await page.goto(OCEAN);
-    const card = page.getByTestId("car-card").first();
+    // A seeded car (has a photo): cars left by earlier admin tests have none and may come first.
+    const card = page.getByTestId("car-card").filter({ hasText: "Dacia Sandero" });
     const name = (await card.getByRole("heading", { level: 3 }).textContent())!;
     await card.scrollIntoViewIfNeeded();
     const box = (await card.locator("img").first().boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); // the photo
     await expect(page).toHaveURL(/\/services\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  });
+
+  test("Health & Beauty: one home entry → group filter → category → consultation page", async ({ page }) => {
+    await muteAnalytics(page);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(OCEAN);
+    await expect(page.getByTestId("home-health-beauty").locator("img")).toHaveAttribute("src", /health-beauty-cover/);
+    await page.getByTestId("home-health-beauty").click();
+    await expect(page).toHaveURL(/category=health_beauty$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Santé & Beauté" })).toBeVisible();
+    await expect(page.locator("main li")).toHaveCount(10);
+    await expect(page.getByRole("heading", { name: "Dacia Sandero" })).toHaveCount(0);
+
+    await page.getByTestId("health-beauty-filter").getByRole("link", { name: "Esthétique dentaire" }).click();
+    await expect(page).toHaveURL(/category=dental$/);
+    await expect(page.locator("main li")).toHaveCount(3);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+
+    await page.getByRole("heading", { name: "Blanchiment dentaire" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Blanchiment dentaire" })).toBeVisible();
+    await expect(page.getByTestId("consultation-notice")).toContainText("Prix indicatif");
+    await expect(page.getByRole("heading", { name: "Demander un rendez-vous" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  });
+
+  test("Health & Beauty: sub-filters appear only inside the group; beauty is a normal request", async ({ page }) => {
+    await muteAnalytics(page);
+    await page.goto(`${OCEAN}/services`);
+    await expect(page.getByTestId("health-beauty-filter")).toHaveCount(0);
+    await page.goto(`${OCEAN}/services?category=beauty`);
+    await page.getByRole("heading", { name: "Manucure et pédicure" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Manucure et pédicure" })).toBeVisible();
+    await expect(page.getByTestId("consultation-notice")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Demander ce service" })).toBeVisible();
+  });
+
+  test("the doctor's page points to the emergency numbers", async ({ page }) => {
+    await muteAnalytics(page);
+    await page.goto(`${OCEAN}/services?category=health`);
+    await page.getByRole("heading", { name: "Médecin généraliste" }).click();
+    await page.getByRole("link", { name: "Numéros utiles dans le guide" }).click();
+    await expect(page).toHaveURL(/\/guide$/);
   });
 
   test("service detail shows the request form", async ({ page }) => {

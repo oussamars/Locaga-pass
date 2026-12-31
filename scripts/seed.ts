@@ -110,6 +110,7 @@ async function main() {
           discountBps: services.discountBps,
           marginBps: services.marginBps,
           status: services.status,
+          attributes: services.attributes,
         });
       serviceRows.push(row!);
     }

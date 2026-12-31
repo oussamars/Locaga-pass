@@ -103,6 +103,22 @@ describe.skipIf(!hasDatabase)("admin catalogue (integration)", () => {
     expect((await listServicesForAdmin(db, a.org.id)).map((s) => s.id)).toContain(id);
   });
 
+  it("Health & Beauty: a dental consultation service can be created, published, recategorised and unpublished", async () => {
+    const dental = serviceData({ category: "dental", priceUnit: "flat", priceFromMinor: 200_000, attributes: { consultation: true }, marginBps: 1_500 });
+    const { id } = await createService(db, a.org.id, dental);
+    expect(await getPublishedService(db, a.org.id, id)).toBeNull();
+
+    await updateService(db, a.org.id, id, { ...dental, status: "published" });
+    const shown = await getPublishedService(db, a.org.id, id);
+    expect(shown).toMatchObject({ category: "dental", attributes: { consultation: true } });
+
+    await updateService(db, a.org.id, id, { ...dental, status: "published", category: "beauty", attributes: {} });
+    expect((await getServiceForAdmin(db, a.org.id, id))?.category).toBe("beauty");
+
+    await updateService(db, a.org.id, id, { ...dental, status: "draft" });
+    expect(await getPublishedService(db, a.org.id, id)).toBeNull();
+  });
+
   it("stores the LOCAGA discount set by staff and shows it to guests; refuses more than 50 %", async () => {
     const { id } = await createService(db, a.org.id, serviceData({ status: "published", discountBps: 1_500 }));
     expect((await getPublishedService(db, a.org.id, id))?.discountBps).toBe(1_500);

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/db/client";
 import { requestStatusEvents, serviceRequests, services } from "@/db/schema";
-import type { RequestInput } from "@/lib/request-input";
+import { validateRequestInput, type RequestInput } from "@/lib/request-input";
 import {
   addRequestNote,
   countRequestsByStatus,
@@ -69,6 +69,34 @@ describe.skipIf(!hasDatabase)("service requests (integration)", () => {
     expect(JSON.stringify(pub)).not.toContain("+3361");
     expect(await getPublicRequest(db, b.property.id, reference)).toBeNull();
     expect(await getPublicRequest(db, a.property.id, "REQ-XXXXXX")).toBeNull();
+  });
+
+  it("a doctor's appointment goes from request to completion; the public view never shows the notes", async () => {
+    const [gp] = await db
+      .insert(services)
+      .values({ organizationId: a.org.id, category: "health", title: t("Médecin"), summary: t("s"), description: t("d"), priceFromMinor: 30_000, priceUnit: "flat", discountBps: 500, marginBps: 1_000, status: "published", attributes: { consultation: true } })
+      .returning({ id: services.id });
+    const v = validateRequestInput(
+      { guestName: "Sara Martin", guestPhone: "+33612345678", startDate: "2026-12-14", appointmentType: "home_visit", preferredTime: "evening", language: "es", notes: "private symptoms" },
+      "health",
+      "2026-12-10",
+      true,
+    );
+    if (!v.ok) throw new Error("expected valid input");
+    const { id, reference } = await createServiceRequest(db, { organizationId: a.org.id, propertyId: a.property.id, service: { id: gp!.id, priceFromMinor: 30_000, priceUnit: "flat", discountBps: 500 }, input: v.data, locale: "fr" });
+
+    const admin = await getRequestForAdmin(db, a.org.id, id);
+    expect(admin?.request).toMatchObject({ notes: "Appointment: Home visit · Preferred time: Evening · Language: Spanish", estimatedAmountMinor: 28_500 });
+    const pub = await getPublicRequest(db, a.property.id, reference);
+    expect(pub?.isAppointment).toBe(true);
+    expect(JSON.stringify(pub)).not.toMatch(/Home visit|symptoms/);
+
+    expect((await transitionRequest(db, staffA(), id, "confirmed")).ok).toBe(true);
+    expect((await transitionRequest(db, staffA(), id, "completed", { finalAmountMinor: 35_000 })).ok).toBe(true);
+    expect((await getRequestForAdmin(db, a.org.id, id))?.request).toMatchObject({ status: "completed", finalAmountMinor: 35_000, marginBps: 1_000 });
+
+    const ordinary = await create();
+    expect((await getPublicRequest(db, a.property.id, ordinary.reference))?.isAppointment).toBe(false);
   });
 
   it("lists creation times of 'new' requests only, newest first, per organization (live banner)", async () => {

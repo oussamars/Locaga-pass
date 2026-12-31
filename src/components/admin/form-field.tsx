@@ -1,5 +1,5 @@
 import { ChevronDown, type LucideIcon } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ChangeEvent, ComponentProps, ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 
 /**
@@ -87,10 +87,24 @@ export function SelectField({ className = "", ...props }: ComponentProps<"select
 }
 
 /** Checkbox as a selectable card (the whole card is the label, so it's one big tap target). */
-export function CheckCard({ name, defaultChecked, children }: { name: string; defaultChecked?: boolean; children: ReactNode }) {
+export function CheckCard({
+  name,
+  defaultChecked,
+  checked,
+  onCheckedChange,
+  children,
+}: {
+  name: string;
+  defaultChecked?: boolean;
+  /** Controlled mode (with onCheckedChange), e.g. when another field sets a default. */
+  checked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+  children: ReactNode;
+}) {
+  const state = checked === undefined ? { defaultChecked } : { checked, onChange: (e: ChangeEvent<HTMLInputElement>) => onCheckedChange?.(e.target.checked) };
   return (
     <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-xl border border-input bg-surface-2/35 px-3.5 py-2.5 text-sm font-medium transition-colors hover:border-gold/60 has-checked:border-primary/40 has-checked:bg-info-soft has-focus-visible:ring-3 has-focus-visible:ring-ring/30">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="size-4 accent-primary" /> {children}
+      <input type="checkbox" name={name} {...state} className="size-4 accent-primary" /> {children}
     </label>
   );
 }

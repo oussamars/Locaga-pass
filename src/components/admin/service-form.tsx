@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { a11y, CheckCard, Field, FormSection, SaveBar, SelectField, WithSuffix } from "./form-field";
+import { CATEGORY_LABEL, CONSULTATION_BY_DEFAULT, HEALTH_BEAUTY_CATEGORIES } from "@/lib/categories";
 import { ImageUpload } from "./image-upload";
 
 export type ServiceFormInitial = Record<
   | "category" | "provider" | "titleFr" | "titleEn" | "summaryFr" | "summaryEn" | "descriptionFr" | "descriptionEn"
   | "inclusionsFr" | "inclusionsEn" | "priceUnit" | "price" | "discount" | "margin" | "status" | "sortOrder" | "durationHours" | "seats" | "gearbox",
   string
-> & { image: string[]; featured: boolean; airConditioning: boolean };
+> & { image: string[]; featured: boolean; airConditioning: boolean; consultation: boolean };
 
 const initialState: SaveState = { status: "idle", errors: {}, message: null };
 
@@ -22,6 +23,13 @@ export function ServiceForm({ serviceId, initial }: { serviceId: string | null; 
   const [state, formAction, pending] = useActionState(saveService.bind(null, serviceId), initialState);
   const [category, setCategory] = useState(initial.category);
   const [priceUnit, setPriceUnit] = useState(initial.priceUnit);
+  const [consultation, setConsultation] = useState(initial.consultation);
+  const changeCategory = (next: string) => {
+    setCategory(next);
+    // A NEW service in a medical category starts as a consultation request; an existing
+    // service keeps the staff's choice.
+    if (serviceId === null) setConsultation((CONSULTATION_BY_DEFAULT as readonly string[]).includes(next));
+  };
   const e = state.errors;
 
   const text = (name: keyof ServiceFormInitial, label: string, opts: { hint?: string; placeholder?: string; type?: string; suffix?: string } = {}) => {
@@ -53,11 +61,18 @@ export function ServiceForm({ serviceId, initial }: { serviceId: string | null; 
       <FormSection icon={ConciergeBell} title="Service">
         <div className="grid gap-4 sm:grid-cols-3">
           <Field name="category" label="Category" error={e.category}>
-            <SelectField {...a11y("category", e.category)} value={category} onChange={(ev) => setCategory(ev.target.value)}>
+            <SelectField {...a11y("category", e.category)} value={category} onChange={(ev) => changeCategory(ev.target.value)}>
               <option value="activity">Activity / excursion</option>
               <option value="car_rental">Car rental</option>
               <option value="transfer">Transfer</option>
               <option value="home_service">Home service</option>
+              <optgroup label="Health & Beauty">
+                {HEALTH_BEAUTY_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {CATEGORY_LABEL[c]}
+                  </option>
+                ))}
+              </optgroup>
             </SelectField>
           </Field>
           {text("provider", "Provider", { placeholder: "AgadirVisit, LOCAGA Cars…" })}
@@ -68,6 +83,17 @@ export function ServiceForm({ serviceId, initial }: { serviceId: string | null; 
             </SelectField>
           </Field>
         </div>
+        {(HEALTH_BEAUTY_CATEGORIES as readonly string[]).includes(category) && (
+          <div className="space-y-1.5">
+            <CheckCard name="consultation" checked={consultation} onCheckedChange={setConsultation}>
+              Medical consultation request
+            </CheckCard>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Ticked: guests choose an appointment type, a time and a language, with no free-text message (no health details). The page says suitability and final price are confirmed by the
+              practitioner. Untick for ordinary beauty treatments.
+            </p>
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           {text("titleFr", "Title (FR)")}
           {text("titleEn", "Title (EN)", { hint: "Optional — French is used if empty." })}

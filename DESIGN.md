@@ -29,10 +29,15 @@ Home:
 5. Cars (LOCAGA Cars): 2-column cards with seats / gearbox / A/C + "Demander"
 6. In-stay services list: airport transfer, cleaning, late check-out
 7. "Votre appartement" photo mosaic + key facts
+   - After the services list: one navy "Santé & Beauté" card (photo, one line, "Voir les soins"). It is the only home entry for the four Health & Beauty categories.
 8. ~~Partner offer panel~~ — removed (partner system postponed); the slot can host a "Bon à savoir" local-tips card
 9. Bottom tab bar: Accueil · Guide · Expériences · Services · Aide (WhatsApp)
 
 Service detail: hero photo + back, fact chips, description + inclusions, request form (date, people stepper, name, WhatsApp, message), "request ≠ reservation" note, fixed bottom bar with live estimate + "Envoyer".
+
+Catalogue: one row of category chips. "Santé & Beauté" opens a second row of outlined chips for its four categories.
+
+Medical consultation page: blue `info-soft` notice (indicative price, the practitioner decides), "Demander un rendez-vous", three selects instead of the message field.
 
 Landing-page principles applied: one primary action per card with a specific label, reassurance next to request CTAs, 3-step "how it works", no invented ratings or counts, thumb-reachable fixed CTA.
 

@@ -34,3 +34,7 @@ supabase/.temp
 
 # demo recordings (npm run demo:video)
 /demo-video
+
+# web pages saved by mistake instead of photos (public/ is served to everyone)
+/public/**/*.html
+/public/**/*_files/

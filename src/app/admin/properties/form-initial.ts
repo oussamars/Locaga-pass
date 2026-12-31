@@ -66,5 +66,6 @@ export function toServiceFormInitial(s: ServiceRow | null): ServiceFormInitial {
     image: s?.image ? [s.image] : [],
     featured: s?.featured ?? false,
     airConditioning: a.airConditioning === true,
+    consultation: a.consultation === true,
   };
 }

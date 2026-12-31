@@ -9,10 +9,10 @@ import { formatMad, formatPercent } from "@/lib/money";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/server/auth";
 import { getDashboard, RANGES, type RangeDays } from "@/server/analytics";
+import { categoryLabel } from "@/lib/categories";
 
 export const metadata: Metadata = { title: "Analytics" };
 
-const CATEGORY: Record<string, string> = { activity: "Activities & excursions", car_rental: "Car rental", transfer: "Transfers", home_service: "Home services" };
 const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "—");
 const mad = (minor: number) => formatMad(minor, { cents: false });
 /** Effective margin = earnings ÷ the sales they were computed on (a weighted average if the margin changed). */
@@ -182,7 +182,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
           <h2 className="font-display text-xl">Completed sales by category</h2>
           <p className="mb-4 text-sm text-muted-foreground">Gross sales volume of services completed in the period.</p>
           <BarList
-            items={d.byCategory.map((r) => ({ key: r.key, label: CATEGORY[r.key] ?? r.key, value: r.salesMinor, display: mad(r.salesMinor), note: `${r.completed} done` }))}
+            items={d.byCategory.map((r) => ({ key: r.key, label: categoryLabel(r.key, true), value: r.salesMinor, display: mad(r.salesMinor), note: `${r.completed} done` }))}
             emptyMessage="No completed sales in this period."
             ariaLabel="Completed sales by category"
             tone="money"

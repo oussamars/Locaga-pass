@@ -41,6 +41,15 @@ describe("validateRequestInput", () => {
     expect(ok.ok && ok.data).toMatchObject({ endDate: "2026-12-13", participants: null });
   });
 
+  it("Health & Beauty: medical categories take no participants; beauty takes 1 to 6 people", () => {
+    for (const c of ["health", "dental", "medical_aesthetics"] as const) {
+      const r = validateRequestInput({ ...base, participants: "3" }, c, TODAY);
+      expect(r.ok && r.data).toMatchObject({ endDate: null, participants: null });
+    }
+    expect(validateRequestInput({ ...base, participants: "2" }, "beauty", TODAY).ok).toBe(true);
+    expect(validateRequestInput({ ...base, participants: "7" }, "beauty", TODAY)).toEqual({ ok: false, errors: { participants: "participantsInvalid" } });
+  });
+
   it("ignores fields a category doesn't use (no end date for activities)", () => {
     const r = validateRequestInput({ ...base, participants: "1", endDate: "1999-01-01" }, "activity", TODAY);
     expect(r.ok && r.data.endDate).toBeNull();

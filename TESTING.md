@@ -11,6 +11,8 @@
 
 `npm run check` = lint + typecheck + unit/integration + build. Run before every milestone report; CI runs it on every push.
 
+**Demo history** (`tests/unit/seed-history.test.ts`) runs the seed's generator in memory for a week of start times and checks the 30-day figures, because they change with the day and hour of the reseed.
+
 **Integration tests** (`tests/integration/`) run against the local Supabase Postgres using `.env.local`. Each file creates its own throw-away organization and deletes it afterwards. They are **skipped automatically when `DATABASE_URL` is absent** (e.g. CI), so run them locally before every milestone: `npm run db:start && npm run db:reset && npm test`. The "seeded accounts" checks and the auth E2E tests need the demo seed.
 
 **E2E auth tests** run on the desktop project only (Supabase rate-limits sign-ins).

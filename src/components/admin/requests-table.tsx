@@ -3,6 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatMad } from "@/lib/money";
 import type { RequestStatus } from "@/lib/request-status";
 import { StatusBadge } from "./status-badge";
+import { categoryLabel } from "@/lib/categories";
 
 export type RequestRow = {
   id: string;
@@ -20,7 +21,6 @@ export type RequestRow = {
   propertyName: string;
 };
 
-const CATEGORY: Record<string, string> = { activity: "Activity", car_rental: "Car rental", transfer: "Transfer", home_service: "Home service" };
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const createdFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
@@ -58,7 +58,7 @@ export function RequestsTable({ rows, emptyMessage }: { rows: RequestRow[]; empt
                 </TableCell>
                 <TableCell>
                   <span className="font-medium">{r.serviceTitle.en || r.serviceTitle.fr}</span>
-                  <span className="block text-xs text-muted-foreground">{CATEGORY[r.serviceCategory] ?? r.serviceCategory}</span>
+                  <span className="block text-xs text-muted-foreground">{categoryLabel(r.serviceCategory)}</span>
                 </TableCell>
                 <TableCell className="max-w-60 truncate">{r.propertyName}</TableCell>
                 <TableCell>{r.guestName}</TableCell>

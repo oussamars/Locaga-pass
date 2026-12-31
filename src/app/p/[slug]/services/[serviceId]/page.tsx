@@ -7,6 +7,7 @@ import {
   Settings2,
   ShieldCheck,
   Snowflake,
+  Stethoscope,
   Tag,
   Users,
 } from "lucide-react";
@@ -22,6 +23,7 @@ import {
   ServicePrice,
 } from "@/components/guest/service-price";
 import { localized, localizedList, type Locale } from "@/i18n/locale";
+import { isConsultation } from "@/lib/categories";
 import { todayIn } from "@/lib/request-input";
 import {
   listPriceText,
@@ -72,6 +74,7 @@ export default async function ServiceDetailPage({
   const title = localized(service.title, locale);
   const inclusions = localizedList(service.inclusions, locale);
   const facts = serviceFacts(service, t);
+  const consultation = isConsultation(service.attributes);
 
   return (
     <div className="mx-auto min-h-dvh max-w-md bg-bg pb-32 text-ink">
@@ -148,6 +151,33 @@ export default async function ServiceDetailPage({
           </div>
 
           <div className="space-y-5 p-5">
+            {consultation && (
+              <div
+                className="rounded-2xl bg-info-soft p-4 text-sm"
+                data-testid="consultation-notice"
+              >
+                <h3 className="flex items-center gap-2 font-bold text-info">
+                  <Stethoscope className="size-4 shrink-0" aria-hidden />
+                  {t("consultationTitle")}
+                </h3>
+                <p className="mt-1.5 leading-relaxed text-ink">
+                  {t("consultationBody")}
+                </p>
+                {service.category === "health" && (
+                  <p className="mt-2 leading-relaxed font-semibold text-ink">
+                    {t("emergency")}{" "}
+                    {property.guide.contacts.length > 0 && (
+                      <Link
+                        href={`/p/${slug}/guide`}
+                        className="text-info underline underline-offset-4"
+                      >
+                        {t("emergencyLink")}
+                      </Link>
+                    )}
+                  </p>
+                )}
+              </div>
+            )}
             {facts.length > 0 && (
               <ul className="flex flex-wrap gap-2 text-sm">
                 {facts.map((f) => {
@@ -207,10 +237,10 @@ export default async function ServiceDetailPage({
               id="request"
               className="relative font-display text-[1.75rem] leading-tight"
             >
-              {tr("title")}
+              {tr(consultation ? "consultationTitle" : "title")}
             </h2>
             <p className="relative mt-1.5 text-sm text-rail-ink">
-              {tr("intro")}
+              {tr(consultation ? "consultationIntro" : "intro")}
             </p>
             <p className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white">
               <ShieldCheck className="size-3.5 text-gold-2" aria-hidden />{" "}
@@ -222,6 +252,7 @@ export default async function ServiceDetailPage({
               slug={slug}
               serviceId={service.id}
               category={service.category}
+              consultation={consultation}
               priceFromMinor={service.priceFromMinor}
               priceUnit={service.priceUnit}
               discountBps={service.discountBps}

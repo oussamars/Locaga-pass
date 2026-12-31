@@ -6,8 +6,9 @@ import { getLocale } from "next-intl/server";
 import { getDb } from "@/db/client";
 import { analyticsEvents } from "@/db/schema";
 import { isLocale } from "@/i18n/locale";
+import { isConsultation } from "@/lib/categories";
 import { serverEnv } from "@/lib/env";
-import { todayIn, validateRequestInput, type RequestFieldError, type RequestInput } from "@/lib/request-input";
+import { todayIn, validateRequestInput, type RequestErrors } from "@/lib/request-input";
 import { getPublishedPropertyBySlug, getPublishedService } from "@/server/guest";
 import { clientIp, consumeRateLimit, hashClientKey } from "@/server/rate-limit";
 import { rememberMyRequest } from "@/server/my-requests";
@@ -15,11 +16,11 @@ import { createServiceRequest } from "@/server/requests";
 
 export type RequestFormState = {
   status: "idle" | "invalid" | "rate_limited" | "unavailable" | "error";
-  errors: Partial<Record<keyof RequestInput, RequestFieldError>>;
+  errors: RequestErrors;
   values: Record<string, string>;
 };
 
-const FIELDS = ["guestName", "guestPhone", "guestEmail", "startDate", "endDate", "participants", "notes"] as const;
+const FIELDS = ["guestName", "guestPhone", "guestEmail", "startDate", "endDate", "participants", "notes", "appointmentType", "preferredTime", "language"] as const;
 // 10 requests / 10 min / IP. Not lower: phones on one Wi-Fi (an apartment, an office,
 // the demo room) share a single public IP.
 const RATE_LIMIT = { limit: 10, windowSeconds: 600 };
@@ -42,7 +43,7 @@ export async function submitServiceRequest(slug: string, serviceId: string, _pre
   const service = property ? await getPublishedService(db, property.organizationId, serviceId) : null;
   if (!property || !service) return { status: "unavailable", errors: {}, values };
 
-  const validation = validateRequestInput(values, service.category, todayIn());
+  const validation = validateRequestInput(values, service.category, todayIn(), isConsultation(service.attributes));
   if (!validation.ok) return { status: "invalid", errors: validation.errors, values };
 
   const rate = await consumeRateLimit(db, {

@@ -93,6 +93,16 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - **Earnings** = final amount × margin, rounded half-up to the centime: `marginAmount` in `src/lib/money.ts`, and the same formula in SQL in `src/server/analytics.ts`. The margin used is `coalesce(request snapshot, service margin)`, so requests completed before margins existed still count once a margin is set. Sales with no margin anywhere are **not** counted. They are shown as "margin not set", never guessed.
 - **Scope:** an internal margin on LOCAGA's own catalogue, not the postponed partner/affiliate system (no partner accounts, coupons or commissions owed by third parties).
 
+## Health & Beauty (M11)
+- **Categories:** `src/lib/categories.ts` is the only list. The database enum, the admin labels, the guest filters and the request rules read it. `health`, `dental`, `medical_aesthetics` and `beauty` were appended to the Postgres enum. Never reorder or remove a value.
+- **Group:** guests see one "Santé & Beauté" entry on the home page and in the catalogue (`?category=health_beauty`). The group exists only in code. The database stores the four categories.
+- **Home card photo:** `public/demo/health-beauty-cover.jpg` (`HEALTH_BEAUTY_COVER`). It is part of the code, so staff can't change it in the admin.
+- **Two request types:** `services.attributes.consultation = true` makes a service a medical consultation. Staff choose this per service. The server reads the flag from the database, never from the form.
+- **No health data:** a consultation form has no free-text field. The guest picks an appointment type, a time and a language from fixed lists (`src/lib/appointment.ts`). `validateRequestInput` drops any message sent anyway.
+- **Storage:** the three choices are saved in `service_requests.notes` as one line, for example `Appointment: First consultation · Preferred time: Morning · Language: English`. No column was added. `isAppointmentSummary()` recognises that line, so a request stays an appointment if staff change the service later. The guest status page receives a yes/no flag, never the notes.
+- **Staff messages:** WhatsApp texts use the guest's language. `src/i18n/request.ts` honours the locale passed to `getTranslations({ locale })`. Before M11 it ignored it and used the staff browser's language.
+- **Scope:** clinics and salons are a text in the service's "Provider" field. There are no partner accounts, portals or commissions.
+
 ## Amounts shown to the guest (M8.2)
 One amount at a time on the status page:
 - the server **estimate** while the request is open (new, confirmed);
@@ -135,7 +145,7 @@ Showing both would invite "why is it different?" questions, which are better han
 All tenant tables carry `organization_id`.
 - `organizations`, `profiles` (user ↔ org, role `admin`; a `staff` role can be added later)
 - `properties` (random `public_slug`, status `draft|published|archived`, i18n welcome + guide JSONB, Wi-Fi, times, support WhatsApp)
-- `services` (category `car_rental|activity|transfer|home_service`, i18n text, `price_from_minor`, `price_unit`, status)
+- `services` (category `car_rental|activity|transfer|home_service|health|dental|medical_aesthetics|beauty`, i18n text, `price_from_minor`, `price_unit`, status)
 - `service_requests` (+ `request_status_events`): `new → confirmed|rejected|cancelled`, `confirmed → completed|cancelled`; final amount required to complete
 - `analytics_events` (no PII), `rate_limits`
 

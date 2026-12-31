@@ -96,9 +96,19 @@ export const PROPERTIES = [
  * that LOCAGA keeps. LOCAGA's own services (cars, home services) 100 %, transfers 20 %,
  * activities run by outside operators 10 %. Staff can still change it per service in the admin.
  */
-export const MARGIN_BPS_BY_CATEGORY = { car_rental: 10_000, home_service: 10_000, transfer: 2_000, activity: 1_000 } as const;
+export const MARGIN_BPS_BY_CATEGORY = {
+  car_rental: 10_000,
+  home_service: 10_000,
+  transfer: 2_000,
+  activity: 1_000,
+  // Health & Beauty (owner, 2026-12-31: "10 to 15 %"), services run by partner practitioners.
+  health: 1_000,
+  dental: 1_500,
+  medical_aesthetics: 1_500,
+  beauty: 1_500,
+} as const;
 
-export const SERVICES: SeedService[] = [
+const CORE_SERVICES: SeedService[] = [
   {
     key: "camel",
     category: "activity" as const,
@@ -325,3 +335,213 @@ export const SERVICES: SeedService[] = [
     status: "draft" as const,
   },
 ];
+
+/**
+ * Health & Beauty (added 2026-12-31). FICTIONAL demo content: no real clinic, no practitioner
+ * name or qualification, no promised result. Prices are indicative demo "from" prices; for
+ * consultation services the page says the practitioner confirms suitability and final price.
+ * Photos: sources in public/demo/CREDITS.md, to replace before real guests see them.
+ */
+const GP = "Cabinet médical partenaire (démo)";
+const DENTAL = "Clinique dentaire partenaire (démo)";
+const AESTHETIC = "Centre d'esthétique partenaire (démo)";
+const BEAUTY = "Institut de beauté partenaire (démo)";
+const consultation = { consultation: true } as const;
+
+export const HEALTH_BEAUTY_SERVICES: SeedService[] = [
+  {
+    key: "gp",
+    category: "health",
+    provider: GP,
+    title: t("Médecin généraliste", "General practitioner"),
+    summary: t("Consultation au cabinet ou visite à domicile", "Consultation at the practice or home visit"),
+    description: t(
+      "Un souci de santé pendant votre séjour ? Nous organisons un rendez-vous avec un médecin généraliste partenaire, au cabinet ou à l'appartement.",
+      "Feeling unwell during your stay? We arrange an appointment with a partner general practitioner, at the practice or at the apartment.",
+    ),
+    inclusions: l(
+      ["Prise de rendez-vous par LOCAGA", "Consultation en français ou en anglais selon disponibilité", "Visite à domicile sur demande"],
+      ["Appointment arranged by LOCAGA", "Consultation in French or English, subject to availability", "Home visit on request"],
+    ),
+    image: "/demo/health-gp.jpg",
+    priceFromMinor: 30_000,
+    discountBps: 500, // −5 % avec LOCAGA (demo)
+    priceUnit: "flat",
+    attributes: consultation,
+    featured: false,
+    sortOrder: 30,
+  },
+  {
+    key: "veneers",
+    category: "dental",
+    provider: DENTAL,
+    title: t("Hollywood Smile / Facettes dentaires", "Hollywood Smile / Veneers"),
+    summary: t("Bilan du sourire et devis personnalisé", "Smile assessment and personalised quote"),
+    description: t(
+      "Facettes dentaires pour harmoniser la forme et la teinte du sourire. Prix indicatif par dent : le nombre de facettes, le matériau et le prix final sont définis par le dentiste après consultation.",
+      "Dental veneers to even out the shape and shade of your smile. Indicative price per tooth: the number of veneers, the material and the final price are set by the dentist after a consultation.",
+    ),
+    inclusions: l(["Première consultation et bilan", "Devis détaillé avant tout soin"], ["First consultation and assessment", "Detailed quote before any treatment"]),
+    image: "/demo/dental-veneers.jpg",
+    priceFromMinor: 250_000,
+    discountBps: 1_000, // −10 % avec LOCAGA (demo)
+    priceUnit: "flat",
+    attributes: consultation,
+    featured: false,
+    sortOrder: 31,
+  },
+  {
+    key: "whitening",
+    category: "dental",
+    provider: DENTAL,
+    title: t("Blanchiment dentaire", "Teeth whitening"),
+    summary: t("Séance au cabinet, environ 1 h 30", "In-clinic session, about 1.5 hours"),
+    description: t(
+      "Blanchiment réalisé au cabinet par un dentiste partenaire. Le dentiste vérifie d'abord que le soin vous convient ; le résultat varie selon chaque personne.",
+      "Whitening done in the clinic by a partner dentist. The dentist first checks that the treatment is suitable for you; results vary from person to person.",
+    ),
+    inclusions: l(["Examen préalable", "Séance de blanchiment au cabinet"], ["Check-up beforehand", "In-clinic whitening session"]),
+    image: "/demo/dental-whitening.jpg",
+    priceFromMinor: 200_000,
+    discountBps: 1_000, // −10 % avec LOCAGA (demo)
+    priceUnit: "flat",
+    attributes: consultation,
+    featured: false,
+    sortOrder: 32,
+  },
+  {
+    key: "implants",
+    category: "dental",
+    provider: DENTAL,
+    title: t("Implants dentaires", "Dental implants"),
+    summary: t("Consultation, examen et plan de traitement", "Consultation, examination and treatment plan"),
+    description: t(
+      "Remplacement d'une ou plusieurs dents par implant. Prix indicatif par implant : le plan de traitement, le calendrier et le prix final sont établis par le dentiste après examen.",
+      "Replacing one or more teeth with implants. Indicative price per implant: the treatment plan, timeline and final price are set by the dentist after an examination.",
+    ),
+    inclusions: l(["Première consultation", "Plan de traitement et devis écrit"], ["First consultation", "Treatment plan and written quote"]),
+    image: "/demo/dental-implants.jpg",
+    priceFromMinor: 600_000,
+    discountBps: 1_000, // −10 % avec LOCAGA (demo)
+    priceUnit: "flat",
+    attributes: consultation,
+    featured: false,
+    sortOrder: 33,
+  },
+  {
+    key: "hair-transplant",
+    category: "medical_aesthetics",
+    provider: AESTHETIC,
+    title: t("Greffe capillaire", "Hair transplant"),
+    summary: t("Consultation et devis avec un médecin partenaire", "Consultation and quote with a partner doctor"),
+    description: t(
+      "Greffe de cheveux dans un centre partenaire. Une consultation médicale est obligatoire : le médecin évalue si l'intervention vous convient et fixe la technique et le prix final.",
+      "Hair transplant at a partner centre. A medical consultation is required: the doctor assesses whether the procedure is suitable for you and sets the technique and the final price.",
+    ),
+    inclusions: l(["Consultation médicale préalable", "Devis personnalisé"], ["Medical consultation beforehand", "Personalised quote"]),
+    image: "/demo/aesthetic-hair-transplant.jpg",
+    priceFromMinor: 1_800_000,
+    discountBps: 1_000, // −10 % avec LOCAGA (demo)
+    priceUnit: "flat",
+    attributes: consultation,
+    featured: false,
+    sortOrder: 34,
+  },
+  {
+    key: "rhinoplasty",
+    category: "medical_aesthetics",
+    provider: AESTHETIC,
+    title: t("Rhinoplastie", "Rhinoplasty"),
+    summary: t("Consultation avec un chirurgien partenaire", "Consultation with a partner surgeon"),
+    description: t(
+      "Chirurgie esthétique du nez. Une ou plusieurs consultations sont nécessaires : le chirurgien décide si l'intervention est possible et en fixe les conditions, le calendrier et le prix final.",
+      "Cosmetic nose surgery. One or more consultations are needed: the surgeon decides whether the procedure is possible and sets its conditions, timeline and final price.",
+    ),
+    inclusions: l(["Consultation chirurgicale", "Devis écrit avant toute décision"], ["Surgical consultation", "Written quote before any decision"]),
+    image: "/demo/aesthetic-rhinoplasty.jpg",
+    priceFromMinor: 2_500_000,
+    discountBps: 500, // −5 % avec LOCAGA (demo)
+    priceUnit: "flat",
+    attributes: consultation,
+    featured: false,
+    sortOrder: 35,
+  },
+  {
+    key: "facial",
+    category: "medical_aesthetics",
+    provider: AESTHETIC,
+    title: t("Soins du visage", "Facial treatments"),
+    summary: t("Nettoyage, hydratation, éclat · 1 h", "Cleansing, hydration, glow · 1 h"),
+    description: t(
+      "Soin du visage non médical adapté à votre type de peau : nettoyage, gommage, masque et hydratation.",
+      "Non-medical facial adapted to your skin type: cleansing, exfoliation, mask and hydration.",
+    ),
+    inclusions: l(["Diagnostic de peau", "Soin complet d'environ 1 h"], ["Skin check", "Full treatment of about 1 hour"]),
+    image: "/demo/aesthetic-facial.jpg",
+    priceFromMinor: 45_000,
+    discountBps: 1_000, // −10 % avec LOCAGA (demo)
+    priceUnit: "per_person",
+    attributes: { durationHours: 1 }, // non-medical facial: ordinary booking (staff can switch it)
+    featured: false,
+    sortOrder: 36,
+  },
+  {
+    key: "hair-makeup",
+    category: "beauty",
+    provider: BEAUTY,
+    title: t("Coiffure femme et maquillage", "Women's hair & makeup"),
+    summary: t("Brushing, coiffage, maquillage de soirée", "Blow-dry, styling, evening makeup"),
+    description: t(
+      "Coiffure et maquillage dans un salon partenaire, pour une soirée, un événement ou simplement pour vous faire plaisir.",
+      "Hair and makeup at a partner salon, for an evening out, an event or simply a treat.",
+    ),
+    inclusions: l(["Coiffage", "Maquillage"], ["Hair styling", "Makeup"]),
+    image: "/demo/beauty-hair-makeup.jpg",
+    priceFromMinor: 50_000,
+    discountBps: 1_000, // −10 % avec LOCAGA (demo)
+    priceUnit: "per_person",
+    attributes: { durationHours: 2 },
+    featured: false,
+    sortOrder: 37,
+  },
+  {
+    key: "nails",
+    category: "beauty",
+    provider: BEAUTY,
+    title: t("Manucure et pédicure", "Manicure & pedicure"),
+    summary: t("Soin des mains et des pieds, pose de vernis", "Hand and foot care, polish"),
+    description: t(
+      "Manucure et pédicure dans un institut partenaire, avec pose de vernis classique ou semi-permanent.",
+      "Manicure and pedicure at a partner beauty salon, with classic or gel polish.",
+    ),
+    inclusions: l(["Manucure", "Pédicure", "Pose de vernis"], ["Manicure", "Pedicure", "Polish"]),
+    image: "/demo/beauty-nails.jpg",
+    priceFromMinor: 30_000,
+    discountBps: 1_000, // −10 % avec LOCAGA (demo)
+    priceUnit: "per_person",
+    attributes: { durationHours: 2 },
+    featured: false,
+    sortOrder: 38,
+  },
+  {
+    key: "beauty-home",
+    category: "beauty",
+    provider: BEAUTY,
+    title: t("Soins de beauté à domicile", "Beauty services at home"),
+    summary: t("Une esthéticienne vient à l'appartement", "A beautician comes to the apartment"),
+    description: t(
+      "Soins de beauté dans le confort de l'appartement : manucure, épilation, soin du visage ou coiffure, selon vos envies.",
+      "Beauty treatments in the comfort of the apartment: manicure, waxing, facial or hair styling, as you prefer.",
+    ),
+    inclusions: l(["Déplacement à l'appartement", "Matériel fourni"], ["Travel to the apartment", "Equipment provided"]),
+    image: "/demo/beauty-at-home.jpg",
+    priceFromMinor: 45_000,
+    discountBps: 1_000, // −10 % avec LOCAGA (demo)
+    priceUnit: "per_person",
+    attributes: { durationHours: 2 },
+    featured: false,
+    sortOrder: 39,
+  },
+];
+
+export const SERVICES: SeedService[] = [...CORE_SERVICES, ...HEALTH_BEAUTY_SERVICES];
