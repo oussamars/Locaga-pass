@@ -9,12 +9,12 @@ import { getDb } from "@/db/client";
 import { formatMad, formatPercent } from "@/lib/money";
 import { requireRole } from "@/server/auth";
 import { listServicesForAdmin } from "@/server/catalog";
-import { CATEGORY_HEADING, HEALTH_BEAUTY_CATEGORIES } from "@/lib/categories";
+import { CATEGORY_HEADING, HEALTHCARE_CATEGORIES } from "@/lib/categories";
 
 export const metadata: Metadata = { title: "Services" };
 
-// Admin order (unchanged): activities first, then cars, transfers, home; Health & Beauty last.
-const ORDER = ["activity", "car_rental", "transfer", "home_service", ...HEALTH_BEAUTY_CATEGORIES] as const;
+// Admin order (unchanged): activities first, then cars, transfers, home; healthcare, then beauty last.
+const ORDER = ["activity", "car_rental", "transfer", "home_service", ...HEALTHCARE_CATEGORIES, "beauty"] as const;
 const UNIT: Record<string, string> = { per_day: "/ day", per_person: "/ person", per_trip: "/ trip", flat: "", on_request: "" };
 
 export default async function ServicesPage() {

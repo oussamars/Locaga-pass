@@ -101,7 +101,7 @@ export const MARGIN_BPS_BY_CATEGORY = {
   home_service: 10_000,
   transfer: 2_000,
   activity: 1_000,
-  // Health & Beauty (owner, 2026-12-31: "10 to 15 %"), services run by partner practitioners.
+  // Healthcare and beauty (owner, 2026-12-31: "10 to 15 %"), services run by partner practitioners.
   health: 1_000,
   dental: 1_500,
   medical_aesthetics: 1_500,
@@ -337,7 +337,7 @@ const CORE_SERVICES: SeedService[] = [
 ];
 
 /**
- * Health & Beauty (added 2026-12-31). FICTIONAL demo content: no real clinic, no practitioner
+ * Healthcare (6 services) and Beauty (4), added 2026-12-31. FICTIONAL demo content: no real clinic, no practitioner
  * name or qualification, no promised result. Prices are indicative demo "from" prices; for
  * consultation services the page says the practitioner confirms suitability and final price.
  * Photos: sources in public/demo/CREDITS.md, to replace before real guests see them.
@@ -468,8 +468,8 @@ export const HEALTH_BEAUTY_SERVICES: SeedService[] = [
   },
   {
     key: "facial",
-    category: "medical_aesthetics",
-    provider: AESTHETIC,
+    category: "beauty",
+    provider: BEAUTY,
     title: t("Soins du visage", "Facial treatments"),
     summary: t("Nettoyage, hydratation, éclat · 1 h", "Cleansing, hydration, glow · 1 h"),
     description: t(

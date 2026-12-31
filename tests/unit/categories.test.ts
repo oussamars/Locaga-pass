@@ -4,11 +4,11 @@ import {
   CATEGORY_HEADING,
   CATEGORY_LABEL,
   CONSULTATION_BY_DEFAULT,
-  HEALTH_BEAUTY_CATEGORIES,
+  HEALTHCARE_CATEGORIES,
   SERVICE_CATEGORIES,
   categoryLabel,
   isConsultation,
-  isHealthBeauty,
+  isHealthcare,
   matchesFilter,
   parseCategoryFilter,
 } from "@/lib/categories";
@@ -32,22 +32,23 @@ describe("service categories", () => {
     }
   });
 
-  it("groups the four Health & Beauty categories; medical ones default to a consultation", () => {
-    expect(HEALTH_BEAUTY_CATEGORIES).toEqual(["health", "dental", "medical_aesthetics", "beauty"]);
-    expect(isHealthBeauty("dental")).toBe(true);
-    expect(isHealthBeauty("car_rental")).toBe(false);
+  it("groups the three medical categories, which default to a consultation; beauty is separate", () => {
+    expect(HEALTHCARE_CATEGORIES).toEqual(["health", "dental", "medical_aesthetics"]);
+    expect(isHealthcare("dental")).toBe(true);
+    expect(isHealthcare("beauty")).toBe(false);
+    expect(isHealthcare("car_rental")).toBe(false);
     expect(CONSULTATION_BY_DEFAULT).not.toContain("beauty");
-    expect(CONSULTATION_BY_DEFAULT.every((c) => isHealthBeauty(c))).toBe(true);
+    expect(CONSULTATION_BY_DEFAULT.every((c) => isHealthcare(c))).toBe(true);
   });
 
   it("reads the catalogue filter from the URL: a category, the group, or nothing", () => {
     expect(parseCategoryFilter("dental")).toBe("dental");
-    expect(parseCategoryFilter("health_beauty")).toBe("health_beauty");
-    for (const bad of [undefined, "", "surgery", ["dental", "beauty"]]) expect(parseCategoryFilter(bad)).toBeNull();
+    expect(parseCategoryFilter("healthcare")).toBe("healthcare");
+    for (const bad of [undefined, "", "surgery", "health_beauty", ["dental", "beauty"]]) expect(parseCategoryFilter(bad)).toBeNull();
   });
 
-  it("the group filter matches its four categories only", () => {
-    expect(SERVICE_CATEGORIES.filter((c) => matchesFilter(c, "health_beauty"))).toEqual([...HEALTH_BEAUTY_CATEGORIES]);
+  it("the group filter matches its three categories only", () => {
+    expect(SERVICE_CATEGORIES.filter((c) => matchesFilter(c, "healthcare"))).toEqual([...HEALTHCARE_CATEGORIES]);
     expect(SERVICE_CATEGORIES.filter((c) => matchesFilter(c, "beauty"))).toEqual(["beauty"]);
     expect(SERVICE_CATEGORIES.every((c) => matchesFilter(c, null))).toBe(true);
   });

@@ -8,7 +8,7 @@ import { Photo } from "@/components/guest/photo";
 import { TrackEvent } from "@/components/guest/track-event";
 import { ServiceDiscountBadge, ServicePrice } from "@/components/guest/service-price";
 import { localized, type Locale } from "@/i18n/locale";
-import { HEALTH_BEAUTY, SERVICE_CATEGORIES, isHealthBeauty, matchesFilter, parseCategoryFilter, type CategoryFilter } from "@/lib/categories";
+import { HEALTHCARE, SERVICE_CATEGORIES, isHealthcare, matchesFilter, parseCategoryFilter, type CategoryFilter } from "@/lib/categories";
 import { loadProperty, loadServices, safeWhatsappLink } from "../data";
 
 /** One filter chip (a link, so filters work without JavaScript and can be shared). */
@@ -48,10 +48,19 @@ export default async function ServicesPage({ params, searchParams }: PageProps<"
     .filter((s) => matchesFilter(s.category, filter))
     .toSorted((a, b) => SERVICE_CATEGORIES.indexOf(a.category) - SERVICE_CATEGORIES.indexOf(b.category));
   const available = SERVICE_CATEGORIES.filter((c) => all.some((s) => s.category === c));
-  // Health & Beauty is one chip in the first row; its categories appear in a second row once open.
-  const healthBeauty = available.filter(isHealthBeauty);
-  const mainChips: CategoryFilter[] = [...available.filter((c) => !isHealthBeauty(c)), ...(healthBeauty.length > 0 ? [HEALTH_BEAUTY] : [])];
-  const inHealthBeauty = filter !== null && (filter === HEALTH_BEAUTY || isHealthBeauty(filter));
+  // Healthcare is one chip in the first row; its categories appear in a second row once open.
+  const healthcare = available.filter(isHealthcare);
+  const mainChips: CategoryFilter[] = [
+    ...available.filter((c) => !isHealthcare(c) && c !== "beauty"),
+    ...(healthcare.length > 0 ? [HEALTHCARE] : []),
+    ...available.filter((c) => c === "beauty"),
+  ];
+  const inHealthcare = filter !== null && (filter === HEALTHCARE || isHealthcare(filter));
+  const [title, subtitle] = inHealthcare
+    ? [tcat(HEALTHCARE), t("healthcareSubtitle")]
+    : filter === "beauty"
+      ? [tcat("beauty"), t("beautySubtitle")]
+      : [t("title"), t("subtitle")];
   const filterHref = (c: CategoryFilter) => `/p/${slug}/services?category=${c}`;
   const base = `/p/${slug}`;
   const helpHref = safeWhatsappLink(property.supportWhatsapp, th("whatsappMessage", { property: property.name }));
@@ -59,19 +68,19 @@ export default async function ServicesPage({ params, searchParams }: PageProps<"
   return (
     <div className="mx-auto min-h-dvh max-w-md bg-bg pb-24 text-ink">
       <TrackEvent type="page_view" slug={slug} />
-      <PageHeader backHref={base} backLabel={tc("back")} title={inHealthBeauty ? tcat(HEALTH_BEAUTY) : t("title")} subtitle={inHealthBeauty ? t("healthBeautySubtitle") : t("subtitle")} locale={locale} languageLabel={tc("languageLabel")} />
+      <PageHeader backHref={base} backLabel={tc("back")} title={title} subtitle={subtitle} locale={locale} languageLabel={tc("languageLabel")} />
 
       <nav aria-label={t("categoryFilter")} className="sticky top-0 z-10 border-b border-line bg-bg/95 backdrop-blur">
         <ul className="rail flex scroll-px-4 gap-2 overflow-x-auto px-4 py-3">
           <Chip href={`${base}/services`} current={filter === null} label={tcat("all")} tone="main" />
           {mainChips.map((c) => (
-            <Chip key={c} href={filterHref(c)} current={filter === c} highlighted={c === HEALTH_BEAUTY && inHealthBeauty} label={tcat(c)} tone="main" />
+            <Chip key={c} href={filterHref(c)} current={filter === c} highlighted={c === HEALTHCARE && inHealthcare} label={tcat(c)} tone="main" />
           ))}
         </ul>
-        {inHealthBeauty && (
-          <ul aria-label={t("healthBeautyFilter")} className="rail flex scroll-px-4 gap-2 overflow-x-auto px-4 pb-3" data-testid="health-beauty-filter">
-            <Chip href={filterHref(HEALTH_BEAUTY)} current={filter === HEALTH_BEAUTY} label={t("healthBeautyAll")} tone="sub" />
-            {healthBeauty.map((c) => (
+        {inHealthcare && (
+          <ul aria-label={t("healthcareFilter")} className="rail flex scroll-px-4 gap-2 overflow-x-auto px-4 pb-3" data-testid="healthcare-filter">
+            <Chip href={filterHref(HEALTHCARE)} current={filter === HEALTHCARE} label={t("healthcareAll")} tone="sub" />
+            {healthcare.map((c) => (
               <Chip key={c} href={filterHref(c)} current={filter === c} label={tcat(c)} tone="sub" />
             ))}
           </ul>

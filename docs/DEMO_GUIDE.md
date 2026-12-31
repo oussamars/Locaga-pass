@@ -43,7 +43,7 @@ All data is fictional. Say so if asked, never present it as real.
 - [ ] Charge the laptop, your phone, and a power bank. Make sure your phone's hotspot works.
 
 ### The morning of the demo
-- [ ] `npm run test:prod`: everything must pass (5 skips are normal). Run it **before** the reset, because its page visits are counted as visitors.
+- [ ] `npm run test:prod`: everything must pass (5 skips are normal). Run it **before** the reset, because its page visits are counted as visitors. Exception: when a release adds demo services, reset first so the tests can find them, run the tests, then reset again.
 - [ ] Reset production again (section 3). This removes rehearsal requests, test visits and rate limits.
 - [ ] Don't run `test:prod` again after the reset.
 - [ ] Open https://locaga-pass.vercel.app/p/k7m2q9xdpa on your phone **once**. This wakes the servers, so the founders' first scan is fast.
@@ -72,7 +72,7 @@ npm run db:seed
 
 **If it stops with `CONNECT_TIMEOUT` on port 6543**, nothing was changed. Run it again with the same `DATABASE_URL`, replacing `:6543` with `:5432`.
 
-**Check the result** in Analytics, last 30 days: about 405 to 480 visitors, 69 to 79 requests, 51 to 56 completed. The figures move with the day and hour of the reset. If visitors are far above that, `test:prod` ran after the reset: reset again.
+**Check the result** in Analytics, last 30 days: about 405 to 480 visitors, 69 to 80 requests, 52 to 58 completed. The figures move with the day and hour of the reset. If visitors are far above that, `test:prod` ran after the reset: reset again.
 
 The reset:
 - restores the 60-day demo history;
@@ -142,10 +142,10 @@ Rule of thumb: **they hold the phone, you drive the laptop.** Let silence happen
 ### Optional (30 s), if they ask about the discount
 In the admin: **Services → Sunset camel ride → LOCAGA discount (%)** → change 10 to 15 → **Save changes**. Ask the founder to reload the service on their phone: the badge and prices update immediately. Set it back to 10 afterwards (or reset in the morning).
 
-### Optional (1 min): Health & Beauty
-- **Do, on their phone:** Home → **Santé & Beauté** → **Voir les soins** → *Blanchiment dentaire*.
+### Optional (1 min): Healthcare and Beauty
+- **Do, on their phone:** Home → **Santé** → **Voir les soins** → *Blanchiment dentaire*.
 - **Point out:**
-  - one card on the home page, and the four categories are inside the catalogue;
+  - healthcare and beauty are separate, each with its own card and services;
   - the notice: the price is indicative, and the dentist confirms the treatment and the final price;
   - the form asks for the type of appointment, the time and the language. It has no message field, so guests don't send medical details.
 - **Say:** "Your team gets one line to read to the clinic's receptionist. The clinics shown here are fictional: you choose the partners."
@@ -174,7 +174,7 @@ Then stop and ask: **"What would you want to see first with real guests?"** Writ
 | *Who pays for the discount?* | LOCAGA decides per service. It can come out of LOCAGA's margin or be negotiated with the provider. The app only shows it; it doesn't decide it. |
 | *Is "−10 %" allowed legally?* | The struck-through price must be the real normal price. Check the rules on announcing price reductions before using it with real guests (see the production checklist). |
 | *Do you see our margin?* | Yes, once you enter it. Each service has a "LOCAGA margin (%)" (internal, never shown to guests). Analytics → **LOCAGA earnings** then shows, per service, what guests paid × your margin. The demo uses your margins by category: 100 % for cars and home services, 20 % for transfers, 10 % for activities and healthcare, 15 % for dental, medical aesthetics and beauty. Each one can be changed per service. |
-| *Which clinics do you work with?* | None yet. The Health & Beauty services are fictional examples. LOCAGA chooses the partners, and staff enter their real prices in the admin. |
+| *Which clinics do you work with?* | None yet. The healthcare and beauty services are fictional examples. LOCAGA chooses the partners, and staff enter their real prices in the admin. |
 | *Can we advertise medical treatments and discounts?* | This needs a lawyer's answer before real guests see it. It is in the production checklist. Discounts can be removed per service in the admin. |
 | *Do you store medical information?* | Guests can't type any. The app does store which service they asked for, with their name and WhatsApp number, so the privacy review must cover it. |
 | *What does it cost to run?* | Today: free plans. With real guests: the paid entry plans of Vercel and Supabase, plus a domain. Check current prices before quoting a figure. |

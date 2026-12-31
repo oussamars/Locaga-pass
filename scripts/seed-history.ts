@@ -11,7 +11,7 @@ import { randomUUID } from "node:crypto";
 import type { createDb } from "../src/db/client";
 import { analyticsEvents, requestStatusEvents, serviceRequests } from "../src/db/schema";
 import { PREFERRED_TIMES, SPOKEN_LANGUAGES, appointmentSummary, appointmentTypesFor } from "../src/lib/appointment";
-import { isConsultation, isHealthBeauty, type ServiceCategory } from "../src/lib/categories";
+import { isConsultation, isHealthcare, type ServiceCategory } from "../src/lib/categories";
 import { REQUEST_FIELDS, estimateBreakdown } from "../src/lib/request-input";
 
 type Tx = Parameters<Parameters<ReturnType<typeof createDb>["transaction"]>[0]>[0];
@@ -40,7 +40,7 @@ function prng(seed: number) {
 
 /*
  * Demo rates, tuned so the default 30-day dashboard reads ≈ 430 visitors → ≈ 73 requests
- * → ≈ 54 completed, 35 % of requests for cars and 15 % for Health & Beauty (owner's choice
+ * → ≈ 54 completed, 35 % of requests for cars and 15 % for healthcare and beauty (owner's choice
  * for the demo). They are FICTIONAL demo numbers, not
  * a forecast. Exact values move by a few units with the time of day the seed runs.
  */
@@ -50,23 +50,26 @@ const REQUEST_RATE = 0.38; // service viewer sends a request
 const COMPLETED_RATE = 0.86; // request older than a day that ends up completed
 /** Share of requests that are car rentals (LOCAGA Cars is the core business). Exact, not random. */
 const CAR_SHARE = 0.35;
-/** Share of requests for Health & Beauty. Exact too. */
-const HEALTH_BEAUTY_SHARE = 0.15;
+/** Share of requests for healthcare and beauty. Exact too. */
+const CARE_SHARE = 0.15;
 /**
- * Expensive procedures (veneers, implants…) are 1 in 8 Health & Beauty requests, cheapest
+ * Expensive procedures (veneers, implants…) are 1 in 8 healthcare and beauty requests, cheapest
  * first, so one 25 000 MAD operation can't dominate the demo's sales figures.
  */
 const PROCEDURE_MIN_MINOR = 250_000;
 const PROCEDURE_EVERY = 8;
+const isCare = (s: { category: ServiceCategory }) => isHealthcare(s.category) || s.category === "beauty";
 
 const NAMES = ["Emma L.", "Lucas M.", "Sofia R.", "Noah B.", "Chloé D.", "Liam K.", "Inès A.", "Hugo P.", "Mia S.", "Adam T.", "Léa V.", "Yanis O.", "Olivia G.", "Elias F.", "Jade N."];
 
 export async function seedHistory(tx: Tx, args: { organizationId: string; properties: Array<{ id: string; weight: number }>; services: SeedService[]; now?: number }) {
-  // Three independent deterministic streams, so tuning one rate moves only its own number:
-  // traffic (visitors and times), funnel (views and requests) and detail (what each request is).
+  // Four independent deterministic streams, so tuning one rate moves only its own number:
+  // traffic (visitors and times), funnel (views and requests), detail (what each request is)
+  // and outcome (how it ends, so a catalogue change never moves the number of completed sales).
   const random = prng(20261207);
   const funnel = prng(7_121_062);
   const detail = prng(42_2026);
+  const outcome = prng(1);
   const pickWith = (rand: () => number) => <T>(xs: T[]) => xs[Math.floor(rand() * xs.length)]!;
   const betweenWith = (rand: () => number) => (min: number, max: number) => min + Math.floor(rand() * (max - min + 1));
   const between = betweenWith(random);
@@ -80,24 +83,24 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
   // Requests follow a fixed schedule: request n is a car whenever floor((n+1)·35 %) steps up,
   // so exactly 35 % of requests are car rentals, spread evenly over the period.
   const cars = weighted.filter((s) => s.category === "car_rental");
-  const others = weighted.filter((s) => s.category !== "car_rental" && !isHealthBeauty(s.category));
-  // Health & Beauty takes its share of the requests that aren't cars, on the same kind of schedule.
-  const healthBeauty = weighted.filter((s) => isHealthBeauty(s.category));
+  const others = weighted.filter((s) => s.category !== "car_rental" && !isCare(s));
+  // Healthcare and beauty take their share of the requests that aren't cars, on the same kind of schedule.
+  const care = weighted.filter((s) => isCare(s));
   const isProcedure = (s: SeedService) => (s.priceFromMinor ?? 0) >= PROCEDURE_MIN_MINOR;
-  const treatments = healthBeauty.filter((s) => !isProcedure(s));
-  const procedures = healthBeauty.filter(isProcedure).sort((a, b) => a.priceFromMinor! - b.priceFromMinor!);
-  const shareOfOthers = HEALTH_BEAUTY_SHARE / (1 - CAR_SHARE);
+  const treatments = care.filter((s) => !isProcedure(s));
+  const procedures = care.filter(isProcedure).sort((a, b) => a.priceFromMinor! - b.priceFromMinor!);
+  const shareOfOthers = CARE_SHARE / (1 - CAR_SHARE);
   const mix = prng(35_2026);
   let requestCount = 0;
   let otherCount = 0;
-  let healthBeautyCount = 0;
+  let careCount = 0;
   const nextRequestService = () => {
     const n = requestCount++;
     const isCar = cars.length > 0 && Math.floor((n + 1) * CAR_SHARE) > Math.floor(n * CAR_SHARE);
     if (isCar) return pickWith(mix)(cars);
     const o = otherCount++;
-    if (healthBeauty.length === 0 || Math.floor((o + 1) * shareOfOthers) === Math.floor(o * shareOfOthers)) return pickWith(mix)(others);
-    const h = healthBeautyCount++;
+    if (care.length === 0 || Math.floor((o + 1) * shareOfOthers) === Math.floor(o * shareOfOthers)) return pickWith(mix)(others);
+    const h = careCount++;
     if (h % PROCEDURE_EVERY === PROCEDURE_EVERY - 1) return procedures[Math.floor(h / PROCEDURE_EVERY) % procedures.length]!;
     return pickWith(mix)(treatments);
   };
@@ -139,7 +142,7 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
 
             // Outcome depends on age: recent requests are still open.
             let status: "new" | "confirmed" | "completed" | "rejected" | "cancelled";
-            const roll = detail();
+            const roll = outcome();
             if (ageDays < 1) status = roll < 0.6 ? "new" : "confirmed";
             else if (ageDays < 2) status = roll < 0.1 ? "new" : roll < 0.4 ? "confirmed" : roll < 0.4 + COMPLETED_RATE * 0.6 ? "completed" : "rejected";
             else status = roll < COMPLETED_RATE ? "completed" : roll < COMPLETED_RATE + (1 - COMPLETED_RATE) / 2 ? "rejected" : "cancelled";

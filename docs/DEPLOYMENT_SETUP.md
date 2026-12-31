@@ -171,7 +171,7 @@ Store the admin password in your password manager — it is the one you'll use i
 | M10 | `…_service_margins.sql` | LOCAGA margin: nullable `services.margin_bps` and the completion snapshot `service_requests.margin_bps` (additive; existing rows stay valid, margins start "not set") |
 | M11 | `…_health_beauty_categories.sql` | Four new service categories (additive; existing rows don't change) |
 
-**M11 order: push the migration, deploy the code, then reseed.** The version deployed before M11 has no texts for the new categories, so reseeding before the deploy would show guests broken labels.
+**M11 order: push the migration, deploy the code, reseed, run `npm run test:prod`, then reseed again.** The tests look for the 10 new services, which exist in production only after the first reseed. The second reseed removes the visits the tests add. The version deployed before M11 has no texts for the new categories, so reseeding before the deploy would show guests broken labels.
 
 If you run Part D **after** merging M5, `db push --remote` applies both at once. If you ran it before, run `npx supabase db push --remote` once more after merging M5. ✅ Done by the owner: both migrations applied and verified in the dashboard.
 

@@ -26,7 +26,8 @@ test.describe("guest pages (phone)", () => {
     ["home", "/p/k7m2q9xdpa"],
     ["guide", "/p/k7m2q9xdpa/guide"],
     ["catalogue", "/p/k7m2q9xdpa/services"],
-    ["Health & Beauty catalogue", "/p/k7m2q9xdpa/services?category=dental"],
+    ["healthcare catalogue", "/p/k7m2q9xdpa/services?category=dental"],
+    ["beauty catalogue", "/p/k7m2q9xdpa/services?category=beauty"],
     ["my requests (empty)", "/p/k7m2q9xdpa/requests"],
     ["404", "/p/zzzzzzzzzz"],
   ] as const) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isAppointmentSummary } from "@/lib/appointment";
-import { isConsultation, isHealthBeauty } from "@/lib/categories";
+import { isConsultation, isHealthcare } from "@/lib/categories";
 import { MARGIN_BPS_BY_CATEGORY, SERVICES } from "../../scripts/seed-data";
 import { seedHistory } from "../../scripts/seed-history";
 
@@ -45,7 +45,7 @@ describe("demo history", () => {
 
     const share = (rows: Row[], test: (r: Row) => boolean) => rows.filter(test).length / rows.length;
     expect(share(all, (r) => serviceOf(r).category === "car_rental")).toBeCloseTo(0.35, 1);
-    expect(share(all, (r) => isHealthBeauty(serviceOf(r).category))).toBeCloseTo(0.15, 1);
+    expect(share(all, (r) => isHealthcare(serviceOf(r).category) || serviceOf(r).category === "beauty")).toBeCloseTo(0.15, 1);
     // Expensive procedures must not dominate the sales figure.
     expect(completed.filter((r) => (serviceOf(r).priceFromMinor ?? 0) >= 250_000).length).toBeLessThanOrEqual(2);
   });

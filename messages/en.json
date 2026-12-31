@@ -34,11 +34,11 @@
     "car_rental": "Cars",
     "transfer": "Transfers",
     "home_service": "Home services",
-    "health": "Healthcare",
+    "health": "General medicine",
     "dental": "Dental aesthetics",
     "medical_aesthetics": "Medical aesthetics",
-    "beauty": "Beauty & care",
-    "health_beauty": "Health & Beauty"
+    "beauty": "Beauty",
+    "healthcare": "Healthcare"
   },
   "home": {
     "heroSave": "Save up to {percent}% on selected experiences",
@@ -74,10 +74,11 @@
     "apartmentTitle": "A home away from home",
     "bedrooms": "{count, plural, one {# bedroom} other {# bedrooms}}",
     "guests": "{count, plural, one {# guest} other {# guests}}",
-    "healthEyebrow": "Take care of yourself",
-    "healthTitle": "Health & Beauty",
-    "healthText": "Doctor, dentist, aesthetics and beauty: we arrange your appointment.",
-    "healthCta": "See treatments"
+    "healthcareTitle": "Healthcare",
+    "healthcareText": "Doctor, dentist and medical aesthetics.",
+    "beautyTitle": "Beauty",
+    "beautyText": "Hair, nails, facials, or at your apartment.",
+    "careCta": "See treatments"
   },
   "guide": {
     "title": "Apartment guide",
@@ -95,9 +96,10 @@
     "subtitle": "Everything LOCAGA can arrange for your stay.",
     "empty": "No services in this category yet.",
     "categoryFilter": "Filter by category",
-    "healthBeautySubtitle": "Appointments arranged by LOCAGA with professionals in Agadir.",
-    "healthBeautyAll": "All treatments",
-    "healthBeautyFilter": "Filter treatments"
+    "healthcareSubtitle": "Appointments arranged by LOCAGA with health professionals in Agadir.",
+    "beautySubtitle": "Hair, makeup, nails and facials, at a salon or at the apartment.",
+    "healthcareAll": "All healthcare",
+    "healthcareFilter": "Filter healthcare"
   },
   "service": {
     "experience": "Details",

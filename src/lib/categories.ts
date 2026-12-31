@@ -1,7 +1,7 @@
 /**
  * Service categories: the single list used by the database enum, the admin, the guest
  * catalogue and the request rules. Order = display order (car rental first: LOCAGA's main
- * service; the Health & Beauty categories last, grouped under one entry for guests).
+ * service; then the medical categories, grouped under "Healthcare" for guests; beauty last).
  */
 export const SERVICE_CATEGORIES = [
   "car_rental",
@@ -16,38 +16,40 @@ export const SERVICE_CATEGORIES = [
 export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
 
 /**
- * "Santé & Beauté" / "Health & Beauty": one guest-facing entry for four categories, so the
- * home page and the first row of catalogue chips stay short. Exists only in code (not stored).
+ * "Santé" / "Healthcare": one guest-facing entry for the three medical categories, so the
+ * catalogue's first row of chips stays short. Exists only in code (not stored).
+ * Beauty is separate: an ordinary category with its own card and chip.
  */
-export const HEALTH_BEAUTY = "health_beauty" as const;
-export const HEALTH_BEAUTY_CATEGORIES = ["health", "dental", "medical_aesthetics", "beauty"] as const satisfies readonly ServiceCategory[];
+export const HEALTHCARE = "healthcare" as const;
+export const HEALTHCARE_CATEGORIES = ["health", "dental", "medical_aesthetics"] as const satisfies readonly ServiceCategory[];
 
-/** Photo of the home card: a general wellness picture, not one treatment. */
-export const HEALTH_BEAUTY_COVER = "/demo/health-beauty-cover.jpg";
+/** Photos of the two home cards. */
+export const HEALTHCARE_COVER = "/demo/health-beauty-cover.jpg";
+export const BEAUTY_COVER = "/demo/beauty-hair-makeup.jpg";
 
-export function isHealthBeauty(category: ServiceCategory): boolean {
-  return (HEALTH_BEAUTY_CATEGORIES as readonly string[]).includes(category);
+export function isHealthcare(category: ServiceCategory): boolean {
+  return (HEALTHCARE_CATEGORIES as readonly string[]).includes(category);
 }
 
-/** A guest catalogue filter (`?category=`): one category, or the Health & Beauty group. */
-export type CategoryFilter = ServiceCategory | typeof HEALTH_BEAUTY;
+/** A guest catalogue filter (`?category=`): one category, or the Healthcare group. */
+export type CategoryFilter = ServiceCategory | typeof HEALTHCARE;
 
 /** Reads `?category=`; anything unknown → null (the whole catalogue). */
 export function parseCategoryFilter(value: string | string[] | undefined): CategoryFilter | null {
   if (typeof value !== "string") return null;
-  return value === HEALTH_BEAUTY || (SERVICE_CATEGORIES as readonly string[]).includes(value) ? (value as CategoryFilter) : null;
+  return value === HEALTHCARE || (SERVICE_CATEGORIES as readonly string[]).includes(value) ? (value as CategoryFilter) : null;
 }
 
 export function matchesFilter(category: ServiceCategory, filter: CategoryFilter | null): boolean {
   if (filter === null) return true;
-  return filter === HEALTH_BEAUTY ? isHealthBeauty(category) : category === filter;
+  return filter === HEALTHCARE ? isHealthcare(category) : category === filter;
 }
 
 /**
  * Categories whose new services start as a medical consultation request (no free-text
  * message; the practitioner confirms suitability and price). Staff can switch it per service.
  */
-export const CONSULTATION_BY_DEFAULT: readonly ServiceCategory[] = ["health", "dental", "medical_aesthetics"];
+export const CONSULTATION_BY_DEFAULT: readonly ServiceCategory[] = HEALTHCARE_CATEGORIES;
 
 /** Admin labels (admin UI is English). Plural = section headings, singular = table cells. */
 export const CATEGORY_LABEL: Record<ServiceCategory, string> = {
@@ -55,7 +57,7 @@ export const CATEGORY_LABEL: Record<ServiceCategory, string> = {
   activity: "Activity",
   transfer: "Transfer",
   home_service: "Home service",
-  health: "Healthcare",
+  health: "General medicine",
   dental: "Dental aesthetics",
   medical_aesthetics: "Medical aesthetics",
   beauty: "Beauty & personal care",
@@ -66,7 +68,7 @@ export const CATEGORY_HEADING: Record<ServiceCategory, string> = {
   activity: "Activities & excursions",
   transfer: "Transfers",
   home_service: "Home services",
-  health: "Healthcare",
+  health: "General medicine",
   dental: "Dental aesthetics",
   medical_aesthetics: "Medical aesthetics",
   beauty: "Beauty & personal care",

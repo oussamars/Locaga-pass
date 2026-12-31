@@ -139,6 +139,7 @@ Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/
 - [x] T3: appointment request without free text, admin label and receptionist line, WhatsApp wording, staff messages in the guest's language
 - [x] T4: demo history (15 % of requests, 35 % cars), docs
 - [x] 11 photos in `public/demo/` (10 services and the home card), sources listed in `public/demo/CREDITS.md`
+- [x] Healthcare and beauty separated (owner request): two home cards, two catalogue entries, the salon facial moved to beauty
 - [ ] Replace those photos with licensed or own images before real guests
 - [ ] Production, by the owner: push the migration, deploy, reseed (in this order)
 

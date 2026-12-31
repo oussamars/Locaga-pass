@@ -33,9 +33,10 @@ import { Reassurance, SectionHeader } from "@/components/guest/ui";
 import { getDb } from "@/db/client";
 import { localized, type Locale } from "@/i18n/locale";
 import {
-  HEALTH_BEAUTY,
-  HEALTH_BEAUTY_COVER,
-  isHealthBeauty,
+  BEAUTY_COVER,
+  HEALTHCARE,
+  HEALTHCARE_COVER,
+  isHealthcare,
 } from "@/lib/categories";
 import { readMyRequests } from "@/server/my-requests";
 import { listPublicRequests } from "@/server/requests";
@@ -88,8 +89,25 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
     (s) => s.category === "transfer" || s.category === "home_service",
   );
 
-  // One card for the four Health & Beauty categories (the catalogue filters them further).
-  const hasHealthBeauty = services.some((s) => isHealthBeauty(s.category));
+  // Healthcare and beauty: one card each, shown only when it has a published service.
+  const careCards = [
+    {
+      id: "healthcare",
+      filter: HEALTHCARE,
+      cover: HEALTHCARE_COVER,
+      title: t("healthcareTitle"),
+      text: t("healthcareText"),
+      show: services.some((s) => isHealthcare(s.category)),
+    },
+    {
+      id: "beauty",
+      filter: "beauty",
+      cover: BEAUTY_COVER,
+      title: t("beautyTitle"),
+      text: t("beautyText"),
+      show: services.some((s) => s.category === "beauty"),
+    },
+  ].filter((c) => c.show);
 
   // Hero headline = the guest's advantage, computed from the real discounts (never typed):
   // "experiences" only when an activity carries the top discount, otherwise the general form.
@@ -528,33 +546,36 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
           </section>
         )}
 
-        {/* ─── Health & Beauty (one entry for four categories) ─── */}
-        {hasHealthBeauty && (
-          <section aria-labelledby="health-beauty">
-            <Link
-              href={`${base}/services?category=${HEALTH_BEAUTY}`}
-              data-testid="home-health-beauty"
-              className="block overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-primary to-deep text-white"
-            >
-              <Photo src={HEALTH_BEAUTY_COVER} alt="" className="h-44" />
-              <div className="p-5">
-                <p className="text-[0.7rem] font-bold tracking-[0.18em] text-gold-2 uppercase">
-                  {t("healthEyebrow")}
-                </p>
-                <h2
-                  id="health-beauty"
-                  className="font-display mt-1 text-[1.9rem] leading-[1.05]"
+        {/* ─── Healthcare · Beauty (separate entries, side by side) ─── */}
+        {careCards.length > 0 && (
+          <div
+            className={`grid gap-3 ${careCards.length > 1 ? "grid-cols-2" : ""}`}
+          >
+            {careCards.map((c) => (
+              <section key={c.id} aria-labelledby={c.id}>
+                <Link
+                  href={`${base}/services?category=${c.filter}`}
+                  data-testid={`home-${c.id}`}
+                  className="flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-primary to-deep text-white"
                 >
-                  {t("healthTitle")}
-                </h2>
-                <p className="mt-2 text-sm text-rail-ink">{t("healthText")}</p>
-                <span className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-bold text-[#0d2231]">
-                  {t("healthCta")}
-                  <ChevronRight className="size-4" aria-hidden />
-                </span>
-              </div>
-            </Link>
-          </section>
+                  <Photo src={c.cover} alt="" className="h-32" sizes="220px" />
+                  <div className="flex flex-1 flex-col p-4">
+                    <h2
+                      id={c.id}
+                      className="font-display text-[1.6rem] leading-[1.05]"
+                    >
+                      {c.title}
+                    </h2>
+                    <p className="mt-1.5 text-sm text-rail-ink">{c.text}</p>
+                    <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-bold text-gold-2">
+                      {t("careCta")}
+                      <ChevronRight className="size-4" aria-hidden />
+                    </span>
+                  </div>
+                </Link>
+              </section>
+            ))}
+          </div>
         )}
 
         {/* ─── Apartment ─── */}

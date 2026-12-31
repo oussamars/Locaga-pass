@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { a11y, CheckCard, Field, FormSection, SaveBar, SelectField, WithSuffix } from "./form-field";
-import { CATEGORY_LABEL, CONSULTATION_BY_DEFAULT, HEALTH_BEAUTY_CATEGORIES } from "@/lib/categories";
+import { CATEGORY_LABEL, CONSULTATION_BY_DEFAULT, HEALTHCARE_CATEGORIES } from "@/lib/categories";
 import { ImageUpload } from "./image-upload";
 
 export type ServiceFormInitial = Record<
@@ -66,13 +66,14 @@ export function ServiceForm({ serviceId, initial }: { serviceId: string | null; 
               <option value="car_rental">Car rental</option>
               <option value="transfer">Transfer</option>
               <option value="home_service">Home service</option>
-              <optgroup label="Health & Beauty">
-                {HEALTH_BEAUTY_CATEGORIES.map((c) => (
+              <optgroup label="Healthcare">
+                {HEALTHCARE_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
                     {CATEGORY_LABEL[c]}
                   </option>
                 ))}
               </optgroup>
+              <option value="beauty">{CATEGORY_LABEL.beauty}</option>
             </SelectField>
           </Field>
           {text("provider", "Provider", { placeholder: "AgadirVisit, LOCAGA Cars…" })}
@@ -83,7 +84,7 @@ export function ServiceForm({ serviceId, initial }: { serviceId: string | null; 
             </SelectField>
           </Field>
         </div>
-        {(HEALTH_BEAUTY_CATEGORIES as readonly string[]).includes(category) && (
+        {([...HEALTHCARE_CATEGORIES, "beauty"] as readonly string[]).includes(category) && (
           <div className="space-y-1.5">
             <CheckCard name="consultation" checked={consultation} onCheckedChange={setConsultation}>
               Medical consultation request
