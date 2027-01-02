@@ -36,6 +36,13 @@
       "when": 1798739649233,
       "tag": "20261231175409_health_beauty_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798820940909,
+      "tag": "20270101162900_guest_experience",
+      "breakpoints": true
     }
   ]
 }

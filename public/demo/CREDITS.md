@@ -25,3 +25,16 @@ Added for the demo, source not tracked (verify or replace before public use): `P
 | `beauty-at-home.jpg` | ChatGPT image search, original site not recorded |
 | `beauty-cover.jpg` | Pinterest (i.pinimg.com), original owner unknown |
 | `health-beauty-cover.jpg` | ChatGPT image search, original site not recorded |
+
+## Local guide photos (added 2027-01-02)
+
+The owner supplied these files. Their original sources are not recorded, so replace them with licensed or own photos before real guests use the site.
+
+- `local-guide-cover.jpg`
+- `local-restaurant-fish.jpg`
+- `local-restaurant-moroccan.jpg`
+- `local-beach-taghazout.jpg`
+- `local-beach-imi-ouaddar.jpg`
+- `local-pharmacy.jpg`
+- `local-supermarket-marjane.jpg`
+- `local-supermarket-carrefour.jpg`
