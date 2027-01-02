@@ -104,6 +104,13 @@ Admin laptop ─► /admin/…           (role: admin)          ├─► Server
 - **Staff messages:** WhatsApp texts use the guest's language. `src/i18n/request.ts` honours the locale passed to `getTranslations({ locale })`. Before M11 it ignored it and used the staff browser's language.
 - **Scope:** clinics and salons are a text in the service's "Provider" field. There are no partner accounts, portals or commissions.
 
+## Guest experience and catalogue tools (M12)
+- **Time fields.** `requestFieldsFor(category)` in `src/lib/request-input.ts` decides which fields a service asks for. The form, the server and the seed all call it. The category comes from the database. Values are stored in `preferred_time`, `transfer_direction`, `flight_number` and `flight_time`. Medical consultations still keep their time in the receptionist line.
+- **Display currency.** `src/lib/currency.ts` holds the reference rates (Bank Al-Maghrib, 31 December 2026) as integer centimes. Someone must update them by hand. The choice is in the `lp_cur` cookie for one year. Requests, WhatsApp messages and the admin use MAD only.
+- **Local guide.** `local_places` belongs to the organization, so every apartment shows the same list. `parseMapUrl` accepts https links to a fixed list of map hosts and compares the host exactly. A place can have a photo, either a file in `public/demo` or an admin upload. `isAllowedImageRef` checks it.
+- **Related services.** `src/lib/related.ts` is a fixed table of categories that go together. It never suggests a medical service.
+- **Publish switch.** `setServiceStatus` writes only the status. The browser sends the wanted state, so a double click cannot reverse it. "Hidden" in the list is the `draft` status.
+
 ## Amounts shown to the guest (M8.2)
 One amount at a time on the status page:
 - the server **estimate** while the request is open (new, confirmed);

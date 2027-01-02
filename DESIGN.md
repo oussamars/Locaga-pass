@@ -22,7 +22,7 @@ Tokens live in `src/app/globals.css`: LOCAGA palette → shadcn/ui standard toke
 
 ## Guest portal structure (mobile, 375–430 px)
 Home:
-1. Hero: property photo, logo, FR/EN, stay-dates chip, "Bienvenue à Agadir", property + area
+1. Hero: property photo, logo, currency (MAD, EUR, USD) and FR/EN, stay-dates chip, "Bienvenue à Agadir", property + area
 2. Essentials card: Wi-Fi + copy, check-in/out, link to the apartment guide (all on the first screen)
 3. Experiences (AgadirVisit): featured full-photo card ("Coup de cœur", sunset badge) + rail of photo cards
 4. "Comment ça marche": 3 steps + reassurance (no commitment, no online payment)
@@ -31,11 +31,17 @@ Home:
 7. "Votre appartement" photo mosaic + key facts
    - After the services list: two navy cards side by side, "Santé" and "Beauté" (photo, one line, "Voir les soins").
 8. ~~Partner offer panel~~ — removed (partner system postponed); the slot can host a "Bon à savoir" local-tips card
+   - "Santé" and "Beauté": two full-width cards, one under the other, with a 16:11 photo. A link card to the local guide sits above "Votre appartement".
+   - Guide page: the "Nos bonnes adresses" card has a 16:9 photo on top and a sand background. Each place on its page can have a 16:10 photo.
 9. Bottom tab bar: Accueil · Guide · Expériences · Services · Aide (WhatsApp)
 
 Service detail: hero photo + back, fact chips, description + inclusions, request form (date, people stepper, name, WhatsApp, message), "request ≠ reservation" note, fixed bottom bar with live estimate + "Envoyer".
 
 Catalogue: one row of category chips. "Santé" opens a second row of outlined chips for its three categories. "Beauté" has no second row. "Tout" lists the cars first, then a fixed mix of all other services.
+
+Service page, fixed bar: the button says "Choisir une date" until the form is on screen, then "Envoyer". "Vous aimerez aussi" shows up to 3 services after the form and on the request page.
+
+Prices: MAD is always the main amount. With EUR or USD chosen, a smaller "≈ 31 €" follows it.
 
 Medical consultation page: blue `info-soft` notice (indicative price, the practitioner decides), "Demander un rendez-vous", three selects instead of the message field.
 
@@ -56,7 +62,7 @@ Landing-page principles applied: one primary action per card with a specific lab
 - Overview: KPI tiles with a tinted icon; the sales tile is the navy "hero". Tables: tinted header row with small uppercase labels, references as chips.
 - Login: split screen with a navy-tinted demo photo (desktop), form card on paper.
 - Content area: warm sand band across the top with a soft gold "sun" (the logo's sun disc). Overview opens with a navy welcome banner; KPI tiles are tinted in their status hue (blue / gold / green) and the sales tile is sand-gold.
-- Tables have a navy header row (like the sidebar) and light zebra rows. Request detail: the guest card is navy; estimate (sand) and final amount (green) sit in tinted panels. Services: gold category headings.
+- Tables have a navy header row (like the sidebar) and light zebra rows. Request detail: the guest card is navy; estimate (sand) and final amount (green) sit in tinted panels. Services: one compact table with search, two filters and a publish switch per row. It becomes stacked rows when the list is narrower than 896 px.
 - Analytics colour rule: **blue = guests and requests, gold = money (MAD)**. `--chart-money` `#b07a2a` is LOCAGA gold darkened until it passes the dataviz checks next to `--chart-1` (`validate_palette.js`, light mode, white surface). Each chart still uses one hue.
 - Forms (`src/components/admin/form-field.tsx`):
   - each `FormSection` has a sand header strip with a navy icon badge;

@@ -105,7 +105,7 @@ Rule of thumb: **they hold the phone, you drive the laptop.** Let silence happen
 ### Step 3: The guest asks for a service (2 min)
 - **Do, on their phone:**
   1. Home → scroll past **LOCAGA Cars** (shown first: it's LOCAGA's main service) → **Vivez Agadir autrement** → *Dromadaires au coucher du soleil*.
-  2. 2 people, any name, a WhatsApp number.
+  2. Tap **Choisir une date**, pick a time of day, 2 people, any name, a WhatsApp number.
   3. **Envoyer**.
 - **Point out:**
   - the **LOCAGA discount**: "−10 % avec LOCAGA" on the card, ~~380~~ **342 MAD** per person, and while filling the form, "vous économisez 76 MAD";
@@ -150,6 +150,13 @@ In the admin: **Services → Sunset camel ride → LOCAGA discount (%)** → cha
   - the form asks for the type of appointment, the time and the language. It has no message field, so guests don't send medical details.
 - **Say:** "Your team gets one line to read to the clinic's receptionist. The clinics shown here are fictional: you choose the partners."
 - **Don't say** that a clinic has agreed, or that a price is real.
+
+### Optional (1 min): currency and local guide
+- **Do, on their phone:**
+  1. Top right, change **MAD** to **EUR**: an approximate euro amount appears next to each price.
+  2. **Guide** → **Nos bonnes adresses** → open a beach in the map.
+- **Do, on the laptop:** **Services** → search "jet" → switch it to **Hidden**. Reload the catalogue on the phone: it is gone. Switch it back.
+- **Say** that restaurants and pharmacies marked "(démo)" are examples for LOCAGA to replace.
 
 ### Step 7: Adding an apartment (1 min)
 - **Do:**

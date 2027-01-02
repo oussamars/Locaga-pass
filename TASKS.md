@@ -143,5 +143,20 @@ Approved "Coastal" design, logo recreation, shadcn/ui tokens, static mocks at `/
 - [ ] Replace those photos with licensed or own images before real guests
 - [ ] Production, by the owner: push the migration, deploy, reseed (in this order)
 
+## M12: Guest experience and catalogue tools (owner request, 2027-01-01)
+- [x] T1 Request form: the fixed button says "Choose a date" until the form is on screen (then "Send"); it scrolls to the form and never submits early. Activities ask for a preferred time (morning / afternoon / evening); airport transfers ask for direction, flight number and flight time. Validated on the server, stored in their own columns.
+- [x] T2 "You may also like": up to 3 other published services on every service page and on the request status page (not on rejected or cancelled medical requests); never the same service, never a draft.
+- [x] T3 Local guide: LOCAGA manages places (restaurants, beaches, pharmacies, supermarkets; FR/EN text, map link) in the admin; guests see the published ones, grouped, each opening a map.
+- [x] T4 Currency: MAD by default; the guest can choose EUR or USD next to the language switch. The MAD amount always stays, with "≈ 31 €" beside it. Requests and the admin stay in MAD.
+- [x] T5 Admin service list: one compact table with search, category and status filters, and a publish / hide switch per row (admin only, scoped to the organization).
+- [x] T6 Family services: built, then removed on the owner's decision (2027-01-01, no real profit). Guests who need equipment ask on WhatsApp.
+- [x] T8 Larger "Santé" and "Beauté" cards on the home page; guide card with a photo; optional photo per local place.
+- [x] T7 The staff see the new fields on the request page; docs and demo guide updated.
+- [ ] Real-phone check by the owner: "Choose a date" must not open the iPhone date picker by itself
+- [x] The owner added the local guide photos to `public/demo`
+- [ ] Production, by the owner: push the migration, deploy, reseed (in this order)
+
+**AC:** each line above verified by unit, integration or E2E tests; FR and EN complete; axe has no serious violations; no horizontal overflow at 375 px; `npm run check` and E2E green.
+
 ## Postponed (not scheduled)
 External partner / affiliate system — see PRD. Do not implement without explicit owner approval.
