@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
-import { CalendarDays, Check, CircleCheckBig, Clock, MessageCircle, Users, X } from "lucide-react";
+import { CalendarDays, Check, CircleCheckBig, Clock, MessageCircle, Plane, Users, X } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { ApproxPrice } from "@/components/guest/approx-price";
 import { BottomNav } from "@/components/guest/bottom-nav";
 import { PageHeader } from "@/components/guest/page-header";
 import { Photo } from "@/components/guest/photo";
+import { RelatedServices } from "@/components/guest/related-services";
 import { getDb } from "@/db/client";
+import { getCurrency } from "@/i18n/currency-server";
 import { localized, type Locale } from "@/i18n/locale";
+import type { PreferredTime } from "@/lib/appointment";
 import { formatMad } from "@/lib/money";
 import { getPublicRequest } from "@/server/requests";
-import { loadProperty, percentNumber, safeWhatsappLink } from "../../data";
+import { loadProperty, loadServices, percentNumber, safeWhatsappLink } from "../../data";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -27,12 +31,14 @@ export default async function RequestStatusPage({ params, searchParams }: PagePr
   const request = await getPublicRequest(getDb(), property.id, reference);
   if (!request) notFound();
 
-  const [locale, t, tc, tn, format] = await Promise.all([
+  const [locale, currency, t, tc, tn, format, tr] = await Promise.all([
     getLocale() as Promise<Locale>,
+    getCurrency(),
     getTranslations("requestStatus"),
     getTranslations("common"),
     getTranslations("help"),
     getFormatter(),
+    getTranslations("request"),
   ]);
   const justSent = query.sent === "1";
   const title = localized(request.serviceTitle, locale);
@@ -52,8 +58,6 @@ export default async function RequestStatusPage({ params, searchParams }: PagePr
         backLabel={tc("back")}
         title={justSent ? t("sentTitle") : t("title")}
         subtitle={property.name}
-        locale={locale}
-        languageLabel={tc("languageLabel")}
       />
 
       <main className="space-y-5 px-4 pt-4">
@@ -111,6 +115,23 @@ export default async function RequestStatusPage({ params, searchParams }: PagePr
                 {request.endDate && ` → ${formatDate(request.endDate)}`}
               </dd>
             </div>
+            {request.preferredTime && (
+              <div className="flex items-center justify-between gap-3 px-4 py-3" data-testid="status-time">
+                <dt className="flex items-center gap-2 text-muted-foreground"><Clock className="size-4" aria-hidden /> {tr("preferredMoment")}</dt>
+                <dd className="font-semibold">{tr(`time_${request.preferredTime as PreferredTime}`)}</dd>
+              </div>
+            )}
+            {request.transferDirection && (
+              <div className="flex items-center justify-between gap-3 px-4 py-3" data-testid="status-flight">
+                <dt className="flex items-center gap-2 text-muted-foreground">
+                  <Plane className="size-4" aria-hidden /> {tr(request.transferDirection === "arrival" ? "landingTime" : "takeoffTime")}
+                </dt>
+                <dd className="text-right font-semibold">
+                  {request.flightTime}
+                  {request.flightNumber && ` · ${request.flightNumber}`}
+                </dd>
+              </div>
+            )}
             {request.participants !== null && (
               <div className="flex items-center justify-between gap-3 px-4 py-3">
                 <dt className="flex items-center gap-2 text-muted-foreground"><Users className="size-4" aria-hidden /> {t("people")}</dt>
@@ -139,7 +160,8 @@ export default async function RequestStatusPage({ params, searchParams }: PagePr
                       <del className="mr-1.5 text-sm text-muted-foreground" data-testid="estimate-list">{formatMad(request.estimatedListAmountMinor, { cents: request.estimatedListAmountMinor % 100 !== 0 })}</del>
                     </>
                   )}
-                  <span data-testid="estimate-amount">{formatMad(request.estimatedAmountMinor, { cents: request.estimatedAmountMinor % 100 !== 0 })}</span>
+                  <span data-testid="estimate-amount">{formatMad(request.estimatedAmountMinor, { cents: request.estimatedAmountMinor % 100 !== 0 })}</span>{" "}
+                  <ApproxPrice minor={request.estimatedAmountMinor} currency={currency} className="text-xs text-muted-foreground" />
                   {request.discountBps > 0 && (
                     <span className="block text-xs font-semibold text-accent-ink" data-testid="request-discount">
                       {tc("discountBadge", { percent: percentNumber(request.discountBps, locale) })}
@@ -162,6 +184,10 @@ export default async function RequestStatusPage({ params, searchParams }: PagePr
         <Link href={`/p/${slug}/services`} className="flex min-h-12 items-center justify-center rounded-full border border-line font-semibold">
           {t("moreServices")}
         </Link>
+        {/* Not after a refused or cancelled medical appointment: suggestions would be out of place. */}
+        {!(closed && appt) && (
+          <RelatedServices current={{ id: request.serviceId, category: request.serviceCategory }} services={await loadServices(property.organizationId)} slug={slug} />
+        )}
         <p className="pb-6 text-center text-xs text-muted-foreground">{tc("demoFooter")}</p>
       </main>
 

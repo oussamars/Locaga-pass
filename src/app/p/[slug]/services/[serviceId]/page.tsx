@@ -14,21 +14,25 @@ import {
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { LanguageSwitcher } from "@/components/guest/language-switcher";
+import { HeaderSwitches } from "@/components/guest/header-switches";
 import { Photo } from "@/components/guest/photo";
 import { TrackEvent } from "@/components/guest/track-event";
+import { RelatedServices } from "@/components/guest/related-services";
 import { RequestForm } from "@/components/guest/request-form";
 import {
   ServiceDiscountBadge,
   ServicePrice,
 } from "@/components/guest/service-price";
+import { getCurrency } from "@/i18n/currency-server";
 import { localized, localizedList, type Locale } from "@/i18n/locale";
 import { isConsultation } from "@/lib/categories";
 import { todayIn } from "@/lib/request-input";
 import {
+  guestPriceMinor,
   listPriceText,
   loadProperty,
   loadService,
+  loadServices,
   percentNumber,
   serviceFacts,
 } from "../../data";
@@ -64,12 +68,14 @@ export default async function ServiceDetailPage({
   const service = await loadService(property.organizationId, serviceId);
   if (!service) notFound();
 
-  const [locale, t, tc, tcat, tr] = await Promise.all([
+  const [locale, currency, t, tc, tcat, tr, tcur] = await Promise.all([
     getLocale() as Promise<Locale>,
+    getCurrency(),
     getTranslations("service"),
     getTranslations("common"),
     getTranslations("categories"),
     getTranslations("request"),
+    getTranslations("currency"),
   ]);
   const title = localized(service.title, locale);
   const inclusions = localizedList(service.inclusions, locale);
@@ -94,15 +100,15 @@ export default async function ServiceDetailPage({
               "linear-gradient(180deg, rgb(6 28 43 / 0.5) 0%, transparent 30%, transparent 45%, var(--hero-overlay) 85%)",
           }}
         />
-        <div className="relative flex items-center justify-between px-4 pt-4">
+        <div className="relative flex items-center justify-between gap-3 px-4 pt-4">
           <Link
             href={`/p/${slug}/services?category=${service.category}`}
             aria-label={tc("back")}
-            className="grid size-11 place-items-center rounded-full bg-black/35 backdrop-blur"
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-black/35 backdrop-blur"
           >
             <ArrowLeft className="size-5" aria-hidden />
           </Link>
-          <LanguageSwitcher current={locale} label={tc("languageLabel")} />
+          <HeaderSwitches />
         </div>
         <div className="absolute inset-x-0 bottom-0 px-5 pb-6">
           <p className="text-[0.7rem] font-bold tracking-[0.18em] uppercase opacity-90">
@@ -135,6 +141,14 @@ export default async function ServiceDetailPage({
                 <ServicePrice service={service} />
               </p>
             </div>
+            {currency !== "MAD" && guestPriceMinor(service) !== null && (
+              <p
+                className="mt-1 text-right text-xs text-muted-foreground"
+                data-testid="currency-note"
+              >
+                {tcur("note")}
+              </p>
+            )}
             {listPriceText(service) && (
               <p className="mt-2.5 flex justify-end">
                 <span
@@ -257,9 +271,16 @@ export default async function ServiceDetailPage({
               priceUnit={service.priceUnit}
               discountBps={service.discountBps}
               today={todayIn()}
+              currency={currency}
             />
           </div>
         </section>
+
+        <RelatedServices
+          current={service}
+          services={await loadServices(property.organizationId)}
+          slug={slug}
+        />
 
         <p className="pb-6 text-center text-xs text-muted-foreground">
           {tc("demoFooter")}

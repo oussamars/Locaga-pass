@@ -15,10 +15,16 @@ export const loadService = cache((organizationId: string, serviceId: string) => 
 
 const mad = (minor: number) => formatMad(minor, { cents: minor % 100 !== 0 }); // "342 MAD", "323,50 MAD"
 
-/** Price the guest pays (after any LOCAGA discount), or null when "on request". */
-export function priceText(service: Pick<GuestService, "priceFromMinor" | "priceUnit" | "discountBps">): string | null {
+/** Price the guest pays in centimes (after any LOCAGA discount), or null when "on request". */
+export function guestPriceMinor(service: Pick<GuestService, "priceFromMinor" | "priceUnit" | "discountBps">): number | null {
   if (service.priceUnit === "on_request" || service.priceFromMinor === null) return null;
-  return mad(applyDiscount(service.priceFromMinor, service.discountBps));
+  return applyDiscount(service.priceFromMinor, service.discountBps);
+}
+
+/** The same price as text: "342 MAD". */
+export function priceText(service: Pick<GuestService, "priceFromMinor" | "priceUnit" | "discountBps">): string | null {
+  const minor = guestPriceMinor(service);
+  return minor === null ? null : mad(minor);
 }
 
 /** Normal price, shown struck through — only when a discount applies. */

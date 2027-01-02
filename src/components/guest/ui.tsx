@@ -32,6 +32,7 @@ export function Reassurance({ children }: { children: ReactNode }) {
  * With a LOCAGA discount, `listPrice` is the normal price: it is shown struck through
  * before the discounted `price`. Screen readers hear "normal price … / price with LOCAGA …"
  * (the strike-through alone isn't announced).
+ * `approx` is the same price in the guest's currency; it wraps to its own line on narrow cards.
  */
 export function Price({
   fromLabel,
@@ -41,6 +42,7 @@ export function Price({
   listPrice = null,
   listLabel,
   discountedLabel,
+  approx = null,
 }: {
   fromLabel: string;
   price: string | null;
@@ -49,14 +51,18 @@ export function Price({
   listPrice?: string | null;
   listLabel?: string;
   discountedLabel?: string;
+  approx?: ReactNode;
 }) {
   if (!price) return <span className="font-bold whitespace-nowrap">{onRequestLabel}</span>;
   if (!listPrice) {
     return (
-      <span className="whitespace-nowrap">
-        <span className="text-[0.8em] opacity-80">{fromLabel} </span>
-        <span className="font-bold" data-testid="price">{price}</span>
-        {unit && <span className="text-[0.8em] opacity-80"> {unit}</span>}
+      <span>
+        <span className="whitespace-nowrap">
+          <span className="text-[0.8em] opacity-80">{fromLabel} </span>
+          <span className="font-bold" data-testid="price">{price}</span>
+          {unit && <span className="text-[0.8em] opacity-80"> {unit}</span>}
+        </span>
+        {approx && <> {approx}</>}
       </span>
     );
   }
@@ -74,6 +80,7 @@ export function Price({
         <span className="font-bold" data-testid="price">{price}</span>
         {unit && <span className="text-[0.8em] opacity-80"> {unit}</span>}
       </span>
+      {approx && <> {approx}</>}
     </span>
   );
 }

@@ -214,6 +214,8 @@ test.describe("guest portal — French phone", () => {
       page.getByRole("heading", { name: "Demander ce service" }),
     ).toBeVisible();
     await expect(page.getByLabel("Votre nom")).toBeVisible();
+    // The fixed button leads to the form first, and sends only once the form is on screen.
+    await page.getByRole("button", { name: "Choisir une date" }).click();
     await expect(page.getByRole("button", { name: "Envoyer" })).toBeVisible();
   });
 });

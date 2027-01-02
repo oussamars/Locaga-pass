@@ -21,7 +21,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { LocagaLogo } from "@/components/brand/locaga-logo";
 import { BottomNav } from "@/components/guest/bottom-nav";
 import { CopyButton } from "@/components/guest/copy-button";
-import { LanguageSwitcher } from "@/components/guest/language-switcher";
+import { HeaderSwitches } from "@/components/guest/header-switches";
 import { Photo } from "@/components/guest/photo";
 import { RequestStatusChip } from "@/components/guest/request-status-chip";
 import { TrackEvent } from "@/components/guest/track-event";
@@ -38,6 +38,7 @@ import {
   HEALTHCARE_COVER,
   isHealthcare,
 } from "@/lib/categories";
+import { listPublishedLocalPlaces } from "@/server/local-places";
 import { readMyRequests } from "@/server/my-requests";
 import { listPublicRequests } from "@/server/requests";
 import type { GuestService } from "@/server/guest";
@@ -70,6 +71,10 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
     getTranslations("myRequests"),
     getTranslations("requestStatus"),
     readMyRequests(),
+  ]);
+  const [tl, localPlaces] = await Promise.all([
+    getTranslations("localGuide"),
+    listPublishedLocalPlaces(getDb(), property.organizationId),
   ]);
   // Only queried when this phone has sent requests (most first visits skip it).
   const myRequests =
@@ -159,9 +164,9 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
             background: HERO_GRADIENT,
           }}
         />
-        <div className="relative flex items-center justify-between px-5 pt-5">
+        <div className="relative flex items-center justify-between gap-2 px-5 pt-5">
           <LocagaLogo />
-          <LanguageSwitcher current={locale} label={tc("languageLabel")} />
+          <HeaderSwitches />
         </div>
         {/* Original hero: the property's welcome title on the photo; the savings button sits under it. */}
         <div className="relative mt-auto px-5 pb-10">
@@ -546,28 +551,26 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
           </section>
         )}
 
-        {/* ─── Healthcare · Beauty (separate entries, side by side) ─── */}
+        {/* ─── Healthcare · Beauty (two full-width cards, large photo) ─── */}
         {careCards.length > 0 && (
-          <div
-            className={`grid gap-3 ${careCards.length > 1 ? "grid-cols-2" : ""}`}
-          >
+          <div className="space-y-4">
             {careCards.map((c) => (
               <section key={c.id} aria-labelledby={c.id}>
                 <Link
                   href={`${base}/services?category=${c.filter}`}
                   data-testid={`home-${c.id}`}
-                  className="flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-primary to-deep text-white"
+                  className="block overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-primary to-deep text-white"
                 >
-                  <Photo src={c.cover} alt="" className="h-32" sizes="220px" />
-                  <div className="flex flex-1 flex-col p-4">
+                  <Photo src={c.cover} alt="" className="aspect-[16/11]" />
+                  <div className="p-5">
                     <h2
                       id={c.id}
-                      className="font-display text-[1.6rem] leading-[1.05]"
+                      className="font-display text-3xl leading-tight"
                     >
                       {c.title}
                     </h2>
-                    <p className="mt-1.5 text-sm text-rail-ink">{c.text}</p>
-                    <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-bold text-gold-2">
+                    <p className="mt-1 text-rail-ink">{c.text}</p>
+                    <span className="inline-flex items-center gap-1 pt-3 font-bold text-gold-2">
                       {t("careCta")}
                       <ChevronRight className="size-4" aria-hidden />
                     </span>
@@ -576,6 +579,29 @@ export default async function GuestHome({ params }: PageProps<"/p/[slug]">) {
               </section>
             ))}
           </div>
+        )}
+
+        {/* ─── Local guide (only once LOCAGA has published a place) ─── */}
+        {localPlaces.length > 0 && (
+          <Link
+            href={`${base}/local`}
+            data-testid="home-local-guide"
+            className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 hover:border-primary/30"
+          >
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-surface-2 text-primary">
+              <MapPin className="size-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold">{tl("homeTitle")}</span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                {tl("homeText")}
+              </span>
+            </span>
+            <ChevronRight
+              className="size-5 shrink-0 text-muted-foreground"
+              aria-hidden
+            />
+          </Link>
         )}
 
         {/* ─── Apartment ─── */}

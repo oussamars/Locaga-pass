@@ -69,7 +69,7 @@ export default async function ServicesPage({ params, searchParams }: PageProps<"
   return (
     <div className="mx-auto min-h-dvh max-w-md bg-bg pb-24 text-ink">
       <TrackEvent type="page_view" slug={slug} />
-      <PageHeader backHref={base} backLabel={tc("back")} title={title} subtitle={subtitle} locale={locale} languageLabel={tc("languageLabel")} />
+      <PageHeader backHref={base} backLabel={tc("back")} title={title} subtitle={subtitle} />
 
       <nav aria-label={t("categoryFilter")} className="sticky top-0 z-10 border-b border-line bg-bg/95 backdrop-blur">
         <ul className="rail flex scroll-px-4 gap-2 overflow-x-auto px-4 py-3">

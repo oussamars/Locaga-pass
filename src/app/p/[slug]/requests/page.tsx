@@ -41,7 +41,7 @@ export default async function MyRequestsPage({ params }: PageProps<"/p/[slug]/re
 
   return (
     <div className="mx-auto min-h-dvh max-w-md bg-bg pb-24 text-ink">
-      <PageHeader backHref={`/p/${slug}`} backLabel={tc("back")} title={t("title")} subtitle={property.name} locale={locale} languageLabel={tc("languageLabel")} />
+      <PageHeader backHref={`/p/${slug}`} backLabel={tc("back")} title={t("title")} subtitle={property.name} />
 
       <main className="space-y-5 px-4 pt-4">
         {requests.length === 0 ? (
