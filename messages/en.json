@@ -1,4 +1,13 @@
 {
+  "currency": {
+    "label": "Display currency",
+    "note": "Approximate amounts; prices are in MAD.",
+    "option_MAD": "MAD (dirham)",
+    "option_EUR": "EUR (€)",
+    "option_USD": "USD ($)",
+    "spoken_EUR": "about {count, plural, one {# euro} other {# euros}}",
+    "spoken_USD": "about {count, plural, one {# dollar} other {# dollars}}"
+  },
   "common": {
     "languageLabel": "Language",
     "demoFooter": "Demo — fictional data and prices",
@@ -143,9 +152,9 @@
     "email": "Email",
     "optional": "(optional)",
     "notes": "Message",
-    "notesPlaceholder_activity": "Preferred time, questions…",
+    "notesPlaceholder_activity": "Questions, special requests…",
     "notesPlaceholder_car_rental": "Delivery address, child seat…",
-    "notesPlaceholder_transfer": "Flight number and time…",
+    "notesPlaceholder_transfer": "Number of bags, child seat…",
     "notesPlaceholder_home_service": "Preferred time slot…",
     "estimate": "Estimate",
     "estimateFor": "{count, plural, one {# person} other {# people}}",
@@ -169,6 +178,8 @@
       "endBeforeStart": "Return must be after pick-up.",
       "rentalTooLong": "60 days maximum — contact us for long rentals.",
       "participantsInvalid": "Invalid number of people.",
+      "flightNumberInvalid": "Invalid flight number, e.g. AT430.",
+      "timeInvalid": "Invalid time, e.g. 14:30.",
       "notesTooLong": "500 characters maximum."
     },
     "saving": "With the {percent}% LOCAGA discount, you save {amount} on this estimate.",
@@ -183,6 +194,16 @@
     "notesPlaceholder_beauty": "Preferred time, occasion, questions…",
     "stepAppointment": "Your appointment",
     "appointmentType": "Type of appointment",
+    "chooseDate": "Choose a date",
+    "chooseAppointment": "Choose an appointment",
+    "preferredMoment": "Preferred time",
+    "transferDirection": "Journey",
+    "direction_arrival": "Arrival: airport → apartment",
+    "direction_departure": "Departure: apartment → airport",
+    "flightTime": "Flight time",
+    "landingTime": "Landing time",
+    "takeoffTime": "Take-off time",
+    "flightNumber": "Flight number",
     "preferredTime": "Preferred time",
     "language": "Language you speak",
     "choose": "Choose…",
@@ -270,5 +291,22 @@
     "homeTitle": "Your requests",
     "homeOpen": "{count, plural, =0 {No open requests} one {# open request} other {# open requests}}",
     "homeLatest": "Latest: {service}"
+  },
+  "related": {
+    "title": "You may also like"
+  },
+  "localGuide": {
+    "title": "Our favourite places",
+    "subtitle": "Around Agadir, by the LOCAGA team",
+    "category_restaurant": "Restaurants",
+    "category_beach": "Beaches",
+    "category_pharmacy": "Pharmacies",
+    "category_supermarket": "Supermarkets",
+    "openInMaps": "Open in maps",
+    "openInMapsContext": ": {place} (new tab)",
+    "emptyTitle": "Coming soon",
+    "emptyBody": "We are putting together our favourite places. Until then, message us on WhatsApp.",
+    "homeTitle": "Our favourite places",
+    "homeText": "Restaurants, beaches, pharmacies and supermarkets around you."
   }
 }

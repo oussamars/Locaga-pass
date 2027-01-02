@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Building2, ConciergeBell, Inbox, LayoutDashboard } from "lucide-react";
+import { BarChart3, Building2, ConciergeBell, Inbox, LayoutDashboard, MapPinned } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/admin/requests", label: "Requests", icon: Inbox, badge: true },
   { href: "/admin/properties", label: "Properties", icon: Building2 },
   { href: "/admin/services", label: "Services", icon: ConciergeBell },
+  { href: "/admin/local-guide", label: "Local guide", icon: MapPinned },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
 ] as const;
 

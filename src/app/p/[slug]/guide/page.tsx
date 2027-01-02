@@ -1,12 +1,17 @@
-import { Car, Clock, KeyRound, ListChecks, LogOut, MessageCircle, Phone, ScrollText, Wifi, Wrench } from "lucide-react";
+import { Car, ChevronRight, Clock, KeyRound, ListChecks, LogOut, MessageCircle, Phone, ScrollText, Wifi, Wrench } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { BottomNav } from "@/components/guest/bottom-nav";
 import { CopyButton } from "@/components/guest/copy-button";
 import { PageHeader } from "@/components/guest/page-header";
+import { Photo } from "@/components/guest/photo";
 import { TrackEvent } from "@/components/guest/track-event";
+import { getDb } from "@/db/client";
 import { localized, localizedList, type Locale } from "@/i18n/locale";
+import { LOCAL_GUIDE_COVER } from "@/lib/local-places";
+import { listPublishedLocalPlaces } from "@/server/local-places";
 import { loadProperty, safeWhatsappLink } from "../data";
 
 function Section({ id, icon, title, children }: { id: string; icon: ReactNode; title: string; children: ReactNode }) {
@@ -42,12 +47,14 @@ export default async function GuidePage({ params }: PageProps<"/p/[slug]/guide">
   const property = await loadProperty(slug);
   if (!property) notFound();
 
-  const [locale, t, th, tc, tn] = await Promise.all([
+  const [locale, t, th, tc, tn, tl, places] = await Promise.all([
     getLocale() as Promise<Locale>,
     getTranslations("guide"),
     getTranslations("home"),
     getTranslations("common"),
     getTranslations("help"),
+    getTranslations("localGuide"),
+    listPublishedLocalPlaces(getDb(), property.organizationId),
   ]);
   const g = property.guide;
   const rules = localizedList(g.houseRules, locale);
@@ -59,9 +66,28 @@ export default async function GuidePage({ params }: PageProps<"/p/[slug]/guide">
   return (
     <div className="mx-auto min-h-dvh max-w-md bg-bg pb-24 text-ink">
       <TrackEvent type="page_view" slug={slug} />
-      <PageHeader backHref={`/p/${slug}`} backLabel={tc("back")} title={t("title")} subtitle={property.name} locale={locale} languageLabel={tc("languageLabel")} />
+      <PageHeader backHref={`/p/${slug}`} backLabel={tc("back")} title={t("title")} subtitle={property.name} />
 
       <main className="space-y-4 px-4 pt-4">
+        {places.length > 0 && (
+          <Link
+            href={`/p/${slug}/local`}
+            data-testid="guide-local-places"
+            className="block overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface-2 hover:border-primary/30"
+          >
+            <Photo src={LOCAL_GUIDE_COVER} alt="" className="aspect-[16/9]" priority />
+            <span className="flex items-center gap-3 p-5">
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-2xl leading-tight text-primary">{tl("homeTitle")}</span>
+                <span className="mt-1 block leading-snug">{tl("homeText")}</span>
+              </span>
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                <ChevronRight className="size-5" aria-hidden />
+              </span>
+            </span>
+          </Link>
+        )}
+
         {property.wifiSsid && property.wifiPassword && (
           <Section id="wifi" icon={<Wifi className="size-4" aria-hidden />} title={th("wifi")}>
             <p className="text-muted-foreground">{property.wifiSsid}</p>

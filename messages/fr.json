@@ -1,4 +1,13 @@
 {
+  "currency": {
+    "label": "Devise d'affichage",
+    "note": "Montants approximatifs ; le prix est en MAD.",
+    "option_MAD": "MAD (dirham)",
+    "option_EUR": "EUR (€)",
+    "option_USD": "USD ($)",
+    "spoken_EUR": "environ {count, plural, one {# euro} other {# euros}}",
+    "spoken_USD": "environ {count, plural, one {# dollar} other {# dollars}}"
+  },
   "common": {
     "languageLabel": "Langue",
     "demoFooter": "Démonstration — données et prix fictifs",
@@ -143,9 +152,9 @@
     "email": "E-mail",
     "optional": "(facultatif)",
     "notes": "Message",
-    "notesPlaceholder_activity": "Heure souhaitée, questions…",
+    "notesPlaceholder_activity": "Questions, demande particulière…",
     "notesPlaceholder_car_rental": "Lieu de livraison, siège enfant…",
-    "notesPlaceholder_transfer": "Numéro et heure de vol…",
+    "notesPlaceholder_transfer": "Nombre de bagages, siège enfant…",
     "notesPlaceholder_home_service": "Créneau souhaité…",
     "estimate": "Estimation",
     "estimateFor": "{count, plural, one {# pers.} other {# pers.}}",
@@ -169,6 +178,8 @@
       "endBeforeStart": "Le retour doit être après la prise en charge.",
       "rentalTooLong": "60 jours maximum — contactez-nous pour une location longue.",
       "participantsInvalid": "Nombre de personnes invalide.",
+      "flightNumberInvalid": "Numéro de vol invalide, ex. AT430.",
+      "timeInvalid": "Heure invalide, ex. 14:30.",
       "notesTooLong": "500 caractères maximum."
     },
     "saving": "Avec la réduction LOCAGA de {percent} %, vous économisez {amount} sur cette estimation.",
@@ -183,6 +194,16 @@
     "notesPlaceholder_beauty": "Heure souhaitée, occasion, questions…",
     "stepAppointment": "Votre rendez-vous",
     "appointmentType": "Type de rendez-vous",
+    "chooseDate": "Choisir une date",
+    "chooseAppointment": "Choisir un rendez-vous",
+    "preferredMoment": "Moment préféré",
+    "transferDirection": "Trajet",
+    "direction_arrival": "Arrivée : aéroport → appartement",
+    "direction_departure": "Départ : appartement → aéroport",
+    "flightTime": "Heure du vol",
+    "landingTime": "Heure d'atterrissage",
+    "takeoffTime": "Heure de décollage",
+    "flightNumber": "Numéro de vol",
     "preferredTime": "Moment souhaité",
     "language": "Langue parlée",
     "choose": "Choisir…",
@@ -270,5 +291,22 @@
     "homeTitle": "Vos demandes",
     "homeOpen": "{count, plural, =0 {Aucune demande en cours} one {# demande en cours} other {# demandes en cours}}",
     "homeLatest": "Dernière : {service}"
+  },
+  "related": {
+    "title": "Vous aimerez aussi"
+  },
+  "localGuide": {
+    "title": "Nos bonnes adresses",
+    "subtitle": "Autour d'Agadir, par l'équipe LOCAGA",
+    "category_restaurant": "Restaurants",
+    "category_beach": "Plages",
+    "category_pharmacy": "Pharmacies",
+    "category_supermarket": "Supermarchés",
+    "openInMaps": "Ouvrir dans la carte",
+    "openInMapsContext": " : {place} (nouvel onglet)",
+    "emptyTitle": "Bientôt disponible",
+    "emptyBody": "Nous préparons nos bonnes adresses. En attendant, écrivez-nous sur WhatsApp.",
+    "homeTitle": "Nos bonnes adresses",
+    "homeText": "Restaurants, plages, pharmacies et supermarchés autour de vous."
   }
 }
