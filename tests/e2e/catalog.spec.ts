@@ -88,6 +88,34 @@ test("QR PNG download and printable welcome card work for the admin", async ({ p
   await expect(card.locator("svg")).toHaveCount(3); // logo + page QR + Wi-Fi QR
 });
 
+test("the welcome card prints the whole Wi-Fi name and password, even at the longest length allowed", async ({ page }) => {
+  await signIn(page);
+  for (const [ssid, password] of [["LOCAGA-Ocean-5G", "soleil-agadir-2026"], ["W".repeat(64), "M".repeat(64)]] as const) {
+    await page.goto(`/admin/properties/${propertyId}`);
+    await page.getByLabel("Wi-Fi network").fill(ssid);
+    await page.getByLabel("Wi-Fi password").fill(password);
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+
+    await page.goto(`/print/properties/${propertyId}/card`);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByTestId("card-wifi-ssid")).toHaveText(ssid);
+    await expect(page.getByTestId("card-wifi-password")).toHaveText(password);
+    for (const id of ["card-wifi-ssid", "card-wifi-password"]) {
+      expect(await page.getByTestId(id).evaluate((el) => el.scrollWidth <= el.clientWidth), `${id} is cut off`).toBe(true);
+    }
+    // The card has a fixed A6 size and hides overflow, so nothing may be pushed past its edges.
+    const overflow = await page.getByTestId("welcome-card").evaluate((el) => {
+      const card = el.getBoundingClientRect();
+      const footer = el.querySelector("footer")!.getBoundingClientRect();
+      return { x: el.scrollWidth - el.clientWidth, y: el.scrollHeight - el.clientHeight, footerInside: footer.bottom <= card.bottom + 0.5 };
+    });
+    expect(overflow).toEqual({ x: 0, y: 0, footerInside: true });
+    await page.getByTestId("welcome-card").screenshot({ path: test.info().outputPath(`card-${password.length}.png`) });
+    await page.emulateMedia({ media: null });
+  }
+});
+
 test("upload rejects files that aren't real images", async ({ page }) => {
   await signIn(page);
   const svg = await page.request.post("/api/admin/media", {

@@ -63,12 +63,11 @@ export default async function WelcomeCard({ params }: PageProps<"/print/properti
             <div className="min-w-0 text-[8pt] leading-snug">
               <p className="font-bold">Wi-Fi · scannez pour vous connecter</p>
               <p className="text-[#5b6872]">Scan to join the network</p>
-              <p className="mt-[1.5mm] truncate">
-                <span className="text-[#5b6872]">Réseau / Network:</span> <strong>{property.wifiSsid}</strong>
-              </p>
-              <p className="truncate">
-                <span className="text-[#5b6872]">Mot de passe / Password:</span> <strong className="font-mono">{property.wifiPassword}</strong>
-              </p>
+              {/* Values sit on their own line and wrap: a guest has to be able to type them in full. */}
+              <p className="mt-[1.5mm] text-[#5b6872]">Réseau / Network</p>
+              <p className="font-bold break-all" data-testid="card-wifi-ssid">{property.wifiSsid}</p>
+              <p className="mt-[0.8mm] text-[#5b6872]">Mot de passe / Password</p>
+              <p className="font-mono font-bold break-all" data-testid="card-wifi-password">{property.wifiPassword}</p>
             </div>
           </section>
         )}
