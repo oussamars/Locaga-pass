@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isAppointmentSummary } from "@/lib/appointment";
 import { isConsultation, isHealthcare } from "@/lib/categories";
+import { requestFieldsFor } from "@/lib/request-input";
 import { MARGIN_BPS_BY_CATEGORY, SERVICES } from "../../scripts/seed-data";
 import { seedHistory } from "../../scripts/seed-history";
 
@@ -9,7 +10,7 @@ import { seedHistory } from "../../scripts/seed-history";
  * generator in memory for a week of start times, so a reseed on demo day holds no surprise.
  */
 const DAY = 86_400_000;
-type Row = { reference?: string; serviceId: string; status: string; notes: string | null; createdAt: Date; finalAmountMinor: number | null; marginBps: number | null; guestPhone: string };
+type Row = { reference?: string; serviceId: string; status: string; notes: string | null; createdAt: Date; finalAmountMinor: number | null; marginBps: number | null; guestPhone: string; startDate: string; endDate: string | null; preferredTime: string | null; transferDirection: string | null; flightNumber: string | null; flightTime: string | null };
 type Args = Parameters<typeof seedHistory>;
 
 const services = SERVICES.map(({ key, ...s }) => ({ status: "published", discountBps: 0, marginBps: MARGIN_BPS_BY_CATEGORY[s.category], ...s, id: key }));
@@ -53,7 +54,7 @@ describe("demo history", () => {
   it("is repeatable, uses fictional phone numbers, and only consultations carry an appointment line", async () => {
     const now = starts[3]!;
     const [a, b] = await Promise.all([generate(now), generate(now)]);
-    const facts = (rows: Row[]) => rows.map((r) => [r.reference, r.serviceId, r.status, r.finalAmountMinor, r.notes]);
+    const facts = (rows: Row[]) => rows.map((r) => [r.reference, r.serviceId, r.status, r.finalAmountMinor, r.notes, r.endDate, r.preferredTime, r.flightNumber, r.flightTime]);
     expect(facts(a)).toEqual(facts(b));
     for (const r of a) {
       expect(r.guestPhone).toMatch(/^\+447700900\d{3}$/);
@@ -61,5 +62,23 @@ describe("demo history", () => {
       expect(typeof r.marginBps === "number").toBe(r.status === "completed"); // open requests have no margin yet
     }
     expect(a.some((r) => isAppointmentSummary(r.notes))).toBe(true);
+  });
+
+  it("fills the same fields as the request form: return dates, preferred times and flights", async () => {
+    const all = (await Promise.all(starts.map(generate))).flat();
+    for (const r of all) {
+      const s = serviceOf(r);
+      expect(r.endDate !== null, s.id).toBe(requestFieldsFor(s.category).endDate);
+      if (r.endDate) expect(r.endDate > r.startDate).toBe(true);
+      if (s.category === "activity") expect(["morning", "afternoon", "evening"]).toContain(r.preferredTime);
+      else expect(r.preferredTime).toBeNull();
+      if (s.category === "transfer") {
+        expect(["arrival", "departure"]).toContain(r.transferDirection);
+        expect(r.flightNumber).toMatch(/^ZZ\d{3}$/); // made-up airline code
+        expect(r.flightTime).toMatch(/^([01]\d|2[0-3]):[0-5]\d$/); // same rule as the database
+      } else expect([r.transferDirection, r.flightNumber, r.flightTime]).toEqual([null, null, null]);
+    }
+    const ids = new Set(all.map((r) => r.serviceId));
+    for (const id of ["camel", "transfer"]) expect(ids).toContain(id);
   });
 });

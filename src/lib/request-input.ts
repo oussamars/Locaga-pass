@@ -8,7 +8,15 @@ import { applyDiscount } from "./money";
  * The client never sends a price or a status. The service category comes from the
  * DATABASE, not from the form, and decides which fields are required.
  */
-import { PREFERRED_TIMES, SPOKEN_LANGUAGES, appointmentSummary, appointmentTypesFor } from "./appointment";
+import {
+  PREFERRED_TIMES,
+  SPOKEN_LANGUAGES,
+  TRANSFER_DIRECTIONS,
+  appointmentSummary,
+  appointmentTypesFor,
+  type PreferredTime,
+  type TransferDirection,
+} from "./appointment";
 import type { ServiceCategory } from "./categories";
 
 export type { ServiceCategory };
@@ -26,6 +34,25 @@ export const REQUEST_FIELDS: Record<ServiceCategory, { endDate: boolean; partici
   beauty: { endDate: false, participants: true, maxParticipants: 6 },
 };
 
+export type RequestFields = {
+  endDate: boolean;
+  participants: boolean;
+  maxParticipants: number;
+  /** Morning / afternoon / evening (activities). */
+  preferredTime: boolean;
+  /** Direction, flight number and flight time (airport transfers). */
+  flight: boolean;
+};
+
+/**
+ * The fields a given service really asks for: REQUEST_FIELDS plus the time. Form, server
+ * validation and demo seed all use this function. Medical consultations ask for their own
+ * preferred time, which is kept in the notes (see appointment.ts).
+ */
+export function requestFieldsFor(category: ServiceCategory): RequestFields {
+  return { ...REQUEST_FIELDS[category], preferredTime: category === "activity", flight: category === "transfer" };
+}
+
 export const MAX_DAYS_AHEAD = 365;
 export const MAX_RENTAL_DAYS = 60;
 
@@ -41,6 +68,8 @@ export type RequestFieldError =
   | "endBeforeStart"
   | "rentalTooLong"
   | "participantsInvalid"
+  | "flightNumberInvalid"
+  | "timeInvalid"
   | "notesTooLong";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -71,6 +100,17 @@ export function normalizePhone(raw: string): string {
   return (trimmed.startsWith("+") ? "+" : "") + trimmed.replace(/\D/g, "");
 }
 
+/** "at 430" → "AT430": how airlines print it, so staff can paste it into a flight tracker. */
+export function normalizeFlightNumber(raw: string): string {
+  return raw.replace(/[\s-]/g, "").toUpperCase();
+}
+
+// Airline code (IATA: 2 characters with at least one letter; ICAO: 3 letters), 1 to 4 digits,
+// and sometimes a final letter.
+const FLIGHT_NUMBER = /^(?:[A-Z]{3}|[A-Z][A-Z0-9]|[0-9][A-Z])\d{1,4}[A-Z]?$/;
+/** Same rule as the database CHECK. */
+const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 export type RequestInput = {
   guestName: string;
   guestPhone: string;
@@ -79,10 +119,14 @@ export type RequestInput = {
   endDate: string | null;
   participants: number | null;
   notes: string | null;
+  preferredTime: PreferredTime | null;
+  transferDirection: TransferDirection | null;
+  flightNumber: string | null;
+  flightTime: string | null;
 };
 
-/** Form fields that can carry an error (the last three exist on medical consultations only). */
-export type RequestField = keyof RequestInput | "appointmentType" | "preferredTime" | "language";
+/** Form fields that can carry an error (the last two exist on medical consultations only). */
+export type RequestField = keyof RequestInput | "appointmentType" | "language";
 export type RequestErrors = Partial<Record<RequestField, RequestFieldError>>;
 
 export type ValidationResult = { ok: true; data: RequestInput } | { ok: false; errors: RequestErrors };
@@ -98,16 +142,20 @@ const raw = z.object({
   appointmentType: z.string().default(""),
   preferredTime: z.string().default(""),
   language: z.string().default(""),
+  transferDirection: z.string().default(""),
+  flightNumber: z.string().default(""),
+  flightTime: z.string().default(""),
 });
 
 /**
- * Validates raw form values (strings) for a service category.
- * `consultation` comes from the DATABASE (the service), never from the form: any free-text
- * message is then dropped, and the notes are built from the validated choices only.
+ * Validates raw form values (strings) for a service.
+ * `category`, `priceUnit` and `consultation` come from the DATABASE (the service), never from
+ * the form. Fields the service doesn't ask for are dropped, not rejected. On a consultation any
+ * free-text message is dropped too, and the notes are built from the validated choices only.
  */
 export function validateRequestInput(values: Record<string, unknown>, category: ServiceCategory, today: string, consultation = false): ValidationResult {
   const v = raw.parse(Object.fromEntries(Object.entries(values).map(([k, x]) => [k, typeof x === "string" ? x : undefined])));
-  const rules = REQUEST_FIELDS[category];
+  const rules = requestFieldsFor(category);
   const errors: RequestErrors = {};
 
   const guestName = v.guestName.trim().replace(/\s+/g, " ");
@@ -145,22 +193,42 @@ export function validateRequestInput(values: Record<string, unknown>, category: 
     else participants = n;
   }
 
+  let preferredTime: PreferredTime | null = null;
+  if (rules.preferredTime && !consultation) {
+    preferredTime = PREFERRED_TIMES.find((x) => x === v.preferredTime) ?? null;
+    if (!preferredTime) errors.preferredTime = "required";
+  }
+
+  let transferDirection: TransferDirection | null = null;
+  let flightNumber: string | null = null;
+  let flightTime: string | null = null;
+  if (rules.flight) {
+    transferDirection = TRANSFER_DIRECTIONS.find((x) => x === v.transferDirection) ?? null;
+    if (!transferDirection) errors.transferDirection = "required";
+    // Optional: the guest may not have it yet, or may arrive by train.
+    flightNumber = normalizeFlightNumber(v.flightNumber) || null;
+    if (flightNumber && !FLIGHT_NUMBER.test(flightNumber)) errors.flightNumber = "flightNumberInvalid";
+    flightTime = v.flightTime.trim();
+    if (!flightTime) errors.flightTime = "required";
+    else if (!TIME_OF_DAY.test(flightTime)) errors.flightTime = "timeInvalid";
+  }
+
   let notes: string | null = null;
   if (consultation) {
     const appointmentType = appointmentTypesFor(category).find((x) => x === v.appointmentType);
-    const preferredTime = PREFERRED_TIMES.find((x) => x === v.preferredTime);
+    const consultationTime = PREFERRED_TIMES.find((x) => x === v.preferredTime);
     const language = SPOKEN_LANGUAGES.find((x) => x === v.language);
     if (!appointmentType) errors.appointmentType = "required";
-    if (!preferredTime) errors.preferredTime = "required";
+    if (!consultationTime) errors.preferredTime = "required";
     if (!language) errors.language = "required";
-    if (appointmentType && preferredTime && language) notes = appointmentSummary({ appointmentType, preferredTime, language });
+    if (appointmentType && consultationTime && language) notes = appointmentSummary({ appointmentType, preferredTime: consultationTime, language });
   } else {
     notes = v.notes.trim() || null;
     if (notes && notes.length > 500) errors.notes = "notesTooLong";
   }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, data: { guestName, guestPhone, guestEmail, startDate, endDate, participants, notes } };
+  return { ok: true, data: { guestName, guestPhone, guestEmail, startDate, endDate, participants, notes, preferredTime, transferDirection, flightNumber, flightTime } };
 }
 
 type PricedService = { priceFromMinor: number | null; priceUnit: PriceUnit; discountBps?: number };

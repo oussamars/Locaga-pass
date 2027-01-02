@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { requestTimeLabel } from "@/lib/appointment";
 import { formatMad } from "@/lib/money";
 import type { RequestStatus } from "@/lib/request-status";
 import { StatusBadge } from "./status-badge";
@@ -13,6 +14,10 @@ export type RequestRow = {
   startDate: string;
   endDate: string | null;
   participants: number | null;
+  preferredTime: string | null;
+  transferDirection: string | null;
+  flightNumber: string | null;
+  flightTime: string | null;
   estimatedAmountMinor: number | null;
   finalAmountMinor: number | null;
   createdAt: Date;
@@ -48,6 +53,7 @@ export function RequestsTable({ rows, emptyMessage }: { rows: RequestRow[]; empt
         <TableBody>
           {rows.map((r) => {
             const amount = r.finalAmountMinor ?? r.estimatedAmountMinor;
+            const time = requestTimeLabel(r);
             return (
               <TableRow key={r.id} className="relative">
                 <TableCell>
@@ -66,6 +72,11 @@ export function RequestsTable({ rows, emptyMessage }: { rows: RequestRow[]; empt
                   {fmtDate(r.startDate)}
                   {r.endDate && ` → ${fmtDate(r.endDate)}`}
                   {r.participants !== null && <span className="text-muted-foreground"> · {r.participants} pax</span>}
+                  {time && (
+                    <span className="block text-xs text-muted-foreground" data-testid="request-time">
+                      {time}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell>
                   <StatusBadge status={r.status} />

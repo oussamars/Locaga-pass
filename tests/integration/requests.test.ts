@@ -26,6 +26,10 @@ const input: RequestInput = {
   endDate: null,
   participants: 3,
   notes: null,
+  preferredTime: "morning",
+  transferDirection: null,
+  flightNumber: null,
+  flightTime: null,
 };
 
 describe.skipIf(!hasDatabase)("service requests (integration)", () => {
@@ -69,6 +73,34 @@ describe.skipIf(!hasDatabase)("service requests (integration)", () => {
     expect(JSON.stringify(pub)).not.toContain("+3361");
     expect(await getPublicRequest(db, b.property.id, reference)).toBeNull();
     expect(await getPublicRequest(db, a.property.id, "REQ-XXXXXX")).toBeNull();
+  });
+
+  it("stores the preferred time and the flight, for staff and for the guest's own page", async () => {
+    const activity = await create();
+    expect((await getRequestForAdmin(db, a.org.id, activity.id))?.request).toMatchObject({ preferredTime: "morning", transferDirection: null, flightNumber: null, flightTime: null });
+
+    const [transfer] = await db
+      .insert(services)
+      .values({ organizationId: a.org.id, category: "transfer", title: t("Transfert"), summary: t("s"), description: t("d"), priceFromMinor: 35_000, priceUnit: "per_trip", status: "published" })
+      .returning({ id: services.id });
+    const v = validateRequestInput(
+      { guestName: "Sara Martin", guestPhone: "+33612345678", startDate: "2026-12-14", participants: "2", transferDirection: "arrival", flightNumber: "at 430", flightTime: "14:30" },
+      "transfer",
+      "2026-12-10",
+    );
+    if (!v.ok) throw new Error("expected valid input");
+    const { id, reference } = await createServiceRequest(db, { organizationId: a.org.id, propertyId: a.property.id, service: { id: transfer!.id, priceFromMinor: 35_000, priceUnit: "per_trip", discountBps: 0 }, input: v.data, locale: "fr" });
+    const flight = { preferredTime: null, transferDirection: "arrival", flightNumber: "AT430", flightTime: "14:30" };
+    expect((await getRequestForAdmin(db, a.org.id, id))?.request).toMatchObject(flight);
+    expect((await listRequestsForAdmin(db, a.org.id)).find((r) => r.id === id)).toMatchObject(flight);
+    expect(await getPublicRequest(db, a.property.id, reference)).toMatchObject(flight);
+    expect((await listPublicRequests(db, a.property.id, [reference]))[0]).toMatchObject(flight);
+
+    // The database refuses impossible values even if code had a bug.
+    for (const bad of [{ flightTime: "24:00" }, { transferDirection: "sideways" }, { preferredTime: "midnight" }]) {
+      await expect(db.update(serviceRequests).set(bad).where(eq(serviceRequests.id, id))).rejects.toThrow();
+    }
+    await db.delete(serviceRequests).where(eq(serviceRequests.id, id)); // later tests expect activities only
   });
 
   it("a doctor's appointment goes from request to completion; the public view never shows the notes", async () => {

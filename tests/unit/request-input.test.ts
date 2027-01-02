@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, estimateBreakdown, estimateMinor, isIsoDate, normalizePhone, todayIn, validateRequestInput } from "@/lib/request-input";
+import { addDays, daysBetween, estimateBreakdown, estimateMinor, isIsoDate, normalizeFlightNumber, normalizePhone, todayIn, validateRequestInput } from "@/lib/request-input";
 
 const TODAY = "2026-12-07";
 const base = { guestName: "Sara Martin", guestPhone: "+33 6 12 34 56 78", startDate: "2026-12-10" };
+
+const flight = { transferDirection: "arrival", flightNumber: "AT430", flightTime: "14:30" };
+const NO_TIME = { preferredTime: null, transferDirection: null, flightNumber: null, flightTime: null };
 
 describe("date helpers", () => {
   it("validates real calendar dates only", () => {
@@ -28,10 +31,10 @@ describe("date helpers", () => {
 
 describe("validateRequestInput", () => {
   it("accepts a valid activity request and normalizes values", () => {
-    const r = validateRequestInput({ ...base, participants: "2", guestEmail: " Sara@Example.COM ", notes: "  " }, "activity", TODAY);
+    const r = validateRequestInput({ ...base, participants: "2", preferredTime: "morning", guestEmail: " Sara@Example.COM ", notes: "  " }, "activity", TODAY);
     expect(r).toEqual({
       ok: true,
-      data: { guestName: "Sara Martin", guestPhone: "+33612345678", guestEmail: "sara@example.com", startDate: "2026-12-10", endDate: null, participants: 2, notes: null },
+      data: { guestName: "Sara Martin", guestPhone: "+33612345678", guestEmail: "sara@example.com", startDate: "2026-12-10", endDate: null, participants: 2, notes: null, ...NO_TIME, preferredTime: "morning" },
     });
   });
 
@@ -51,7 +54,7 @@ describe("validateRequestInput", () => {
   });
 
   it("ignores fields a category doesn't use (no end date for activities)", () => {
-    const r = validateRequestInput({ ...base, participants: "1", endDate: "1999-01-01" }, "activity", TODAY);
+    const r = validateRequestInput({ ...base, participants: "1", preferredTime: "evening", endDate: "1999-01-01" }, "activity", TODAY);
     expect(r.ok && r.data.endDate).toBeNull();
   });
 
@@ -71,11 +74,21 @@ describe("validateRequestInput", () => {
     [{ guestName: "x".repeat(81) }, "home_service", "guestName", "nameInvalid"],
     [{ guestEmail: "not-an-email" }, "home_service", "guestEmail", "emailInvalid"],
     [{ notes: "x".repeat(501) }, "home_service", "notes", "notesTooLong"],
+    [{ preferredTime: "" }, "activity", "preferredTime", "required"],
+    [{ preferredTime: "midnight" }, "activity", "preferredTime", "required"],
+    [{ transferDirection: "" }, "transfer", "transferDirection", "required"],
+    [{ transferDirection: "sideways" }, "transfer", "transferDirection", "required"],
+    [{ flightTime: "" }, "transfer", "flightTime", "required"],
+    [{ flightTime: "24:00" }, "transfer", "flightTime", "timeInvalid"],
+    [{ flightTime: "14:60" }, "transfer", "flightTime", "timeInvalid"],
+    [{ flightTime: "9:30" }, "transfer", "flightTime", "timeInvalid"],
+    [{ flightTime: "14:30:00" }, "transfer", "flightTime", "timeInvalid"],
+    [{ flightTime: "2 pm" }, "transfer", "flightTime", "timeInvalid"],
   ] as const)("%j for %s → %s: %s", (override, category, field, code) => {
-    const values = { ...base, participants: "2", endDate: "2026-12-12", ...override };
+    const values = { ...base, participants: "2", endDate: "2026-12-12", ...flight, preferredTime: "morning", ...override };
     const r = validateRequestInput(values, category, TODAY);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors[field]).toBe(code);
+    if (!r.ok) expect(r.errors).toEqual({ [field]: code });
   });
 
   it("accepts a same-day request (today)", () => {
@@ -83,9 +96,44 @@ describe("validateRequestInput", () => {
   });
 
   it("never reads a price from the form", () => {
-    const r = validateRequestInput({ ...base, participants: "1", estimatedAmountMinor: "1", price: "0" }, "activity", TODAY);
+    const r = validateRequestInput({ ...base, participants: "1", preferredTime: "evening", estimatedAmountMinor: "1", price: "0" }, "activity", TODAY);
     expect(r.ok && r.data).not.toHaveProperty("estimatedAmountMinor");
     expect(r.ok && r.data).not.toHaveProperty("price");
+  });
+});
+
+describe("time fields", () => {
+  it("airport transfers: direction and time are kept, the flight number is normalized and optional", () => {
+    const transfer = { ...base, ...flight, participants: "2" };
+    for (const transferDirection of ["arrival", "departure"]) {
+      const r = validateRequestInput({ ...transfer, transferDirection, flightNumber: " at 430 ", flightTime: " 23:59 " }, "transfer", TODAY);
+      expect(r).toMatchObject({ ok: true, data: { transferDirection, flightNumber: "AT430", flightTime: "23:59", preferredTime: null } });
+    }
+    for (const flightNumber of ["", "   ", undefined]) {
+      expect(validateRequestInput({ ...transfer, flightNumber }, "transfer", TODAY)).toMatchObject({ ok: true, data: { flightNumber: null } });
+    }
+  });
+
+  it.each(["AT430", "U24512", "3O125", "RAM430", "BA2490A", "AT-430", "fr 1"])("accepts the flight number %s", (flightNumber) => {
+    const r = validateRequestInput({ ...base, ...flight, participants: "1", flightNumber }, "transfer", TODAY);
+    expect(r.ok && r.data.flightNumber).toBe(normalizeFlightNumber(flightNumber));
+  });
+
+  it.each(["430", "A4", "12345", "AT", "AT43000", "TRAIN 9", "AT430; DROP", "ÀT430"])("refuses the flight number %s", (flightNumber) => {
+    expect(validateRequestInput({ ...base, ...flight, participants: "1", flightNumber }, "transfer", TODAY)).toEqual({ ok: false, errors: { flightNumber: "flightNumberInvalid" } });
+  });
+
+  it("drops time fields a service doesn't ask for, even invalid ones", () => {
+    const all = { ...base, participants: "2", endDate: "2026-12-12", preferredTime: "nonsense", transferDirection: "x", flightNumber: "???", flightTime: "99:99" };
+    for (const category of ["car_rental", "home_service", "beauty"] as const) {
+      expect(validateRequestInput(all, category, TODAY), category).toMatchObject({ ok: true, data: NO_TIME });
+    }
+    expect(validateRequestInput({ ...all, preferredTime: "morning" }, "activity", TODAY)).toMatchObject({ ok: true, data: { ...NO_TIME, preferredTime: "morning" } });
+    expect(validateRequestInput({ ...all, ...flight }, "transfer", TODAY)).toMatchObject({ ok: true, data: { ...NO_TIME, ...flight } });
+  });
+
+  it("a category or price unit sent by the form changes nothing", () => {
+    expect(validateRequestInput({ ...base, category: "home_service", priceUnit: "on_request" }, "car_rental", TODAY)).toEqual({ ok: false, errors: { endDate: "required" } });
   });
 });
 

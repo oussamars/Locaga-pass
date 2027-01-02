@@ -12,7 +12,7 @@ import type { createDb } from "../src/db/client";
 import { analyticsEvents, requestStatusEvents, serviceRequests } from "../src/db/schema";
 import { PREFERRED_TIMES, SPOKEN_LANGUAGES, appointmentSummary, appointmentTypesFor } from "../src/lib/appointment";
 import { isConsultation, isHealthcare, type ServiceCategory } from "../src/lib/categories";
-import { REQUEST_FIELDS, estimateBreakdown } from "../src/lib/request-input";
+import { estimateBreakdown, requestFieldsFor } from "../src/lib/request-input";
 
 type Tx = Parameters<Parameters<ReturnType<typeof createDb>["transaction"]>[0]>[0];
 type SeedService = { id: string; category: ServiceCategory; priceFromMinor: number | null; priceUnit: "per_day" | "per_person" | "per_trip" | "flat" | "on_request"; discountBps: number; marginBps: number | null; status: string; attributes: Record<string, unknown> };
@@ -63,13 +63,15 @@ const isCare = (s: { category: ServiceCategory }) => isHealthcare(s.category) ||
 const NAMES = ["Emma L.", "Lucas M.", "Sofia R.", "Noah B.", "Chloé D.", "Liam K.", "Inès A.", "Hugo P.", "Mia S.", "Adam T.", "Léa V.", "Yanis O.", "Olivia G.", "Elias F.", "Jade N."];
 
 export async function seedHistory(tx: Tx, args: { organizationId: string; properties: Array<{ id: string; weight: number }>; services: SeedService[]; now?: number }) {
-  // Four independent deterministic streams, so tuning one rate moves only its own number:
-  // traffic (visitors and times), funnel (views and requests), detail (what each request is)
-  // and outcome (how it ends, so a catalogue change never moves the number of completed sales).
+  // Independent deterministic streams, so tuning one rate moves only its own number:
+  // traffic (visitors and times), funnel (views and requests), detail (what each request is),
+  // outcome (how it ends, so a catalogue change never moves the number of completed sales)
+  // and schedule (preferred times and flights, added later without moving the other numbers).
   const random = prng(20261207);
   const funnel = prng(7_121_062);
   const detail = prng(42_2026);
   const outcome = prng(1);
+  const schedule = prng(12_2027);
   const pickWith = (rand: () => number) => <T>(xs: T[]) => xs[Math.floor(rand() * xs.length)]!;
   const betweenWith = (rand: () => number) => (min: number, max: number) => min + Math.floor(rand() * (max - min + 1));
   const between = betweenWith(random);
@@ -110,6 +112,23 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
       ? appointmentSummary({ appointmentType: pick([...appointmentTypesFor(service.category)]), preferredTime: pick([...PREFERRED_TIMES]), language: pick([...SPOKEN_LANGUAGES]) })
       : null;
 
+  /**
+   * Columns filled by the request form: a preferred time for activities, the flight for
+   * transfers. "ZZ" makes a well-formed but obviously made-up flight number.
+   */
+  const scheduleFields = (service: SeedService) => {
+    const pickS = pickWith(schedule);
+    const betweenS = betweenWith(schedule);
+    const two = (n: number) => String(n).padStart(2, "0");
+    const isTransfer = service.category === "transfer";
+    return {
+      preferredTime: service.category === "activity" ? pickS([...PREFERRED_TIMES]) : null,
+      transferDirection: isTransfer ? pickS(["arrival", "departure"]) : null,
+      flightNumber: isTransfer ? `ZZ${betweenS(100, 999)}` : null,
+      flightTime: isTransfer ? `${two(betweenS(6, 22))}:${two(betweenS(0, 11) * 5)}` : null,
+    };
+  };
+
   const events: Array<typeof analyticsEvents.$inferInsert> = [];
   const requests: Array<typeof serviceRequests.$inferInsert & { id: string }> = [];
   const history: Array<typeof requestStatusEvents.$inferInsert> = [];
@@ -134,8 +153,9 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
           if (willRequest) {
             const created = t + 3 * 60_000;
             const start = new Date(created + betweenD(1, 4) * DAY).toISOString().slice(0, 10);
-            const end = service.category === "car_rental" ? new Date(Date.parse(start) + betweenD(1, 5) * DAY).toISOString().slice(0, 10) : null;
-            const participants = REQUEST_FIELDS[service.category].participants ? betweenD(1, service.category === "beauty" ? 2 : 4) : null;
+            const fields = requestFieldsFor(service.category);
+            const end = fields.endDate ? new Date(Date.parse(start) + betweenD(1, 5) * DAY).toISOString().slice(0, 10) : null;
+            const participants = fields.participants ? betweenD(1, service.category === "beauty" ? 2 : 4) : null;
             const snapshot = estimateSnapshot(service, { startDate: start, endDate: end, participants });
             const estimate = snapshot.estimatedAmountMinor;
             const ageDays = (now - created) / DAY;
@@ -169,6 +189,7 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
               endDate: end,
               participants,
               notes: appointmentNotes(service),
+              ...scheduleFields(service),
               ...snapshot,
               finalAmountMinor: finalAmount,
               marginBps: status === "completed" ? service.marginBps : null, // copied at completion, like the app does
@@ -202,8 +223,9 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
     const property = args.properties[i % args.properties.length]!;
     const created = now - item.hoursAgo * 3_600_000;
     const start = new Date(now + (i + 1) * DAY).toISOString().slice(0, 10);
-    const end = service.category === "car_rental" ? new Date(Date.parse(start) + 3 * DAY).toISOString().slice(0, 10) : null;
-    const participants = REQUEST_FIELDS[service.category].participants ? 2 : null;
+    const fields = requestFieldsFor(service.category);
+    const end = fields.endDate ? new Date(Date.parse(start) + 3 * DAY).toISOString().slice(0, 10) : null;
+    const participants = fields.participants ? 2 : null;
     const id = randomUUID();
     const confirmedAt = item.status === "confirmed" ? new Date(created + 2 * 3_600_000) : null;
     refCounter++;
@@ -221,6 +243,7 @@ export async function seedHistory(tx: Tx, args: { organizationId: string; proper
       endDate: end,
       participants,
       notes: appointmentNotes(service),
+      ...scheduleFields(service),
       ...estimateSnapshot(service, { startDate: start, endDate: end, participants }),
       confirmedAt,
       createdAt: new Date(created),

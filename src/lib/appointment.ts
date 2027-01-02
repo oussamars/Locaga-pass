@@ -17,6 +17,10 @@ export type AppointmentType = (typeof APPOINTMENT_TYPES)[number] | (typeof DOCTO
 export const PREFERRED_TIMES = ["morning", "afternoon", "evening"] as const;
 export type PreferredTime = (typeof PREFERRED_TIMES)[number];
 
+/** Airport transfers: the guest lands (arrival) or flies home (departure). */
+export const TRANSFER_DIRECTIONS = ["arrival", "departure"] as const;
+export type TransferDirection = (typeof TRANSFER_DIRECTIONS)[number];
+
 export const SPOKEN_LANGUAGES = ["fr", "en", "ar", "es", "de", "other"] as const;
 export type SpokenLanguage = (typeof SPOKEN_LANGUAGES)[number];
 
@@ -36,6 +40,21 @@ const TYPE_LABEL: Record<AppointmentType, string> = {
 };
 const TIME_LABEL: Record<PreferredTime, string> = { morning: "Morning", afternoon: "Afternoon", evening: "Evening" };
 const LANGUAGE_LABEL: Record<SpokenLanguage, string> = { fr: "French", en: "English", ar: "Arabic", es: "Spanish", de: "German", other: "Other" };
+
+const DIRECTION_LABEL: Record<TransferDirection, string> = { arrival: "Arrival", departure: "Departure" };
+
+/** The stored columns are plain text (with CHECK constraints), hence the string types. */
+type RequestTime = { preferredTime: string | null; transferDirection: string | null; flightNumber: string | null; flightTime: string | null };
+
+/** English labels for staff; an unknown value is shown as it is. */
+export const preferredTimeLabel = (v: string): string => TIME_LABEL[v as PreferredTime] ?? v;
+export const transferDirectionLabel = (v: string): string => DIRECTION_LABEL[v as TransferDirection] ?? v;
+
+/** One short line for the staff's requests table: "Morning", "Arrival 14:30 · AT430", or null. */
+export function requestTimeLabel(r: RequestTime): string | null {
+  const flight = [r.transferDirection && transferDirectionLabel(r.transferDirection), r.flightTime].filter(Boolean).join(" ");
+  return [r.preferredTime && preferredTimeLabel(r.preferredTime), flight, r.flightNumber].filter(Boolean).join(" · ") || null;
+}
 
 export function appointmentSummary(a: Appointment): string {
   return `Appointment: ${TYPE_LABEL[a.appointmentType]} · Preferred time: ${TIME_LABEL[a.preferredTime]} · Language: ${LANGUAGE_LABEL[a.language]}`;

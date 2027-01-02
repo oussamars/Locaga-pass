@@ -63,6 +63,10 @@ export async function createServiceRequest(
             endDate: args.input.endDate,
             participants: args.input.participants,
             notes: args.input.notes,
+            preferredTime: args.input.preferredTime,
+            transferDirection: args.input.transferDirection,
+            flightNumber: args.input.flightNumber,
+            flightTime: args.input.flightTime,
             estimatedAmountMinor: estimate?.final ?? null,
             discountBps,
             estimatedListAmountMinor: discountBps > 0 ? estimate!.list : null,
@@ -81,6 +85,9 @@ export async function createServiceRequest(
 /**
  * What a guest may see about a request: no personal data (no name, phone, email, notes,
  * final amount or staff notes). Shared by the status page and the "My requests" list.
+ * The preferred time and the flight are included so guests can check what they sent: like
+ * the date, they describe the trip, not who travels (a flight number is public information
+ * and doesn't identify a passenger), and the page still needs the random reference.
  */
 const publicRequestColumns = {
   reference: serviceRequests.reference,
@@ -88,6 +95,10 @@ const publicRequestColumns = {
   startDate: serviceRequests.startDate,
   endDate: serviceRequests.endDate,
   participants: serviceRequests.participants,
+  preferredTime: serviceRequests.preferredTime,
+  transferDirection: serviceRequests.transferDirection,
+  flightNumber: serviceRequests.flightNumber,
+  flightTime: serviceRequests.flightTime,
   estimatedAmountMinor: serviceRequests.estimatedAmountMinor,
   discountBps: serviceRequests.discountBps,
   estimatedListAmountMinor: serviceRequests.estimatedListAmountMinor,
@@ -159,6 +170,10 @@ export async function listRequestsForAdmin(db: Database, organizationId: string,
       startDate: serviceRequests.startDate,
       endDate: serviceRequests.endDate,
       participants: serviceRequests.participants,
+      preferredTime: serviceRequests.preferredTime,
+      transferDirection: serviceRequests.transferDirection,
+      flightNumber: serviceRequests.flightNumber,
+      flightTime: serviceRequests.flightTime,
       estimatedAmountMinor: serviceRequests.estimatedAmountMinor,
       finalAmountMinor: serviceRequests.finalAmountMinor,
       createdAt: serviceRequests.createdAt,

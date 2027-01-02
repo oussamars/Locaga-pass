@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APPOINTMENT_TYPES, DOCTOR_APPOINTMENT_TYPES, PREFERRED_TIMES, SPOKEN_LANGUAGES, appointmentSummary, appointmentTypesFor, isAppointmentSummary } from "@/lib/appointment";
+import { APPOINTMENT_TYPES, DOCTOR_APPOINTMENT_TYPES, PREFERRED_TIMES, SPOKEN_LANGUAGES, appointmentSummary, appointmentTypesFor, isAppointmentSummary, requestTimeLabel } from "@/lib/appointment";
 import { validateRequestInput } from "@/lib/request-input";
 import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
@@ -29,10 +29,20 @@ describe("appointment summary", () => {
   });
 });
 
+describe("requestTimeLabel (staff)", () => {
+  const none = { preferredTime: null, transferDirection: null, flightNumber: null, flightTime: null };
+  it("is short, in English, and null when there is no time", () => {
+    expect(requestTimeLabel({ ...none, preferredTime: "morning" })).toBe("Morning");
+    expect(requestTimeLabel({ ...none, transferDirection: "arrival", flightTime: "14:30", flightNumber: "AT430" })).toBe("Arrival 14:30 · AT430");
+    expect(requestTimeLabel({ ...none, transferDirection: "departure", flightTime: "06:05" })).toBe("Departure 06:05");
+    expect(requestTimeLabel(none)).toBeNull();
+  });
+});
+
 describe("validateRequestInput for a medical consultation", () => {
   it("builds the notes from the choices and never keeps a free-text message", () => {
     const r = validateRequestInput({ ...base, ...choices, notes: "I have diabetes" }, "dental", TODAY, true);
-    expect(r).toMatchObject({ ok: true, data: { notes: "Appointment: First consultation · Preferred time: Morning · Language: English", participants: null } });
+    expect(r).toMatchObject({ ok: true, data: { notes: "Appointment: First consultation · Preferred time: Morning · Language: English", participants: null, preferredTime: null } });
     expect(JSON.stringify(r)).not.toContain("diabetes");
   });
 

@@ -13,7 +13,7 @@ import { allowedTransitions } from "@/lib/request-status";
 import { whatsappLink } from "@/lib/whatsapp";
 import { requireRole } from "@/server/auth";
 import { getRequestForAdmin } from "@/server/requests";
-import { isAppointmentSummary } from "@/lib/appointment";
+import { isAppointmentSummary, preferredTimeLabel, transferDirectionLabel } from "@/lib/appointment";
 import { categoryLabel } from "@/lib/categories";
 
 export const metadata: Metadata = { title: "Request" };
@@ -98,6 +98,30 @@ export default async function RequestDetail({ params }: PageProps<"/admin/reques
                 <div>
                   <dt className="text-muted-foreground">People</dt>
                   <dd className="font-medium">{r.participants}</dd>
+                </div>
+              )}
+              {r.preferredTime && (
+                <div>
+                  <dt className="text-muted-foreground">Preferred time</dt>
+                  <dd className="font-medium" data-testid="request-preferred-time">{preferredTimeLabel(r.preferredTime)}</dd>
+                </div>
+              )}
+              {r.transferDirection && (
+                <div>
+                  <dt className="text-muted-foreground">Direction</dt>
+                  <dd className="font-medium" data-testid="request-direction">{transferDirectionLabel(r.transferDirection)}</dd>
+                </div>
+              )}
+              {r.flightTime && (
+                <div>
+                  <dt className="text-muted-foreground">{r.transferDirection === "departure" ? "Take-off time" : "Landing time"}</dt>
+                  <dd className="font-medium tabular-nums" data-testid="request-flight-time">{r.flightTime}</dd>
+                </div>
+              )}
+              {r.transferDirection && (
+                <div>
+                  <dt className="text-muted-foreground">Flight number</dt>
+                  <dd className="font-medium" data-testid="request-flight-number">{r.flightNumber ?? "Not given"}</dd>
                 </div>
               )}
               <div className="rounded-xl bg-surface-2 p-4">

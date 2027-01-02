@@ -3,6 +3,7 @@
 import {
   AlertCircle,
   CalendarClock,
+  CalendarDays,
   ChevronDown,
   Languages,
   Loader2,
@@ -10,6 +11,7 @@ import {
   MessageCircle,
   MessageSquareText,
   Minus,
+  Plane,
   Plus,
   Send,
   ShieldCheck,
@@ -18,24 +20,33 @@ import {
   User,
   type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import {
   submitServiceRequest,
   type RequestFormState,
 } from "@/app/p/[slug]/services/[serviceId]/actions";
+import { ApproxPrice } from "@/components/guest/approx-price";
 import {
   PREFERRED_TIMES,
   SPOKEN_LANGUAGES,
+  TRANSFER_DIRECTIONS,
   appointmentTypesFor,
 } from "@/lib/appointment";
+import { DEFAULT_CURRENCY, type Currency } from "@/lib/currency";
 import { formatMad } from "@/lib/money";
 import {
-  REQUEST_FIELDS,
   addDays,
   daysBetween,
   estimateBreakdown,
+  requestFieldsFor,
   type PriceUnit,
   type ServiceCategory,
 } from "@/lib/request-input";
@@ -47,6 +58,9 @@ const inputClass =
 // iOS Safari gives date inputs an intrinsic minimum width and centres the value; without
 // min-w-0 / appearance-none the field overflows its column (it overlapped the next field).
 const dateClass = `${inputClass.replace("pr-4 pl-11", "px-4")} mt-1.5 h-12 min-w-0 appearance-none py-0 text-left leading-[3rem] [&::-webkit-date-and-time-value]:text-left`;
+
+const barButtonClass =
+  "inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-primary font-bold whitespace-nowrap text-on-primary shadow-[0_10px_24px_-10px_rgb(8_54_82/0.8)] transition-transform hover:bg-primary-hover active:scale-[0.98] disabled:opacity-70";
 
 /** Field icon at the left edge of the input (decorative: the label names the field). */
 function WithIcon({
@@ -69,18 +83,39 @@ function WithIcon({
   );
 }
 
+/** Anchor of step 1: where the "Choose a date" button leads. */
+const FORM_START = "request-start";
+/** A second tap this soon after "Choose a date" is a double tap, not a wish to send. */
+const DOUBLE_TAP_MS = 700;
+
+const noSubscription = () => () => {};
+/** False in the server's HTML and while hydrating, then true. */
+const useHydrated = () =>
+  useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
+
+const scrollBehavior = (): ScrollBehavior =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
+
 /** Numbered step (booking-widget pattern): navy disc with a gold number, then the fields in a sand panel. */
 function Step({
+  id,
   n,
   title,
   children,
 }: {
+  id?: string;
   n: number;
   title: string;
   children: ReactNode;
 }) {
   return (
-    <fieldset className="space-y-3">
+    <fieldset id={id} className="scroll-mt-4 space-y-3">
       <legend className="mb-3 flex items-center gap-2.5 text-base font-bold">
         <span
           className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-gold-2"
@@ -116,6 +151,7 @@ export function RequestForm({
   priceUnit,
   discountBps = 0,
   today,
+  currency = DEFAULT_CURRENCY,
 }: {
   slug: string;
   serviceId: string;
@@ -126,17 +162,64 @@ export function RequestForm({
   priceUnit: PriceUnit;
   discountBps?: number;
   today: string;
+  /** Adds an approximate amount next to the MAD estimate; requests stay in MAD. */
+  currency?: Currency;
 }) {
   const t = useTranslations("request");
   const locale = useLocale();
   const action = submitServiceRequest.bind(null, slug, serviceId);
   const [state, formAction, pending] = useActionState(action, initialState);
-  const rules = REQUEST_FIELDS[category];
+  const rules = requestFieldsFor(category);
+
+  // The fixed button is "Choose a date" (scrolls to step 1) until the form has been on
+  // screen once, then the real submit for good: scrolling back up doesn't change it again.
+  const formRef = useRef<HTMLFormElement>(null);
+  const tappedAt = useRef<number | null>(null);
+  const hydrated = useHydrated();
+  const [reached, setReached] = useState(false);
+  const canSubmit = reached || state.status !== "idle";
+
+  useEffect(() => {
+    const form = formRef.current;
+    if (canSubmit || !form) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        observer.disconnect();
+        setReached(true);
+        // Focus here, not in the tap handler: iOS can open the date picker when a tap
+        // focuses a date field directly. preventScroll keeps the smooth scroll going.
+        if (tappedAt.current !== null)
+          form
+            .querySelector<HTMLElement>(
+              `#${FORM_START} :is(select, input:not([type="hidden"]))`,
+            )
+            ?.focus({ preventScroll: true });
+      },
+      // The bottom third doesn't count: the fixed bar covers part of it.
+      { rootMargin: "0px 0px -35% 0px" },
+    );
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, [canSubmit]);
+
+  // After a refused submission, bring the first wrong field (or the message) on screen:
+  // the guest pressed a fixed button and may be far from it.
+  useEffect(() => {
+    if (state.status === "idle") return;
+    const field = formRef.current?.querySelector<HTMLElement>(
+      '[aria-invalid="true"]',
+    );
+    field?.focus({ preventScroll: true });
+    const target = field ?? formRef.current?.querySelector('[role="alert"]');
+    target?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+  }, [state]);
 
   const [startDate, setStartDate] = useState(state.values.startDate || today);
   const [endDate, setEndDate] = useState(
     state.values.endDate || addDays(today, 2),
   );
+  const [direction, setDirection] = useState(state.values.transferDirection);
   const [people, setPeople] = useState(Number(state.values.participants) || 2);
 
   // Same function as the server (which recomputes it from the catalogue on submit).
@@ -172,17 +255,25 @@ export function RequestForm({
       ? { "aria-invalid": true as const, "aria-describedby": `${field}-error` }
       : {};
 
-  /** Native select from a fixed list (medical consultations). */
+  /** Native select from a fixed list. */
   const choice = (
-    name: "appointmentType" | "preferredTime" | "language",
+    name: "appointmentType" | "preferredTime" | "language" | "transferDirection",
     icon: LucideIcon,
     options: Array<{ value: string; label: string }>,
-    fallback = "",
+    {
+      fallback = "",
+      label = t(name),
+      onChange,
+    }: {
+      fallback?: string;
+      label?: string;
+      onChange?: (value: string) => void;
+    } = {},
   ) => {
     const value = state.values[name] || fallback;
     return (
       <label className="block text-sm font-semibold">
-        {t(name)}
+        {label}
         <WithIcon icon={icon}>
           {/* key: React 19 resets the form after submit and a <select> would lose its
               choice; remounting makes the submitted value the new default. */}
@@ -191,6 +282,7 @@ export function RequestForm({
             name={name}
             required
             defaultValue={value}
+            onChange={onChange && ((e) => onChange(e.target.value))}
             className={`${inputClass} appearance-none pr-10`}
             {...invalid(name)}
           >
@@ -213,6 +305,13 @@ export function RequestForm({
     );
   };
 
+  const scrollLabel = (
+    <>
+      <CalendarDays className="size-4 shrink-0" aria-hidden />
+      {t(consultation ? "chooseAppointment" : "chooseDate")}
+    </>
+  );
+
   const banner =
     state.status === "invalid"
       ? t("fixErrors")
@@ -225,7 +324,16 @@ export function RequestForm({
             : null;
 
   return (
-    <form action={formAction} className="space-y-6" noValidate>
+    <form
+      ref={formRef}
+      action={formAction}
+      // Reaching a field by keyboard or autofill counts as having seen the form.
+      onFocus={(e) => {
+        if (e.target.matches("input, select, textarea")) setReached(true);
+      }}
+      className="space-y-6"
+      noValidate
+    >
       {banner && (
         <p
           role="alert"
@@ -236,7 +344,11 @@ export function RequestForm({
         </p>
       )}
 
-      <Step n={1} title={t(consultation ? "stepAppointment" : "stepWhen")}>
+      <Step
+        id={FORM_START}
+        n={1}
+        title={t(consultation ? "stepAppointment" : "stepWhen")}
+      >
         <div className={"grid gap-4"}>
           {consultation &&
             choice(
@@ -248,7 +360,9 @@ export function RequestForm({
               })),
             )}
           <label className="block text-sm font-semibold">
-            {rules.endDate ? t("pickupDate") : t("date")}
+            {rules.endDate
+              ? t("pickupDate")
+              : t("date")}
             <input
               type="date"
               name="startDate"
@@ -278,6 +392,66 @@ export function RequestForm({
 
               {err("endDate")}
             </label>
+          )}
+          {rules.preferredTime &&
+            !consultation &&
+            choice(
+              "preferredTime",
+              CalendarClock,
+              PREFERRED_TIMES.map((v) => ({ value: v, label: t(`time_${v}`) })),
+              { label: t("preferredMoment") },
+            )}
+          {rules.flight && (
+            <>
+              {choice(
+                "transferDirection",
+                Plane,
+                TRANSFER_DIRECTIONS.map((v) => ({
+                  value: v,
+                  label: t(`direction_${v}`),
+                })),
+                { onChange: setDirection },
+              )}
+              <label className="block text-sm font-semibold">
+                {t(
+                  direction === "arrival"
+                    ? "landingTime"
+                    : direction === "departure"
+                      ? "takeoffTime"
+                      : "flightTime",
+                )}
+                <input
+                  type="time"
+                  name="flightTime"
+                  required
+                  defaultValue={state.values.flightTime}
+                  className={dateClass}
+                  {...invalid("flightTime")}
+                />
+                {err("flightTime")}
+              </label>
+              <label className="block text-sm font-semibold">
+                {t("flightNumber")}{" "}
+                <span className="font-normal text-muted-foreground">
+                  {t("optional")}
+                </span>
+                <WithIcon icon={Plane}>
+                  <input
+                    type="text"
+                    name="flightNumber"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    maxLength={12}
+                    placeholder="AT430"
+                    defaultValue={state.values.flightNumber}
+                    className={inputClass}
+                    {...invalid("flightNumber")}
+                  />
+                </WithIcon>
+                {err("flightNumber")}
+              </label>
+            </>
           )}
           {rules.participants && (
             <div className="text-sm font-semibold">
@@ -337,7 +511,7 @@ export function RequestForm({
                   value: v,
                   label: t(`language_${v}`),
                 })),
-                locale === "en" ? "en" : "fr",
+                { fallback: locale === "en" ? "en" : "fr" },
               )}
               <p
                 className="text-xs leading-relaxed text-muted-foreground"
@@ -482,10 +656,19 @@ export function RequestForm({
         {t(consultation ? "consultationNote" : "note")}
       </p>
 
+      {/* Without JavaScript the fixed link never becomes "Send": the form keeps its own button. */}
+      {!canSubmit && (
+        <noscript>
+          <button type="submit" className={`${barButtonClass} w-full px-6`}>
+            {t(consultation ? "consultationSubmit" : "submit")}
+          </button>
+        </noscript>
+      )}
+
       {/* Fixed, thumb-reachable summary + submit */}
       <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md rounded-t-3xl border-t border-line bg-surface/95 px-4 pt-3.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] shadow-[0_-12px_30px_-14px_rgb(8_54_82/0.35)] backdrop-blur">
         <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0 whitespace-nowrap">
+          <div className="flex-1">
             <p className="text-xs text-muted-foreground">
               {t("estimate")}
               {rules.participants &&
@@ -493,16 +676,19 @@ export function RequestForm({
               {rentalDays !== null &&
                 ` · ${t("estimateDays", { count: rentalDays })}`}
             </p>
-            <p className="text-xl font-bold tabular-nums">
+            {/* Wraps when the struck price, the estimate and the approximate amount don't fit on one line. */}
+            <p className="flex flex-wrap items-baseline gap-x-1.5 text-xl leading-tight font-bold whitespace-nowrap tabular-nums">
               {estimate === null ? (
-                t("onRequest")
+                <span className="text-base leading-tight whitespace-normal">
+                  {t("onRequest")}
+                </span>
               ) : (
                 <>
                   {saving > 0 && breakdown && (
                     <>
                       <span className="sr-only">{t("normalPrice")} </span>
                       <del
-                        className="mr-1.5 text-sm font-semibold text-muted-foreground"
+                        className="text-sm font-semibold text-muted-foreground"
                         data-testid="estimate-list"
                       >
                         {mad(breakdown.list)}
@@ -510,22 +696,65 @@ export function RequestForm({
                     </>
                   )}
                   <span data-testid="estimate-final">{mad(estimate)}</span>
+                  {currency !== "MAD" && (
+                    <span
+                      className="text-xs text-muted-foreground"
+                      data-testid="estimate-approx"
+                    >
+                      <ApproxPrice minor={estimate} currency={currency} />
+                    </span>
+                  )}
                 </>
               )}
             </p>
           </div>
-          <button
-            type="submit"
-            disabled={pending}
-            className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-primary px-6 font-bold whitespace-nowrap text-on-primary shadow-[0_10px_24px_-10px_rgb(8_54_82/0.8)] transition-transform hover:bg-primary-hover active:scale-[0.98] disabled:opacity-70"
-          >
-            {pending ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
-            ) : (
-              <Send className="size-4" aria-hidden />
-            )}
-            {pending ? t("submitting") : t(consultation ? "consultationSubmit" : "submit")}
-          </button>
+          {/* Distinct keys: React must never turn the scroll button into the submit button
+              in place, or the tap that scrolls could also submit. */}
+          {canSubmit ? (
+            <button
+              key="submit"
+              type="submit"
+              disabled={pending}
+              onClick={(e) => {
+                const tap = tappedAt.current;
+                if (tap !== null && e.timeStamp - tap < DOUBLE_TAP_MS)
+                  e.preventDefault();
+              }}
+              className={`${barButtonClass} px-6`}
+            >
+              {pending ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+              ) : (
+                <Send className="size-4" aria-hidden />
+              )}
+              {pending
+                ? t("submitting")
+                : t(consultation ? "consultationSubmit" : "submit")}
+            </button>
+          ) : hydrated ? (
+            <button
+              key="scroll"
+              type="button"
+              onClick={(e) => {
+                tappedAt.current = e.timeStamp;
+                document
+                  .getElementById(FORM_START)
+                  ?.scrollIntoView({ behavior: scrollBehavior() });
+              }}
+              className={`${barButtonClass} shrink! px-4 text-left text-sm leading-tight whitespace-normal!`}
+            >
+              {scrollLabel}
+            </button>
+          ) : (
+            // Before JavaScript runs (or without it), a plain link does the same job.
+            <a
+              key="anchor"
+              href={`#${FORM_START}`}
+              className={`${barButtonClass} shrink! px-4 text-left text-sm leading-tight whitespace-normal!`}
+            >
+              {scrollLabel}
+            </a>
+          )}
         </div>
       </div>
     </form>

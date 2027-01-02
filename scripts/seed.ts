@@ -8,10 +8,11 @@
 import { eq, sql } from "drizzle-orm";
 import { createDb } from "../src/db/client";
 import { describeDatabaseUrl, describeDbError } from "../src/db/connection";
-import { organizations, profiles, properties, rateLimits, services } from "../src/db/schema";
+import { localPlaces, organizations, profiles, properties, rateLimits, services } from "../src/db/schema";
 import { createSupabaseAdminClient } from "../src/lib/supabase/admin";
 import { DEMO_USERS, MARGIN_BPS_BY_CATEGORY, ORG, PROPERTIES, SERVICES, SUPPORT_WHATSAPP } from "./seed-data";
 import { HISTORY_DAYS, seedHistory } from "./seed-history";
+import { LOCAL_PLACES } from "./seed-local-places";
 
 const LOCAL_DEFAULT_PASSWORD = "LocagaDemo-2026";
 
@@ -114,6 +115,9 @@ async function main() {
         });
       serviceRows.push(row!);
     }
+
+    // Local guide places
+    await tx.insert(localPlaces).values(LOCAL_PLACES.map((p) => ({ ...p, organizationId: orgId })));
 
     // 4b) Demo history for the analytics dashboard (deterministic, fictional guests)
     const historyStats = await seedHistory(tx, {

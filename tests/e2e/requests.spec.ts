@@ -16,6 +16,7 @@ async function openCamelRide(page: Page) {
   await page.goto(`${OCEAN}/services?category=activity`);
   await page.getByRole("heading", { name: "Dromadaires au coucher du soleil" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Dromadaires au coucher du soleil" })).toBeVisible();
+  await page.getByLabel("Moment préféré").selectOption("afternoon"); // required for activities
 }
 
 async function adminPage(browser: Browser) {

@@ -20,7 +20,21 @@ export type RequestFormState = {
   values: Record<string, string>;
 };
 
-const FIELDS = ["guestName", "guestPhone", "guestEmail", "startDate", "endDate", "participants", "notes", "appointmentType", "preferredTime", "language"] as const;
+const FIELDS = [
+  "guestName",
+  "guestPhone",
+  "guestEmail",
+  "startDate",
+  "endDate",
+  "participants",
+  "notes",
+  "appointmentType",
+  "preferredTime",
+  "language",
+  "transferDirection",
+  "flightNumber",
+  "flightTime",
+] as const;
 // 10 requests / 10 min / IP. Not lower: phones on one Wi-Fi (an apartment, an office,
 // the demo room) share a single public IP.
 const RATE_LIMIT = { limit: 10, windowSeconds: 600 };
