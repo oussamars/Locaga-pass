@@ -173,3 +173,14 @@ export async function updateService(db: Database, organizationId: string, id: st
     .returning({ id: services.id });
   return Boolean(row);
 }
+
+/** Publishes or hides a service. Writes the requested status and nothing else. */
+export async function setServiceStatus(db: Database, organizationId: string, id: string, status: ServiceFormData["status"]): Promise<boolean> {
+  if (!isUuid(id)) return false;
+  const [row] = await db
+    .update(services)
+    .set({ status, updatedAt: new Date() })
+    .where(and(eq(services.id, id), eq(services.organizationId, organizationId)))
+    .returning({ id: services.id });
+  return Boolean(row);
+}

@@ -8,6 +8,7 @@ import {
   getServiceForAdmin,
   listPropertiesForAdmin,
   listServicesForAdmin,
+  setServiceStatus,
   updateProperty,
   updateService,
 } from "@/server/catalog";
@@ -101,6 +102,30 @@ describe.skipIf(!hasDatabase)("admin catalogue (integration)", () => {
     expect(await updateService(db, b.org.id, id, serviceData({ title: t("Hacked") }))).toBe(false);
     expect(await getServiceForAdmin(db, b.org.id, id)).toBeNull();
     expect((await listServicesForAdmin(db, a.org.id)).map((s) => s.id)).toContain(id);
+  });
+
+  it("publish / hide changes only the status, and asking twice for the same state is harmless", async () => {
+    const { id } = await createService(db, a.org.id, serviceData({ discountBps: 1_500, marginBps: 1_000, featured: true, sortOrder: 7 }));
+    const before = (await getServiceForAdmin(db, a.org.id, id))!;
+
+    expect(await setServiceStatus(db, a.org.id, id, "published")).toBe(true);
+    expect(await setServiceStatus(db, a.org.id, id, "published")).toBe(true);
+    const published = (await getServiceForAdmin(db, a.org.id, id))!;
+    expect(published).toEqual({ ...before, status: "published", updatedAt: published.updatedAt });
+    expect(published.updatedAt).not.toEqual(before.updatedAt); // (not ">": creation time comes from the database's clock)
+    expect(await getPublishedService(db, a.org.id, id)).not.toBeNull();
+
+    expect(await setServiceStatus(db, a.org.id, id, "draft")).toBe(true);
+    expect(await getPublishedService(db, a.org.id, id)).toBeNull();
+  });
+
+  it("publish / hide can't touch another organization's service, an unknown one or a malformed id", async () => {
+    const { id } = await createService(db, a.org.id, serviceData({ status: "published" }));
+    const before = await getServiceForAdmin(db, a.org.id, id);
+    expect(await setServiceStatus(db, b.org.id, id, "draft")).toBe(false);
+    expect(await getServiceForAdmin(db, a.org.id, id)).toEqual(before);
+    expect(await setServiceStatus(db, a.org.id, "00000000-0000-4000-8000-000000000000", "draft")).toBe(false);
+    expect(await setServiceStatus(db, a.org.id, "not-a-uuid", "draft")).toBe(false);
   });
 
   it("Health & Beauty: a dental consultation service can be created, published, recategorised and unpublished", async () => {

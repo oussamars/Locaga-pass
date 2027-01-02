@@ -166,3 +166,101 @@ test("staff set a LOCAGA discount; guests see the normal price struck through an
   await expect(card.getByTestId("discount-badge")).toHaveCount(0);
   await guest.close();
 });
+
+test("the service list can be searched and filtered, and the filters survive a reload", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/services");
+  const search = page.getByRole("searchbox", { name: "Search by name or provider" });
+  const clio = page.getByRole("row", { name: new RegExp(`E2E Clio ${stamp}`) });
+  const draft = page.getByRole("row", { name: new RegExp(`E2E Draft ${stamp}`) });
+  await expect(clio).toBeVisible();
+  await expect(page.getByTestId("service-count")).toHaveText(/^\d+ services$/);
+
+  // Case and accents are ignored; typing keeps the focus while the list updates.
+  await expect(async () => {
+    await search.fill("");
+    await search.pressSequentially(`é2e CLIO ${stamp}`);
+    await expect(page).toHaveURL(/[?&]q=/, { timeout: 2_000 });
+  }).toPass();
+  await expect(page.getByTestId("service-count")).toHaveText(/^1 of \d+ services$/);
+  await expect(clio).toBeVisible();
+  await expect(search).toBeFocused();
+
+  await search.fill(stamp);
+  await page.getByLabel("Category", { exact: true }).selectOption("car_rental");
+  await page.getByLabel("Status", { exact: true }).selectOption("hidden");
+  await expect(page).toHaveURL(new RegExp(`\\?q=${stamp}&category=car_rental&status=hidden$`));
+  await expect(draft).toBeVisible();
+  await expect(clio).toHaveCount(0);
+
+  await page.reload();
+  await expect(search).toHaveValue(stamp);
+  await expect(page.getByLabel("Status", { exact: true })).toHaveValue("hidden");
+  await expect(draft).toBeVisible();
+  await expect(clio).toHaveCount(0);
+
+  await page.goto(`/admin/services?q=${stamp}&category=beauty`);
+  await expect(page.getByText("No service matches these filters.")).toBeVisible();
+  await page.getByRole("link", { name: "Reset filters" }).click();
+  await expect(page).toHaveURL(/\/admin\/services$/);
+  await expect(search).toHaveValue("");
+  await expect(clio).toBeVisible();
+});
+
+test("on a phone the service list stacks: name, price and switch fit without scrolling sideways", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/admin/services?q=${stamp}`);
+  const row = page.getByRole("row", { name: new RegExp(`E2E Clio ${stamp}`) });
+  await row.scrollIntoViewIfNeeded();
+  for (const part of [row.getByRole("link"), row.getByText(/280\sMAD/), row.getByRole("switch")]) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+  const overflow = await page.getByRole("table").evaluate((t) => t.parentElement!.scrollWidth - t.parentElement!.clientWidth);
+  expect(overflow).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("the switch hides a service from guests and publishes it again", async ({ page, browser }) => {
+  // Uses the service this file created, never a seeded one: other specs run in parallel.
+  await signIn(page);
+  await page.goto(`/admin/services?q=${encodeURIComponent(`E2E Clio ${stamp}`)}`);
+  const toggle = page.getByRole("switch", { name: `Published: E2E Clio ${stamp}` });
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+
+  const guest = await browser.newContext({ locale: "fr-FR" });
+  const g = await guest.newPage();
+  const catalogue = `${guestPath}/services?category=car_rental`;
+  const heading = g.getByRole("heading", { name: `E2E Clio ${stamp}` });
+  await g.goto(catalogue);
+  const servicePath = (await g.getByRole("listitem").filter({ has: heading }).getByRole("link").first().getAttribute("href"))!;
+  expect((await g.request.get(servicePath)).status()).toBe(200);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await expect(toggle).toHaveAttribute("aria-busy", "false"); // saved, not only shown
+  await expect(page).toHaveURL(/\/admin\/services\?q=/); // the row's link didn't swallow the click
+  await g.goto(catalogue);
+  await expect(heading).toHaveCount(0);
+  expect((await g.request.get(servicePath)).status()).toBe(404);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await expect(toggle).toHaveAttribute("aria-busy", "false");
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await g.goto(catalogue);
+  await expect(heading).toBeVisible();
+  expect((await g.request.get(servicePath)).status()).toBe(200);
+  await guest.close();
+});
+
+test("when the change can't be saved, the switch goes back and says so", async ({ page }) => {
+  await signIn(page);
+  await page.goto(`/admin/services?q=${encodeURIComponent(`E2E Clio ${stamp}`)}`);
+  const toggle = page.getByRole("switch", { name: `Published: E2E Clio ${stamp}` });
+  await page.route("**/admin/services*", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await toggle.click();
+  await expect(page.getByRole("row").getByRole("alert")).toHaveText("Not saved. Check your connection and try again.");
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+});
